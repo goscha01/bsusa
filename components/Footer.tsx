@@ -19,7 +19,7 @@ export default function Footer() {
               can become self-sufficient.
             </p>
             <div>
-              <Link href="/ways-to-help#donate" className="btn-primary">
+              <Link href="/donate" className="btn-primary">
                 Donate
               </Link>
             </div>

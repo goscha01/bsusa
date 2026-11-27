@@ -1,7 +1,7 @@
 import React from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
-import { Heart, Users, HeartHandshake, Mail } from 'lucide-react';
+import { Heart, Users, HeartHandshake, ArrowRight } from 'lucide-react';
 import PageHero from '../components/PageHero';
 
 const roles = [
@@ -69,7 +69,7 @@ export default function WaysToHelp() {
         intro="Three ways to help a newcomer get started: give, show up, or open a door."
       >
         <nav aria-label="On this page" className="flex flex-wrap gap-3 pt-3.5">
-          <Link href="#donate" className="btn-primary">Donate</Link>
+          <Link href="/donate" className="btn-primary">Donate</Link>
           <Link href="#volunteer" className="btn-outline-light">Volunteer</Link>
           <Link href="#partner" className="btn-outline-light">Partner</Link>
         </nav>
@@ -98,35 +98,21 @@ export default function WaysToHelp() {
             </ul>
           </div>
           <div className="flex-[1_1_340px] bg-navy text-white rounded-[20px] p-9 flex flex-col gap-4">
-            <h3 className="text-[22px] font-extrabold">How to give right now</h3>
+            <h3 className="text-[22px] font-extrabold">How to give</h3>
             <p className="leading-relaxed text-onnavy">
-              Email{' '}
-              <a href="mailto:info@bsusa.org?subject=Donation" className="font-bold text-sunrise-light underline">
-                info@bsusa.org
-              </a>{' '}
-              and we&apos;ll send you the details for one-time or recurring donations by check or bank
-              transfer.
+              Full details on tax-deductibility, ways to give, and your rights as a donor are on
+              the donation page.
             </p>
-            <p className="text-sm leading-relaxed text-[#A9B6CA]">
-              An online donation form will be published on this page as soon as it is set up.
-            </p>
-            <a href="mailto:info@bsusa.org?subject=Donation" className="btn-primary text-base py-4 mt-1.5">
-              <Mail className="w-[18px] h-[18px]" aria-hidden="true" />
-              Email us to donate
-            </a>
+            <Link href="/donate" className="btn-primary text-base py-4 mt-1.5">
+              Go to donation page
+              <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
+            </Link>
             <div className="mt-2 rounded-xl border border-[#2A3F5F] bg-[#0B1A32] p-4 text-[13px] leading-relaxed text-[#C9D4E5]">
               <p className="font-semibold text-white mb-1">Tax-deductibility</p>
-              <p className="mb-2">
-                Better Start USA Foundation, Inc. is organized to qualify as a tax-exempt public
-                charity under Section 501(c)(3) of the Internal Revenue Code. The IRS has not yet
-                issued a determination letter. Once a favorable determination is issued, qualifying
-                contributions are generally deductible as charitable contributions, and the IRS
-                typically treats exempt status as effective back to the date of incorporation (if
-                the application is timely filed). Donors should consult their own tax advisor for
-                guidance on a specific contribution.
-              </p>
               <p>
-                <strong className="text-white">EIN:</strong> 43-2597508
+                501(c)(3) public charity. EIN{' '}
+                <strong className="text-white">43-2597508</strong>. Contributions are deductible
+                under IRC §170.
               </p>
             </div>
           </div>
