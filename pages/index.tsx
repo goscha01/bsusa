@@ -42,14 +42,22 @@ export default function Home() {
         />
       </Head>
 
-      <section className="bg-navy text-white">
-        <div className="container-page py-20 md:py-24 flex flex-wrap items-center gap-x-16 gap-y-12">
+      <section className="relative overflow-hidden bg-white border-b border-line">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/patriotic-bg.svg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          style={{ objectPosition: 'right bottom' }}
+        />
+        <div className="relative container-page py-20 md:py-24 flex flex-wrap items-center gap-x-16 gap-y-12">
           <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-6">
-            <div className="eyebrow text-accent">Adult education for newcomers</div>
-            <h1 className="text-4xl md:text-[56px] font-extrabold tracking-[-0.025em] leading-[1.06]">
+            <div className="eyebrow text-red">Adult education for newcomers</div>
+            <h1 className="text-4xl md:text-[56px] font-extrabold tracking-[-0.025em] leading-[1.06] text-navy">
               A better start for immigrants and refugees in the United States
             </h1>
-            <p className="max-w-[620px] text-lg md:text-[19px] leading-relaxed text-onnavy">
+            <p className="max-w-[620px] text-lg md:text-[19px] leading-relaxed text-slate">
               Better Start USA Foundation, Inc. (BSUSA) provides adult education to newcomers: workshops on
               American life and work, career guidance, hands-on training in trades, job readiness, and
               self-employment skills — so people can become self-sufficient.
@@ -58,13 +66,13 @@ export default function Home() {
               <Link href="/programs/newcomer-orientation" className="btn-primary text-base px-7 py-4">
                 Explore our programs
               </Link>
-              <Link href="/donate" className="btn-outline-light text-base px-7 py-[14px]">
+              <Link href="/donate" className="btn-outline text-base px-7 py-[14px]">
                 Donate
               </Link>
             </div>
           </div>
           <div className="flex-[1_1_360px] flex justify-center">
-            <Emblem tone="dark" size={240} className="w-full max-w-[420px]" />
+            <Emblem tone="light" size={240} className="w-full max-w-[420px]" />
           </div>
         </div>
       </section>
