@@ -123,8 +123,10 @@ export default function About() {
             <div className="flex flex-col gap-1">
               <div className="text-[13px] font-bold text-muted">Federal tax status</div>
               <div className="text-sm leading-relaxed text-navy">
-                Organized to qualify as a public charity under Section 501(c)(3) of the Internal
-                Revenue Code. IRS determination letter not yet issued.
+                Recognized as a tax-exempt public charity under IRC Section 501(c)(3), classified
+                under 170(b)(1)(A)(vi). Contributions are deductible under IRC Section 170. IRS
+                determination letter dated November 10, 2026; effective date of exemption October 14,
+                2026.
               </div>
             </div>
             <div className="flex flex-col gap-1">

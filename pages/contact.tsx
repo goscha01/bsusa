@@ -144,7 +144,7 @@ export default function Contact() {
                 <br />
                 <strong>EIN:</strong> 43-2597508
                 <br />
-                <strong>Federal tax status:</strong> 501(c)(3) determination not yet issued.
+                <strong>Federal tax status:</strong> 501(c)(3) public charity under 170(b)(1)(A)(vi) (IRS determination letter dated November 10, 2026; effective October 14, 2026).
               </p>
             </div>
           </aside>
