@@ -65,8 +65,8 @@ export default function Donate() {
         <div className="container-page py-[88px] flex flex-wrap items-start gap-x-[72px] gap-y-10">
           <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-6">
             <div className="flex items-center gap-3.5">
-              <span className="w-[52px] h-[52px] rounded-full bg-sunrise-tint flex items-center justify-center">
-                <Heart className="w-[26px] h-[26px] text-sunrise-dark" aria-hidden="true" />
+              <span className="w-[52px] h-[52px] rounded-full bg-accent-tint flex items-center justify-center">
+                <Heart className="w-[26px] h-[26px] text-red" aria-hidden="true" />
               </span>
               <h2 className="text-4xl md:text-[40px] font-extrabold tracking-[-0.02em] text-navy">
                 What your gift funds
@@ -79,7 +79,7 @@ export default function Donate() {
             </p>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               {uses.map((u) => (
-                <li key={u.title} className="bg-mist rounded-2xl p-5 flex flex-col gap-1.5 border-t-4 border-sunrise">
+                <li key={u.title} className="bg-mist rounded-2xl p-5 flex flex-col gap-1.5 border-t-4 border-red">
                   <h3 className="text-base font-extrabold text-navy">{u.title}</h3>
                   <p className="text-[14px] leading-relaxed text-slate">{u.text}</p>
                 </li>
@@ -91,7 +91,7 @@ export default function Donate() {
               <ul className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {giveMethods.map((m) => (
                   <li key={m.title} className="bg-white border border-line rounded-2xl p-5 flex flex-col gap-2">
-                    <m.icon className="w-6 h-6 text-sunrise-dark" aria-hidden="true" />
+                    <m.icon className="w-6 h-6 text-red" aria-hidden="true" />
                     <h4 className="text-[17px] font-extrabold text-navy">{m.title}</h4>
                     <p className="text-[14px] leading-relaxed text-slate">{m.text}</p>
                   </li>
@@ -104,7 +104,7 @@ export default function Donate() {
             <h3 className="text-[22px] font-extrabold">How to give right now</h3>
             <p className="leading-relaxed text-onnavy">
               Email{' '}
-              <a href="mailto:info@bsusa.org?subject=Donation" className="font-bold text-sunrise-light underline">
+              <a href="mailto:info@bsusa.org?subject=Donation" className="font-bold text-accent underline">
                 info@bsusa.org
               </a>{' '}
               and we&apos;ll send details for one-time or recurring donations by check or bank transfer.
@@ -129,7 +129,7 @@ export default function Donate() {
 
             <Link
               href="#rights"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-sunrise-light underline underline-offset-4 hover:text-white"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent underline underline-offset-4 hover:text-white"
             >
               Your rights as a donor
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -143,7 +143,7 @@ export default function Donate() {
           <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-4">
             <div className="flex items-center gap-3.5">
               <span className="w-[52px] h-[52px] rounded-full bg-white flex items-center justify-center">
-                <ShieldCheck className="w-[26px] h-[26px] text-sunrise-dark" aria-hidden="true" />
+                <ShieldCheck className="w-[26px] h-[26px] text-red" aria-hidden="true" />
               </span>
               <h2 className="text-3xl md:text-[34px] font-extrabold tracking-[-0.02em] text-navy">
                 Tax-deductibility

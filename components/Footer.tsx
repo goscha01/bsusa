@@ -26,7 +26,7 @@ export default function Footer() {
           </div>
 
           <div className="flex-[1_1_200px] flex flex-col gap-3.5">
-            <h3 className="eyebrow text-sunrise-light mb-1">Explore</h3>
+            <h3 className="eyebrow text-accent mb-1">Explore</h3>
             <Link href="/about" className={linkClass}>About &amp; Mission</Link>
             <Link href="/programs/newcomer-orientation" className={linkClass}>Newcomer Orientation</Link>
             <Link href="/programs/career-pathways" className={linkClass}>Career Pathways</Link>
@@ -36,9 +36,9 @@ export default function Footer() {
           </div>
 
           <div className="flex-[1_1_200px] flex flex-col gap-3.5">
-            <h3 className="eyebrow text-sunrise-light mb-1">Get in touch</h3>
+            <h3 className="eyebrow text-accent mb-1">Get in touch</h3>
             <a href="mailto:info@bsusa.org" className={`${linkClass} inline-flex items-center gap-2`}>
-              <Mail className="h-4 w-4 text-sunrise-light" /> info@bsusa.org
+              <Mail className="h-4 w-4 text-accent" /> info@bsusa.org
             </a>
             <Link href="/ways-to-help#volunteer" className={linkClass}>Volunteer with us</Link>
             <Link href="/ways-to-help#partner" className={linkClass}>Partner with us</Link>

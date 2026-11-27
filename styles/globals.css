@@ -14,9 +14,9 @@
 }
 
 @layer components {
-  /* Buttons — pill shaped, brand colors */
+  /* Buttons — pill shaped, brand colors (red = action, per BSUSA brand guide) */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 bg-sunrise hover:bg-sunrise-light text-navy-dark font-extrabold py-3 px-6 rounded-full transition-colors duration-200;
+    @apply inline-flex items-center justify-center gap-2 bg-red hover:bg-red-dark text-white font-extrabold py-3 px-6 rounded-full transition-colors duration-200;
   }
 
   .btn-primary:disabled {
@@ -40,11 +40,11 @@
   }
 
   .btn-danger {
-    @apply bg-red-600 hover:bg-red-700 text-white font-semibold py-3 px-6 rounded-full transition-colors duration-200;
+    @apply inline-flex items-center justify-center gap-2 bg-red hover:bg-red-dark text-white font-semibold py-3 px-6 rounded-full transition-colors duration-200;
   }
 
   .btn-danger:disabled {
-    @apply bg-red-400 cursor-not-allowed;
+    @apply bg-red/60 cursor-not-allowed;
   }
 
   .card {
@@ -52,7 +52,7 @@
   }
 
   .input-field {
-    @apply w-full px-4 py-3 border border-[#C5CEDB] rounded-[10px] bg-white text-ink focus:ring-2 focus:ring-sunrise focus:border-transparent outline-none transition-all duration-200;
+    @apply w-full px-4 py-3 border border-line rounded-[10px] bg-white text-ink focus:ring-2 focus:ring-red focus:border-transparent outline-none transition-all duration-200;
   }
 
   .container-page {
@@ -83,6 +83,6 @@
     @apply text-navy;
   }
   .article-body a {
-    @apply font-bold text-navy underline decoration-sunrise underline-offset-4;
+    @apply font-bold text-navy underline decoration-red underline-offset-4;
   }
 }

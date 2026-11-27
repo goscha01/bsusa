@@ -47,7 +47,7 @@ export default function ProgramLayout(props: ProgramLayoutProps) {
         title={props.title}
         intro={props.description}
         aside={
-          <div className="hidden md:flex flex-none w-[168px] h-[168px] rounded-full border-[3px] border-sunrise items-center justify-center">
+          <div className="hidden md:flex flex-none w-[168px] h-[168px] rounded-full border-[3px] border-red items-center justify-center">
             <Icon className="w-[76px] h-[76px] text-white" strokeWidth={1.6} aria-hidden="true" />
           </div>
         }
@@ -63,7 +63,7 @@ export default function ProgramLayout(props: ProgramLayoutProps) {
                 href={p.href}
                 aria-current={active ? 'page' : undefined}
                 className={`pt-5 pb-4 text-[15px] font-bold border-b-[3px] whitespace-nowrap ${
-                  active ? 'text-navy border-sunrise' : 'text-muted border-transparent hover:text-navy'
+                  active ? 'text-navy border-red' : 'text-muted border-transparent hover:text-navy'
                 }`}
               >
                 {i + 1}. {p.label}
@@ -90,7 +90,7 @@ export default function ProgramLayout(props: ProgramLayoutProps) {
                 <ul className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-3.5">
                   {props.items.map((it) => (
                     <li key={it.label} className="flex flex-col gap-2 bg-mist rounded-[14px] p-6">
-                      <CheckCircle2 className="w-6 h-6 text-sunrise-dark" aria-hidden="true" />
+                      <CheckCircle2 className="w-6 h-6 text-red" aria-hidden="true" />
                       <h3 className="text-lg font-extrabold leading-snug text-navy">{it.label}</h3>
                       <p className="text-[15px] leading-relaxed text-slate">{it.text}</p>
                     </li>
@@ -100,7 +100,7 @@ export default function ProgramLayout(props: ProgramLayoutProps) {
                 <ul className="flex flex-col gap-3.5">
                   {props.items.map((it) => (
                     <li key={it.label} className="flex gap-4 items-start bg-mist rounded-[14px] px-6 py-[22px]">
-                      <CheckCircle2 className="w-6 h-6 flex-shrink-0 mt-0.5 text-sunrise-dark" aria-hidden="true" />
+                      <CheckCircle2 className="w-6 h-6 flex-shrink-0 mt-0.5 text-red" aria-hidden="true" />
                       <p className="text-base leading-[1.65]">
                         <strong className="text-navy">{it.label}</strong> {it.text}
                       </p>
@@ -115,7 +115,7 @@ export default function ProgramLayout(props: ProgramLayoutProps) {
 
           <aside className="flex-[1_1_300px] flex flex-col gap-4 lg:sticky lg:top-6">
             <div className="border border-line rounded-2xl p-7 flex flex-col gap-2">
-              <h2 className="eyebrow text-sunrise-dark">What it costs</h2>
+              <h2 className="eyebrow text-red">What it costs</h2>
               <div className="text-4xl font-extrabold tracking-tight text-navy">{props.cost.headline}</div>
               <p className="text-[15px] leading-relaxed text-slate">{props.cost.text}</p>
             </div>
@@ -141,7 +141,7 @@ export default function ProgramLayout(props: ProgramLayoutProps) {
               const FIcon = f.icon;
               return (
                 <div key={f.title} className="bg-white rounded-2xl p-8 flex flex-col gap-3.5">
-                  <FIcon className="w-8 h-8 text-sunrise-dark" aria-hidden="true" />
+                  <FIcon className="w-8 h-8 text-red" aria-hidden="true" />
                   <h3 className="text-[22px] font-extrabold text-navy">{f.title}</h3>
                   <p className="text-base leading-relaxed text-slate">{f.text}</p>
                 </div>

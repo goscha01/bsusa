@@ -103,10 +103,10 @@ export default function Contact() {
           </div>
 
           <aside className="flex-[1_1_320px] flex flex-col gap-4">
-            <h2 className="eyebrow text-sunrise-dark mb-1">Direct contact</h2>
+            <h2 className="eyebrow text-red mb-1">Direct contact</h2>
             <div className="border border-line rounded-2xl p-7 flex flex-col gap-2.5">
               <div className="flex items-center gap-3">
-                <Mail className="w-6 h-6 text-sunrise-dark" aria-hidden="true" />
+                <Mail className="w-6 h-6 text-red" aria-hidden="true" />
                 <h3 className="text-lg font-extrabold text-navy">Email</h3>
               </div>
               <a href="mailto:info@bsusa.org" className="text-xl font-extrabold text-navy hover:underline">
@@ -118,7 +118,7 @@ export default function Contact() {
             </div>
             <div className="border border-line rounded-2xl p-7 flex flex-col gap-2.5">
               <div className="flex items-center gap-3">
-                <MapPin className="w-6 h-6 text-sunrise-dark" aria-hidden="true" />
+                <MapPin className="w-6 h-6 text-red" aria-hidden="true" />
                 <h3 className="text-lg font-extrabold text-navy">Mailing address</h3>
               </div>
               <p className="leading-relaxed">

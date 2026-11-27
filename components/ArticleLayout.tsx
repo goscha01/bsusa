@@ -40,18 +40,18 @@ export default function ArticleLayout({
       <section className="bg-mist border-b border-line">
         <div className="max-w-[800px] mx-auto px-6 pt-14 pb-16 flex flex-col gap-5">
           <Link href="/articles" className="inline-flex items-center gap-2 text-[15px] font-bold text-navy hover:underline w-fit">
-            <ArrowLeft className="w-[18px] h-[18px] text-sunrise" aria-hidden="true" /> All articles
+            <ArrowLeft className="w-[18px] h-[18px] text-red" aria-hidden="true" /> All articles
           </Link>
           <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
             {programLinks[program] ? (
               <Link
                 href={programLinks[program]}
-                className="bg-sunrise-tint text-sunrise-deep rounded-full px-3.5 py-1.5 text-[13px] font-extrabold hover:underline"
+                className="bg-accent-tint text-navy rounded-full px-3.5 py-1.5 text-[13px] font-extrabold hover:underline"
               >
                 {program}
               </Link>
             ) : (
-              <span className="bg-sunrise-tint text-sunrise-deep rounded-full px-3.5 py-1.5 text-[13px] font-extrabold">{program}</span>
+              <span className="bg-accent-tint text-navy rounded-full px-3.5 py-1.5 text-[13px] font-extrabold">{program}</span>
             )}
             <time dateTime={date} className="text-sm font-semibold text-muted">
               {formatArticleDate(date)}
@@ -85,11 +85,11 @@ export default function ArticleLayout({
               {more.map((m) => (
                 <li key={m.slug}>
                   <Link href={`/articles/${m.slug}`} className="group h-full bg-white rounded-2xl p-7 flex flex-col gap-3 hover:shadow-md transition">
-                    <span className="text-[13px] font-extrabold text-sunrise-deep">{m.program}</span>
+                    <span className="text-[13px] font-extrabold text-navy">{m.program}</span>
                     <h3 className="text-xl font-extrabold leading-snug text-navy flex-grow">{m.title}</h3>
                     <span className="inline-flex items-center gap-2 text-[15px] font-extrabold text-navy">
                       Read article
-                      <ArrowRight className="w-[18px] h-[18px] text-sunrise transition-transform group-hover:translate-x-1" />
+                      <ArrowRight className="w-[18px] h-[18px] text-red transition-transform group-hover:translate-x-1" />
                     </span>
                   </Link>
                 </li>

@@ -46,7 +46,7 @@ const donationUses = ['Workshop materials', 'Bus passes to interviews', 'Busines
 
 function SectionIcon({ children, onMist = false }: { children: React.ReactNode; onMist?: boolean }) {
   return (
-    <span className={`w-[52px] h-[52px] rounded-full flex items-center justify-center ${onMist ? 'bg-white' : 'bg-sunrise-tint'}`}>
+    <span className={`w-[52px] h-[52px] rounded-full flex items-center justify-center ${onMist ? 'bg-white' : 'bg-accent-tint'}`}>
       {children}
     </span>
   );
@@ -80,7 +80,7 @@ export default function WaysToHelp() {
           <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-[18px]">
             <div className="flex items-center gap-3.5">
               <SectionIcon>
-                <Heart className="w-[26px] h-[26px] text-sunrise-dark" aria-hidden="true" />
+                <Heart className="w-[26px] h-[26px] text-red" aria-hidden="true" />
               </SectionIcon>
               <h2 className="text-4xl md:text-[40px] font-extrabold tracking-[-0.02em] text-navy">Donate</h2>
             </div>
@@ -125,7 +125,7 @@ export default function WaysToHelp() {
             <div className="max-w-[640px] flex flex-col gap-3.5">
               <div className="flex items-center gap-3.5">
                 <SectionIcon onMist>
-                  <Users className="w-[26px] h-[26px] text-sunrise-dark" aria-hidden="true" />
+                  <Users className="w-[26px] h-[26px] text-red" aria-hidden="true" />
                 </SectionIcon>
                 <h2 className="text-4xl md:text-[40px] font-extrabold tracking-[-0.02em] text-navy">Volunteer</h2>
               </div>
@@ -139,7 +139,7 @@ export default function WaysToHelp() {
           </div>
           <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-5">
             {roles.map((r) => (
-              <li key={r.title} className="bg-white rounded-2xl p-7 flex flex-col gap-2.5 border-t-4 border-sunrise">
+              <li key={r.title} className="bg-white rounded-2xl p-7 flex flex-col gap-2.5 border-t-4 border-red">
                 <h3 className="text-xl font-extrabold text-navy">{r.title}</h3>
                 <p className="text-[15px] leading-relaxed text-slate">{r.text}</p>
               </li>
@@ -154,7 +154,7 @@ export default function WaysToHelp() {
             <div className="max-w-[640px] flex flex-col gap-3.5">
               <div className="flex items-center gap-3.5">
                 <SectionIcon>
-                  <HeartHandshake className="w-[26px] h-[26px] text-sunrise-dark" aria-hidden="true" />
+                  <HeartHandshake className="w-[26px] h-[26px] text-red" aria-hidden="true" />
                 </SectionIcon>
                 <h2 className="text-4xl md:text-[40px] font-extrabold tracking-[-0.02em] text-navy">Partner</h2>
               </div>

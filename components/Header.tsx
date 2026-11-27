@@ -21,7 +21,7 @@ const links = [
 
 function navClass(active: boolean) {
   return `text-[15px] font-semibold py-3 border-b-2 transition-colors ${
-    active ? 'text-navy border-sunrise' : 'text-[#3A4658] border-transparent hover:text-navy'
+    active ? 'text-navy border-red' : 'text-slate border-transparent hover:text-navy'
   }`;
 }
 
@@ -68,7 +68,7 @@ export default function Header() {
                     href={p.href}
                     className="flex items-center gap-3 px-4 py-2.5 text-[15px] font-semibold text-ink hover:bg-mist hover:text-navy"
                   >
-                    <span className="w-6 h-6 rounded-full bg-sunrise-tint text-sunrise-dark text-xs font-extrabold flex items-center justify-center">
+                    <span className="w-6 h-6 rounded-full bg-accent-tint text-navy text-xs font-extrabold flex items-center justify-center">
                       {i + 1}
                     </span>
                     {p.label}
@@ -105,7 +105,7 @@ export default function Header() {
                 {l.label}
               </Link>
             ))}
-            <div className="pt-3 pb-1 eyebrow text-sunrise-dark">Programs</div>
+            <div className="pt-3 pb-1 eyebrow text-red">Programs</div>
             {programs.map((p) => (
               <Link key={p.href} href={p.href} onClick={close} className="py-2.5 pl-4 text-base font-semibold text-ink hover:text-navy">
                 {p.label}

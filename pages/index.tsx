@@ -2,6 +2,7 @@ import React from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { Heart, ArrowRight } from 'lucide-react';
+import { Emblem } from '../components/Logo';
 
 const programs = [
   {
@@ -30,25 +31,6 @@ const programs = [
   },
 ];
 
-function SunriseIllustration() {
-  return (
-    <svg viewBox="0 0 440 300" className="w-full max-w-[440px] h-auto" aria-hidden="true">
-      <g stroke="#E07A2E" strokeWidth="9" strokeLinecap="round">
-        <line x1="220" y1="70" x2="220" y2="40" />
-        <line x1="285" y1="87.4" x2="300" y2="61.4" />
-        <line x1="155" y1="87.4" x2="140" y2="61.4" />
-        <line x1="332.6" y1="135" x2="358.6" y2="120" />
-        <line x1="107.4" y1="135" x2="81.4" y2="120" />
-      </g>
-      <path d="M110 200 A110 110 0 0 1 330 200 Z" fill="#E07A2E" />
-      <rect x="0" y="200" width="440" height="100" fill="#2A4A78" />
-      <path d="M214 200 L226 200 L310 300 L130 300 Z" fill="#10233F" />
-      <line x1="220" y1="292" x2="220" y2="210" stroke="#F2A266" strokeWidth="4" strokeDasharray="16 12" />
-      <line x1="0" y1="200" x2="440" y2="200" stroke="#FFFFFF" strokeWidth="3" />
-    </svg>
-  );
-}
-
 export default function Home() {
   return (
     <>
@@ -63,7 +45,7 @@ export default function Home() {
       <section className="bg-navy text-white">
         <div className="container-page py-20 md:py-24 flex flex-wrap items-center gap-x-16 gap-y-12">
           <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-6">
-            <div className="eyebrow text-sunrise-light">Adult education for newcomers</div>
+            <div className="eyebrow text-accent">Adult education for newcomers</div>
             <h1 className="text-4xl md:text-[56px] font-extrabold tracking-[-0.025em] leading-[1.06]">
               A better start for immigrants and refugees in the United States
             </h1>
@@ -76,20 +58,20 @@ export default function Home() {
               <Link href="/programs/newcomer-orientation" className="btn-primary text-base px-7 py-4">
                 Explore our programs
               </Link>
-              <Link href="/ways-to-help#donate" className="btn-outline-light text-base px-7 py-[14px]">
+              <Link href="/donate" className="btn-outline-light text-base px-7 py-[14px]">
                 Donate
               </Link>
             </div>
           </div>
           <div className="flex-[1_1_360px] flex justify-center">
-            <SunriseIllustration />
+            <Emblem tone="dark" size={240} className="w-full max-w-[420px]" />
           </div>
         </div>
       </section>
 
       <section>
         <div className="container-page py-24 flex flex-wrap gap-x-16 gap-y-6">
-          <h2 className="flex-[1_1_240px] eyebrow text-sunrise-dark text-[15px]">Our mission</h2>
+          <h2 className="flex-[1_1_240px] eyebrow text-red text-[15px]">Our mission</h2>
           <p className="flex-[999_1_560px] min-w-0 text-2xl md:text-[30px] font-semibold leading-[1.4] tracking-[-0.01em] text-navy">
             We provide adult education to immigrants and refugees in the U.S.: workshops on American life
             and work, career guidance, hands-on training in trades, job readiness, and self-employment
@@ -111,14 +93,14 @@ export default function Home() {
               <Link
                 key={p.href}
                 href={p.href}
-                className="group bg-white border border-line rounded-2xl px-7 py-8 flex flex-col gap-4 hover:border-sunrise hover:shadow-md transition"
+                className="group bg-white border border-line rounded-2xl px-7 py-8 flex flex-col gap-4 hover:border-red hover:shadow-md transition"
               >
-                <div className="eyebrow text-sunrise-dark">Step {i + 1}</div>
+                <div className="eyebrow text-red">Step {i + 1}</div>
                 <h3 className="text-[22px] font-extrabold leading-tight text-navy">{p.title}</h3>
                 <p className="text-[15px] leading-relaxed text-slate flex-grow">{p.summary}</p>
                 <span className="inline-flex items-center gap-2 text-[15px] font-extrabold text-navy">
                   Learn more
-                  <ArrowRight className="w-[18px] h-[18px] text-sunrise transition-transform group-hover:translate-x-1" />
+                  <ArrowRight className="w-[18px] h-[18px] text-red transition-transform group-hover:translate-x-1" />
                 </span>
               </Link>
             ))}
@@ -128,9 +110,9 @@ export default function Home() {
 
       <section>
         <div className="container-page py-24">
-          <div className="bg-sunrise-tint rounded-3xl px-8 md:px-12 py-14 md:py-16 flex flex-wrap items-center gap-x-16 gap-y-8">
+          <div className="bg-accent-tint rounded-3xl px-8 md:px-12 py-14 md:py-16 flex flex-wrap items-center gap-x-16 gap-y-8">
             <div className="flex-[999_1_480px] min-w-0 flex flex-col gap-4">
-              <Heart className="w-10 h-10 text-sunrise-dark" aria-hidden="true" />
+              <Heart className="w-10 h-10 text-red" aria-hidden="true" />
               <h2 className="text-3xl md:text-[40px] font-extrabold tracking-[-0.02em] text-navy">
                 Help a newcomer get started
               </h2>
@@ -140,7 +122,7 @@ export default function Home() {
               </p>
             </div>
             <div className="flex-[1_1_260px] flex flex-col gap-3">
-              <Link href="/ways-to-help#donate" className="btn-primary text-base py-4">
+              <Link href="/donate" className="btn-primary text-base py-4">
                 Donate
               </Link>
               <Link href="/ways-to-help#volunteer" className="btn-navy text-base py-4">

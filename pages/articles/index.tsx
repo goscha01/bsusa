@@ -30,10 +30,10 @@ export default function ArticlesIndex() {
             <li key={a.slug}>
               <Link
                 href={`/articles/${a.slug}`}
-                className="group h-full border border-line rounded-[20px] p-9 flex flex-col gap-4 hover:border-sunrise hover:shadow-md transition"
+                className="group h-full border border-line rounded-[20px] p-9 flex flex-col gap-4 hover:border-red hover:shadow-md transition"
               >
                 <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
-                  <span className="bg-sunrise-tint text-sunrise-deep rounded-full px-3.5 py-1.5 text-[13px] font-extrabold">
+                  <span className="bg-accent-tint text-navy rounded-full px-3.5 py-1.5 text-[13px] font-extrabold">
                     {a.program}
                   </span>
                   <time dateTime={a.date} className="text-sm font-semibold text-muted">
@@ -44,7 +44,7 @@ export default function ArticlesIndex() {
                 <p className="leading-[1.65] text-slate flex-grow">{a.description}</p>
                 <span className="inline-flex items-center gap-2 text-[15px] font-extrabold text-navy">
                   Read article
-                  <ArrowRight className="w-[18px] h-[18px] text-sunrise transition-transform group-hover:translate-x-1" />
+                  <ArrowRight className="w-[18px] h-[18px] text-red transition-transform group-hover:translate-x-1" />
                 </span>
               </Link>
             </li>

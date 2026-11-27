@@ -56,7 +56,7 @@ export default function About() {
           <div className="flex-[999_1_560px] min-w-0 flex flex-col gap-12">
             <div className="flex flex-col gap-3.5">
               <h2 className="text-[32px] font-extrabold tracking-tight text-navy">Our mission</h2>
-              <p className="border-t-[3px] border-sunrise pt-[18px] text-[22px] font-semibold leading-normal text-navy">
+              <p className="border-t-[3px] border-red pt-[18px] text-[22px] font-semibold leading-normal text-navy">
                 We provide adult education to immigrants and refugees in the U.S.: workshops on American life
                 and work, career guidance, hands-on training in trades, job readiness and self-employment
                 skills, so they can become self-sufficient.
@@ -91,14 +91,14 @@ export default function About() {
                       href={s.href}
                       className="group flex items-center gap-5 py-5 px-1 border-b border-line hover:bg-mist"
                     >
-                      <span className="w-11 h-11 flex-shrink-0 rounded-full bg-sunrise-tint text-sunrise-dark text-[17px] font-extrabold flex items-center justify-center">
+                      <span className="w-11 h-11 flex-shrink-0 rounded-full bg-accent-tint text-red text-[17px] font-extrabold flex items-center justify-center">
                         {i + 1}
                       </span>
                       <span className="flex-grow flex flex-col gap-0.5">
                         <span className="text-lg font-extrabold text-navy">{s.title}</span>
                         <span className="text-[15px] text-slate">{s.text}</span>
                       </span>
-                      <ArrowRight className="w-5 h-5 text-sunrise transition-transform group-hover:translate-x-1" />
+                      <ArrowRight className="w-5 h-5 text-red transition-transform group-hover:translate-x-1" />
                     </Link>
                   </li>
                 ))}
@@ -107,7 +107,7 @@ export default function About() {
           </div>
 
           <aside className="flex-[1_1_300px] bg-mist rounded-2xl p-8 flex flex-col gap-[18px]">
-            <h2 className="eyebrow text-sunrise-dark">Registration</h2>
+            <h2 className="eyebrow text-red">Registration</h2>
             <div className="flex flex-col gap-1">
               <div className="text-[13px] font-bold text-muted">Legal name</div>
               <div className="font-bold text-navy">Better Start USA Foundation, Inc.</div>
@@ -155,7 +155,7 @@ export default function About() {
               const Icon = v.icon;
               return (
                 <div key={v.title} className="bg-white rounded-2xl p-8 flex flex-col gap-3.5">
-                  <Icon className="w-8 h-8 text-sunrise-dark" aria-hidden="true" />
+                  <Icon className="w-8 h-8 text-red" aria-hidden="true" />
                   <h3 className="text-[22px] font-extrabold text-navy">{v.title}</h3>
                   <p className="leading-relaxed text-slate">{v.text}</p>
                 </div>
@@ -185,8 +185,8 @@ export default function About() {
                     className="w-full aspect-[4/5] object-cover"
                   />
                 ) : (
-                  <div className="w-full aspect-[4/5] bg-sunrise-tint flex items-center justify-center">
-                    <UserCircle className="w-24 h-24 text-sunrise-dark" aria-hidden="true" />
+                  <div className="w-full aspect-[4/5] bg-accent-tint flex items-center justify-center">
+                    <UserCircle className="w-24 h-24 text-red" aria-hidden="true" />
                   </div>
                 )}
                 <div className="flex flex-col gap-1 p-7">
@@ -202,8 +202,8 @@ export default function About() {
       <section id="non-discrimination" className="bg-mist scroll-mt-24">
         <div className="container-page py-20 flex flex-wrap items-start gap-x-12 gap-y-8">
           <div className="flex-[1_1_280px] flex flex-col gap-3">
-            <div className="w-14 h-14 bg-sunrise-tint rounded-full flex items-center justify-center">
-              <Scale className="w-7 h-7 text-sunrise-dark" aria-hidden="true" />
+            <div className="w-14 h-14 bg-accent-tint rounded-full flex items-center justify-center">
+              <Scale className="w-7 h-7 text-red" aria-hidden="true" />
             </div>
             <h2 className="text-4xl font-extrabold tracking-tight text-navy">Non-discrimination</h2>
           </div>
@@ -219,7 +219,7 @@ export default function About() {
               We endeavor to make our programs, materials, and services accessible to the people we
               serve, and to make reasonable accommodation for people with disabilities. To request
               an accommodation or report a concern, email{' '}
-              <a href="mailto:info@bsusa.org" className="text-sunrise-dark font-semibold hover:underline">
+              <a href="mailto:info@bsusa.org" className="text-red font-semibold hover:underline">
                 info@bsusa.org
               </a>
               .
