@@ -2,7 +2,6 @@ import React from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { Heart, ArrowRight } from 'lucide-react';
-import { Emblem } from '../components/Logo';
 
 const programs = [
   {
@@ -70,9 +69,6 @@ export default function Home() {
                 Donate
               </Link>
             </div>
-          </div>
-          <div className="flex-[1_1_360px] flex justify-center">
-            <Emblem tone="light" size={240} className="w-full max-w-[420px]" />
           </div>
         </div>
       </section>
