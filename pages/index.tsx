@@ -45,7 +45,7 @@ export default function Home() {
         {/* Backdrop is rendered by Layout so it extends behind the transparent
             home header -- same treatment on mobile and desktop, just dimmed
             on mobile via opacity-30 for text readability. */}
-        <div className="relative container-page pt-6 pb-10 md:pt-10 md:pb-16 lg:pt-14 lg:pb-24 min-h-[400px] md:min-h-[440px] lg:min-h-[520px] flex flex-wrap items-start gap-x-16 gap-y-12">
+        <div className="relative container-page pt-6 pb-20 md:pt-10 md:pb-32 lg:pt-14 lg:pb-44 min-h-[560px] md:min-h-[640px] lg:min-h-[760px] flex flex-wrap items-start gap-x-16 gap-y-12">
           <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-6">
             <div className="eyebrow text-red">Adult education for newcomers</div>
             <h1 className="text-4xl md:text-[56px] font-extrabold tracking-[-0.025em] leading-[1.06] text-navy">
