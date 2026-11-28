@@ -50,7 +50,7 @@ export default function Home() {
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 md:opacity-100"
           style={{ objectPosition: 'right bottom' }}
         />
-        <div className="relative container-page py-20 md:py-24 flex flex-wrap items-center gap-x-16 gap-y-12">
+        <div className="relative container-page py-20 md:py-32 lg:py-44 flex flex-wrap items-center gap-x-16 gap-y-12">
           <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-6">
             <div className="eyebrow text-red">Adult education for newcomers</div>
             <h1 className="text-4xl md:text-[56px] font-extrabold tracking-[-0.025em] leading-[1.06] text-navy">
