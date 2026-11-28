@@ -42,16 +42,9 @@ export default function Home() {
       </Head>
 
       <section className="relative overflow-hidden border-b border-line">
-        {/* Desktop backdrop is rendered by Layout so it can extend behind the
-            transparent home header. Mobile uses a faded in-hero backdrop. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/patriotic-bg.svg"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 md:hidden"
-          style={{ objectPosition: 'right bottom' }}
-        />
+        {/* Backdrop is rendered by Layout so it extends behind the transparent
+            home header -- same treatment on mobile and desktop, just dimmed
+            on mobile via opacity-30 for text readability. */}
         <div className="relative container-page py-20 md:py-32 lg:py-44 flex flex-wrap items-center gap-x-16 gap-y-12">
           <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-6">
             <div className="eyebrow text-red">Adult education for newcomers</div>
