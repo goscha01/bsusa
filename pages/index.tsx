@@ -41,7 +41,7 @@ export default function Home() {
         />
       </Head>
 
-      <section className="relative overflow-hidden border-b border-line">
+      <section className="relative overflow-hidden">
         {/* Backdrop is rendered by Layout so it extends behind the transparent
             home header -- same treatment on mobile and desktop, just dimmed
             on mobile via opacity-30 for text readability. */}
