@@ -42,9 +42,19 @@ export default function Home() {
       </Head>
 
       <section className="relative overflow-hidden">
-        {/* Backdrop is rendered by Layout so it extends behind the transparent
-            home header -- same treatment on mobile and desktop, just dimmed
-            on mobile via opacity-30 for text readability. */}
+        {/* Flag + stars backdrop is rendered at Layout level so it extends
+            behind the transparent home header. Dimmed on mobile. */}
+        {/* Bottom waves: rendered here inside the hero at full opacity so
+            the navy + red lines stay sharp (like the business card), not
+            scaled up / faded by the Layout backdrop on mobile. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/hero-waves.svg"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 w-full h-[90px] md:h-[140px] lg:h-[180px] z-0"
+          style={{ objectPosition: 'right bottom' }}
+        />
         <div className="relative container-page pt-6 pb-20 md:pt-10 md:pb-32 lg:pt-14 lg:pb-44 min-h-[560px] md:min-h-[640px] lg:min-h-[760px] flex flex-wrap items-start gap-x-16 gap-y-12">
           <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-6">
             <div className="eyebrow text-red">Adult education for newcomers</div>
