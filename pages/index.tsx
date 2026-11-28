@@ -55,7 +55,7 @@ export default function Home() {
           className="pointer-events-none absolute bottom-0 left-0 w-full h-[90px] md:h-[140px] lg:h-[180px] z-0"
           style={{ objectPosition: 'right bottom' }}
         />
-        <div className="relative container-page pt-6 pb-20 md:pt-10 md:pb-32 lg:pt-14 lg:pb-44 min-h-[560px] md:min-h-[640px] lg:min-h-[760px] flex flex-wrap items-start gap-x-16 gap-y-12">
+        <div className="relative container-page pt-8 pb-20 md:pt-16 md:pb-32 lg:pt-24 lg:pb-44 min-h-[560px] md:min-h-[640px] lg:min-h-[760px] flex flex-wrap items-start gap-x-16 gap-y-12">
           <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-6">
             <div className="eyebrow text-red">Adult education for newcomers</div>
             <h1 className="text-4xl md:text-[56px] font-extrabold tracking-[-0.025em] leading-[1.06] text-navy">

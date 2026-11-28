@@ -35,7 +35,7 @@ export default function Header() {
   const isHome = pathname === '/';
   return (
     <header className={isHome ? 'relative z-30 bg-transparent' : 'relative z-30 bg-white border-b border-line'}>
-      <div className="container-page flex items-center justify-between gap-6 py-3.5">
+      <div className="container-page lg:pr-2 flex items-center justify-between gap-6 py-3.5">
         <Link href="/" aria-label="BSUSA home">
           <LogoLockup />
         </Link>
