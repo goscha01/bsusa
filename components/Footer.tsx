@@ -12,7 +12,7 @@ export default function Footer() {
       <div className="container-page pt-16 pb-8 flex flex-col gap-10">
         <div className="flex flex-wrap gap-x-16 gap-y-10">
           <div className="flex-[2_1_340px] flex flex-col gap-5">
-            <LogoLockup tone="dark" size={52} />
+            <LogoLockup tone="dark" size={52} className="self-start" />
             <p className="max-w-[440px] text-[15px] leading-relaxed text-[#C9D4E5]">
               Adult education for immigrants and refugees in the United States: workshops on American life
               and work, career guidance, hands-on trade training, and small business support — so newcomers
