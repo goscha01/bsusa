@@ -42,12 +42,14 @@ export default function Home() {
       </Head>
 
       <section className="relative overflow-hidden bg-white border-b border-line">
+        {/* Mobile-only in-hero backdrop (faded). Desktop uses the Layout-level
+            backdrop that extends behind the transparent header. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/patriotic-bg.svg"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 md:opacity-100"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 md:hidden"
           style={{ objectPosition: 'right bottom' }}
         />
         <div className="relative container-page py-20 md:py-32 lg:py-44 flex flex-wrap items-center gap-x-16 gap-y-12">
