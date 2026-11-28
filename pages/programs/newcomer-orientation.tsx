@@ -57,7 +57,7 @@ export default function NewcomerOrientation() {
       ]}
       cost={{
         headline: 'Nothing.',
-        text: 'The program is funded by donations and run with the help of volunteer mentors.',
+        text: 'The program is run with the help of volunteer mentors.',
       }}
       cta={{
         title: 'Join a session',

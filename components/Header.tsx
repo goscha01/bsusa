@@ -83,9 +83,6 @@ export default function Header() {
               {l.label}
             </Link>
           ))}
-          <Link href="/donate" className="btn-primary ml-1">
-            Donate
-          </Link>
         </nav>
 
         <button
@@ -117,11 +114,6 @@ export default function Header() {
                 {l.label}
               </Link>
             ))}
-            <div className="pt-4 mt-2 border-t border-line">
-              <Link href="/donate" onClick={close} className="btn-primary w-full">
-                Donate
-              </Link>
-            </div>
           </div>
         </nav>
       )}

@@ -117,32 +117,11 @@ export default function About() {
               <div className="font-bold text-navy">Florida</div>
             </div>
             <div className="flex flex-col gap-1">
-              <div className="text-[13px] font-bold text-muted">EIN</div>
-              <div className="font-bold text-navy">43-2597508</div>
-            </div>
-            <div className="flex flex-col gap-1">
-              <div className="text-[13px] font-bold text-muted">Federal tax status</div>
-              <div className="text-sm leading-relaxed text-navy">
-                Recognized as a tax-exempt public charity under IRC Section 501(c)(3), classified
-                under 170(b)(1)(A)(vi). Contributions are deductible under IRC Section 170. IRS
-                determination letter dated November 10, 2026; effective date of exemption October 14,
-                2026.
-              </div>
-            </div>
-            <div className="flex flex-col gap-1">
-              <div className="text-[13px] font-bold text-muted">Florida solicitation registration</div>
-              <div className="font-bold text-navy">#CH[pending FDACS registration]</div>
-            </div>
-            <div className="flex flex-col gap-1">
               <div className="text-[13px] font-bold text-muted">Contact</div>
               <a href="mailto:info@bsusa.org" className="font-bold text-navy hover:underline">
                 info@bsusa.org
               </a>
             </div>
-            <p className="border-t border-[#D5DCE6] pt-4 text-sm leading-relaxed text-slate">
-              Annual reports and additional registration documents are available on request from
-              info@bsusa.org and will be posted here as they are issued.
-            </p>
           </aside>
         </div>
       </section>
@@ -232,11 +211,11 @@ export default function About() {
         <div className="container-page py-20 flex flex-wrap items-center justify-between gap-x-12 gap-y-6">
           <div className="flex flex-col gap-2.5">
             <h2 className="text-4xl font-extrabold tracking-tight text-navy">Get involved</h2>
-            <p className="text-lg text-slate">Donate, volunteer, or partner with us to help a newcomer get started.</p>
+            <p className="text-lg text-slate">Volunteer or partner with us to help a newcomer get started.</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href="/ways-to-help#donate" className="btn-primary text-base py-4 px-7">
-              Donate
+            <Link href="/ways-to-help" className="btn-primary text-base py-4 px-7">
+              Ways to help
             </Link>
             <Link href="/contact" className="btn-outline text-base py-[14px] px-7">
               Contact us
