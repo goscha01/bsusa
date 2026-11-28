@@ -47,7 +47,7 @@ export default function Home() {
           src="/patriotic-bg.svg"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 md:opacity-100"
           style={{ objectPosition: 'right bottom' }}
         />
         <div className="relative container-page py-20 md:py-24 flex flex-wrap items-center gap-x-16 gap-y-12">
