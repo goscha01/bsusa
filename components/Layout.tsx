@@ -23,7 +23,7 @@ export default function Layout({ children }: LayoutProps) {
           src="/patriotic-bg.svg"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 w-full h-[720px] md:h-[720px] lg:h-[860px] object-cover opacity-30 md:opacity-100 z-0"
+          className="pointer-events-none absolute top-0 left-0 w-full h-[500px] md:h-[520px] lg:h-[620px] object-cover opacity-30 md:opacity-100 z-0"
           style={{ objectPosition: 'right bottom' }}
         />
       )}
