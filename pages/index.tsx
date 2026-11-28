@@ -41,9 +41,9 @@ export default function Home() {
         />
       </Head>
 
-      <section className="relative overflow-hidden bg-white border-b border-line">
-        {/* Mobile-only in-hero backdrop (faded). Desktop uses the Layout-level
-            backdrop that extends behind the transparent header. */}
+      <section className="relative overflow-hidden border-b border-line">
+        {/* Desktop backdrop is rendered by Layout so it can extend behind the
+            transparent home header. Mobile uses a faded in-hero backdrop. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/patriotic-bg.svg"

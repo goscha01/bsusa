@@ -13,14 +13,17 @@ export default function Layout({ children }: LayoutProps) {
   return (
     <div className="relative min-h-screen flex flex-col">
       {isHome && (
-        /* Patriotic backdrop for the home hero. Lives at the Layout level so
-           it can extend behind the transparent home-page header. */
+        /* Single patriotic backdrop for the home page. Sits at the Layout
+           level so it extends behind the transparent home header and flows
+           continuously from above the nav down through the hero. Height is
+           sized to end at roughly the bottom of the hero so the SVG's bottom
+           waves line up there. Hidden on mobile to keep text readable. */
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
           src="/patriotic-bg.svg"
           alt=""
           aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 w-full h-[720px] object-cover hidden md:block z-0"
+          className="pointer-events-none absolute top-0 left-0 w-full h-[820px] md:h-[720px] lg:h-[860px] object-cover hidden md:block z-0"
           style={{ objectPosition: 'right bottom' }}
         />
       )}
