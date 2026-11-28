@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 638" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
   <!-- Bottom waves extracted from patriotic-bg.svg: navy curve above, red below. -->
   <path fill="#0C2748" d="M0 570 C340 665 760 485 1088 468 V495 C760 515 400 690 0 638Z"/>
-  <path fill="#BF2034" d="M480 638 C720 580 900 525 1088 510 V638Z"/>
+  <path fill="#BF2034" d="M-80 638 C200 630 600 580 1088 510 V638Z"/>
 </svg>
