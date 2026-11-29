@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1088 638" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-  <!-- Navy wave (same smooth ribbon as the business card, extended taller on the right so it flows up alongside the flag). -->
-  <path fill="#0C2748" d="M0 570 C340 665 760 485 1088 440 V510 C760 515 400 690 0 638Z"/>
-  <!-- Red wave below the navy, extended off-screen left so it reads as flowing in from outside, same smooth curve as the business card. -->
-  <path fill="#BF2034" d="M-80 638 C240 650 560 580 1088 510 V638Z"/>
+  <!-- Navy wave: single smooth arc rising gently left-to-right, matches business card. -->
+  <path fill="#0C2748" d="M0 600 C300 605 620 540 1088 420 V495 C780 540 400 610 0 638 Z"/>
+  <!-- Red wave below navy, also a single smooth arc, extended off-screen on the left. -->
+  <path fill="#BF2034" d="M-80 638 C240 645 560 595 1088 500 V638 Z"/>
 </svg>
