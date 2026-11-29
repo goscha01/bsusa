@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1624 928" preserveAspectRatio="none">
+<defs>
+ <linearGradient id="fade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="white" stop-opacity="0"/><stop offset=".24" stop-color="white" stop-opacity="0"/><stop offset=".65" stop-color="white" stop-opacity=".9"/><stop offset="1" stop-color="white"/></linearGradient>
+ <mask id="flagfade" maskUnits="userSpaceOnUse" x="850" y="0" width="774" height="800"><rect x="850" width="774" height="800" fill="url(#fade)"/></mask>
+ <path id="star" d="M0 -35 9 -11 35 -11 14 5 22 31 0 15 -22 31 -14 5 -35 -11 -9 -11Z"/>
+</defs>
+<rect width="1624" height="928" fill="#fff"/>
+<g mask="url(#flagfade)">
+ <path fill="#C5D1E2" d="M850 420 C1150 410 1300 115 1590 0 L1624 0 L1624 262 C1380 340 1140 530 850 520Z"/>
+ <g fill="white"><use xlink:href="#star" x="1224" y="330"/><use xlink:href="#star" x="1302" y="270"/><use xlink:href="#star" x="1387" y="203"/><use xlink:href="#star" x="1475" y="133"/><use xlink:href="#star" x="1570" y="91"/><use xlink:href="#star" x="1384" y="312"/><use xlink:href="#star" x="1474" y="257"/><use xlink:href="#star" x="1560" y="199"/></g>
+ <path fill="#EEC5CD" d="M850 550 C1120 590 1390 400 1624 330 L1624 420 C1370 480 1140 670 850 625Z"/>
+ <path fill="#F1D1D7" d="M900 715 C1150 730 1380 560 1624 490 L1624 580 C1370 645 1150 800 900 790Z"/>
+</g>
+<path fill="#0C2748" d="M0 824 C510 980 1120 700 1624 680 L1624 722 C1190 735 760 928 455 928 H0Z"/>
+<path fill="#BF2034" d="M820 928 C1120 860 1390 750 1624 741 L1624 928Z"/>
+</svg>

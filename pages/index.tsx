@@ -41,35 +41,35 @@ export default function Home() {
         />
       </Head>
 
-      <section className="relative overflow-hidden">
-        {/* Flag + stars backdrop is rendered at Layout level so it extends
-            behind the transparent home header. Dimmed on mobile. */}
-        {/* Bottom waves: rendered here inside the hero at full opacity so
-            the navy + red lines stay sharp (like the business card), not
-            scaled up / faded by the Layout backdrop on mobile. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/hero-waves.svg?v=6"
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 w-full h-[90px] md:h-[140px] lg:h-[180px] z-0"
-          style={{ objectPosition: 'right bottom' }}
-        />
-        <div className="relative container-page pt-8 pb-20 md:pt-16 md:pb-32 lg:pt-24 lg:pb-44 min-h-[560px] md:min-h-[640px] lg:min-h-[760px] flex flex-wrap items-start gap-x-16 gap-y-12">
-          <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-6">
-            <div className="eyebrow text-red">Adult education for newcomers</div>
-            <h1 className="text-4xl md:text-[56px] font-extrabold tracking-[-0.025em] leading-[1.06] text-navy">
-              A better start for immigrants and refugees in the United States
-            </h1>
-            <p className="max-w-[620px] text-lg md:text-[19px] leading-relaxed text-slate">
-              Better Start USA Foundation, Inc. (BSUSA) provides adult education to newcomers: workshops on
-              American life and work, career guidance, hands-on training in trades, job readiness, and
-              self-employment skills — so people can become self-sufficient.
-            </p>
-            <div className="flex flex-nowrap gap-3 md:gap-3.5 pt-2">
-              <Link href="/programs/newcomer-orientation" className="btn-primary text-sm md:text-base px-5 md:px-7 py-3.5 md:py-4 whitespace-nowrap">
-                Explore our programs
-              </Link>
+      {/*
+        Hero background: single supplied composition (hero-background.svg) stretched
+        to cover the section via CSS background-image. Per implementation.css the
+        SVG is sized 100% x 100% (preserveAspectRatio="none" in the SVG), padding
+        values come from the provided spec, and copy is constrained to the left
+        side (max 650px / 55% desktop, full width on mobile) so the headline
+        never overlaps the star field.
+      */}
+      <section
+        className="bsusa-hero relative isolate bg-white bg-no-repeat bg-center md:[background-size:100%_100%] max-md:[background-size:auto_100%] max-md:bg-left-bottom"
+        style={{ backgroundImage: "url('/hero-background.svg?v=1')" }}
+      >
+        <div className="container-page pt-14 pb-40 md:pt-16 md:pb-56 lg:pt-24 lg:pb-64">
+          <div className="max-w-full md:max-w-[55%] md:w-[650px]">
+            <div className="flex flex-col gap-6">
+              <div className="eyebrow text-red">Adult education for newcomers</div>
+              <h1 className="text-[30px] md:text-[48px] lg:text-[56px] font-extrabold tracking-[-0.02em] leading-[1.12] text-navy">
+                A better start for immigrants and refugees in the United States
+              </h1>
+              <p className="text-[18px] md:text-[19px] lg:text-[20px] leading-[1.6] text-slate">
+                Better Start USA Foundation, Inc. (BSUSA) provides adult education to newcomers: workshops on
+                American life and work, career guidance, hands-on training in trades, job readiness, and
+                self-employment skills — so people can become self-sufficient.
+              </p>
+              <div className="flex flex-nowrap gap-3 md:gap-3.5 pt-2">
+                <Link href="/programs/newcomer-orientation" className="btn-primary text-sm md:text-base px-5 md:px-7 py-3.5 md:py-4 whitespace-nowrap">
+                  Explore our programs
+                </Link>
+              </div>
             </div>
           </div>
         </div>
