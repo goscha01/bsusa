@@ -49,7 +49,7 @@ export default function Home() {
             scaled up / faded by the Layout backdrop on mobile. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/hero-waves.svg"
+          src="/hero-waves.svg?v=3"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute bottom-0 left-0 w-full h-[90px] md:h-[140px] lg:h-[180px] z-0"

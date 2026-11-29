@@ -19,7 +19,7 @@ export default function Layout({ children }: LayoutProps) {
             scaled up by the backdrop's tall container. */
         /* eslint-disable-next-line @next/next/no-img-element */
         <img
-          src="/hero-flag.svg"
+          src="/hero-flag.svg?v=3"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute top-0 left-0 w-full h-[640px] md:h-[720px] lg:h-[840px] object-cover opacity-30 md:opacity-100 z-0"
