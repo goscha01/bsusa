@@ -21,7 +21,7 @@ const links = [
 
 function navClass(active: boolean) {
   return `text-[15px] font-semibold py-3 border-b-2 transition-colors text-navy ${
-    active ? 'border-red' : 'border-transparent hover:text-navy-light'
+    active ? 'border-accent' : 'border-transparent hover:text-navy-light'
   }`;
 }
 
