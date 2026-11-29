@@ -50,13 +50,13 @@ export default function Home() {
         never overlaps the star field.
       */}
       <section
-        className="bsusa-hero relative isolate bg-white bg-no-repeat bg-center md:[background-size:100%_100%] max-md:[background-size:auto_100%] max-md:bg-left-bottom min-h-[calc(100vh+80px)] -mt-[80px]"
+        className="bsusa-hero relative isolate bg-white bg-no-repeat bg-center md:[background-size:100%_100%] max-md:[background-size:auto_100%] max-md:bg-left-bottom min-h-[calc(100vh+5px)] -mt-[80px]"
         style={{ backgroundImage: "url('/hero-background.svg?v=1')" }}
       >
         <div className="container-page pt-[128px] pb-10 md:pt-[136px] md:pb-16 lg:pt-[160px] lg:pb-20">
           <div className="max-w-full md:max-w-[55%] md:w-[650px]">
             <div className="flex flex-col gap-6">
-              <div className="eyebrow text-accent">Adult education for newcomers</div>
+              <div className="eyebrow text-red">Adult education for newcomers</div>
               <h1 className="text-[30px] md:text-[48px] lg:text-[56px] font-extrabold tracking-[-0.02em] leading-[1.12] text-navy">
                 A better start for immigrants and refugees in the United States
               </h1>
