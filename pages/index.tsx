@@ -50,10 +50,10 @@ export default function Home() {
         never overlaps the star field.
       */}
       <section
-        className="bsusa-hero relative isolate bg-white bg-no-repeat bg-center md:[background-size:100%_100%] max-md:[background-size:auto_100%] max-md:bg-left-bottom"
+        className="bsusa-hero relative isolate bg-white bg-no-repeat bg-center md:[background-size:100%_100%] max-md:[background-size:auto_100%] max-md:bg-left-bottom min-h-screen -mt-[80px]"
         style={{ backgroundImage: "url('/hero-background.svg?v=1')" }}
       >
-        <div className="container-page pt-14 pb-40 md:pt-16 md:pb-56 lg:pt-24 lg:pb-64">
+        <div className="container-page pt-[128px] pb-10 md:pt-[136px] md:pb-16 lg:pt-[160px] lg:pb-20">
           <div className="max-w-full md:max-w-[55%] md:w-[650px]">
             <div className="flex flex-col gap-6">
               <div className="eyebrow text-red">Adult education for newcomers</div>
