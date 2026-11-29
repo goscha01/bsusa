@@ -49,7 +49,7 @@ export default function Home() {
             scaled up / faded by the Layout backdrop on mobile. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/hero-waves.svg?v=3"
+          src="/hero-waves.svg?v=4"
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute bottom-0 left-0 w-full h-[90px] md:h-[140px] lg:h-[180px] z-0"
@@ -67,7 +67,10 @@ export default function Home() {
               self-employment skills — so people can become self-sufficient.
             </p>
             <div className="flex flex-nowrap gap-3 md:gap-3.5 pt-2">
-              <Link href="/programs/newcomer-orientation" className="btn-primary text-sm md:text-base px-5 md:px-7 py-3.5 md:py-4 whitespace-nowrap">
+              <Link
+                href="/programs/newcomer-orientation"
+                className="inline-flex items-center justify-center gap-2 bg-accent hover:bg-accent-dark text-navy font-extrabold rounded-full transition-colors duration-200 text-sm md:text-base px-5 md:px-7 py-3.5 md:py-4 whitespace-nowrap"
+              >
                 Explore our programs
               </Link>
             </div>
