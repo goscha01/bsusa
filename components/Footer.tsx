@@ -18,6 +18,11 @@ export default function Footer() {
               and work, career guidance, hands-on trade training, and small business support — so newcomers
               can become self-sufficient.
             </p>
+            <div>
+              <Link href="/donate" className="btn-primary">
+                Donate
+              </Link>
+            </div>
           </div>
 
           <div className="flex-[1_1_200px] flex flex-col gap-3.5">
@@ -42,10 +47,23 @@ export default function Footer() {
         </div>
 
         <div className="border-t border-[#2A3F5F] pt-6 flex flex-col gap-5 text-[13px] text-[#A9B6CA]">
-          <div className="flex flex-wrap justify-end gap-x-6 gap-y-2">
+          <div className="flex flex-wrap justify-between gap-x-6 gap-y-2">
+            <span>
+              Better Start USA Foundation, Inc. — a nonprofit registered in the State of Florida. EIN: 43-2597508.
+            </span>
             <Link href="/about#non-discrimination" className="hover:text-white underline">
               Non-discrimination policy
             </Link>
+          </div>
+
+          <div className="rounded border border-[#2A3F5F] bg-[#0B1A32] p-4 text-[12px] leading-relaxed">
+            <p className="font-semibold text-[#C9D4E5] mb-1">Florida Charitable Solicitation Disclosure</p>
+            <p>
+              A COPY OF THE OFFICIAL REGISTRATION AND FINANCIAL INFORMATION MAY BE OBTAINED FROM THE
+              DIVISION OF CONSUMER SERVICES BY CALLING TOLL-FREE 1-800-HELP-FLA (435-7352) WITHIN THE
+              STATE OR AT www.FloridaConsumerHelp.com. REGISTRATION DOES NOT IMPLY ENDORSEMENT,
+              APPROVAL, OR RECOMMENDATION BY THE STATE. Florida Registration #CH[pending — update before launch].
+            </p>
           </div>
 
           <p className="text-center text-[#A9B6CA]">

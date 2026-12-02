@@ -69,6 +69,9 @@ export default function Home() {
                 <Link href="/programs/newcomer-orientation" className="btn-primary text-sm md:text-base px-5 md:px-7 py-3.5 md:py-4 whitespace-nowrap">
                   Explore our programs
                 </Link>
+                <Link href="/donate" className="btn-outline text-sm md:text-base px-5 md:px-7 py-[10px] md:py-[14px]">
+                  Donate
+                </Link>
               </div>
             </div>
           </div>
@@ -123,11 +126,14 @@ export default function Home() {
                 Help a newcomer get started
               </h2>
               <p className="text-lg leading-relaxed text-slate">
-                Every workshop, mentor hour, and small business we help launch is powered by the time of
-                volunteers and partners. There are two ways to help.
+                Every workshop, mentor hour, and small business we help launch is paid for by donations and
+                the time of volunteers. There are three ways to help.
               </p>
             </div>
             <div className="flex-[1_1_260px] flex flex-col gap-3">
+              <Link href="/donate" className="btn-primary text-base py-4">
+                Donate
+              </Link>
               <Link href="/ways-to-help#volunteer" className="btn-navy text-base py-4">
                 Volunteer
               </Link>

@@ -78,6 +78,7 @@ export default function Contact() {
                   <option value="general">General question</option>
                   <option value="join-a-program">Joining a program</option>
                   <option value="volunteer">Volunteering</option>
+                  <option value="donate">Donating</option>
                   <option value="partner">Partnership</option>
                   <option value="press">Press</option>
                 </select>
@@ -140,6 +141,10 @@ export default function Contact() {
                 <strong>Legal name:</strong> Better Start USA Foundation, Inc.
                 <br />
                 <strong>State of registration:</strong> Florida.
+                <br />
+                <strong>EIN:</strong> 43-2597508
+                <br />
+                <strong>Federal tax status:</strong> 501(c)(3) public charity under 170(b)(1)(A)(vi) (IRS determination letter dated November 10, 2026; effective October 14, 2026).
               </p>
             </div>
           </aside>

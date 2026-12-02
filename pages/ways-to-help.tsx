@@ -1,7 +1,7 @@
 import React from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
-import { Users, HeartHandshake } from 'lucide-react';
+import { Heart, Users, HeartHandshake, ArrowRight } from 'lucide-react';
 import PageHero from '../components/PageHero';
 
 const roles = [
@@ -42,6 +42,8 @@ const partners = [
   },
 ];
 
+const donationUses = ['Workshop materials', 'Bus passes to interviews', 'Business filing fees', 'Document translation'];
+
 function SectionIcon({ children, onMist = false }: { children: React.ReactNode; onMist?: boolean }) {
   return (
     <span className={`w-[52px] h-[52px] rounded-full flex items-center justify-center ${onMist ? 'bg-white' : 'bg-accent-tint'}`}>
@@ -57,20 +59,65 @@ export default function WaysToHelp() {
         <title>Ways to Help — Better Start USA Foundation, Inc.</title>
         <meta
           name="description"
-          content="Two ways to help immigrants and refugees get started in the United States: volunteer your time with Better Start USA Foundation, Inc., or partner with us as an employer or organization."
+          content="Three ways to help immigrants and refugees get started in the United States: donate to Better Start USA Foundation, Inc., volunteer your time, or partner with us as an employer or organization."
         />
       </Head>
 
       <PageHero
         eyebrow="Get involved"
         title="Ways to Help"
-        intro="Two ways to help a newcomer get started: show up, or open a door."
+        intro="Three ways to help a newcomer get started: give, show up, or open a door."
       >
         <nav aria-label="On this page" className="flex flex-wrap gap-3 pt-3.5">
+          <Link href="/donate" className="btn-primary">Donate</Link>
           <Link href="#volunteer" className="btn-outline-light">Volunteer</Link>
           <Link href="#partner" className="btn-outline-light">Partner</Link>
         </nav>
       </PageHero>
+
+      <section id="donate" className="scroll-mt-4">
+        <div className="container-page py-[88px] flex flex-wrap items-start gap-x-[72px] gap-y-10">
+          <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-[18px]">
+            <div className="flex items-center gap-3.5">
+              <SectionIcon>
+                <Heart className="w-[26px] h-[26px] text-red" aria-hidden="true" />
+              </SectionIcon>
+              <h2 className="text-4xl md:text-[40px] font-extrabold tracking-[-0.02em] text-navy">Donate</h2>
+            </div>
+            <p className="text-lg leading-[1.7]">
+              Donations pay for the small, concrete things our programs run on: materials for a trade
+              workshop, a bus pass so someone can get to a job interview, filing fees for registering a first
+              business, a translation of a document. Every contribution is used for program work.
+            </p>
+            <ul className="flex flex-wrap gap-2.5 pt-1.5">
+              {donationUses.map((u) => (
+                <li key={u} className="bg-mist rounded-full px-4 py-2 text-sm font-bold text-navy">
+                  {u}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex-[1_1_340px] bg-navy text-white rounded-[20px] p-9 flex flex-col gap-4">
+            <h3 className="text-[22px] font-extrabold">How to give</h3>
+            <p className="leading-relaxed text-onnavy">
+              Full details on tax-deductibility, ways to give, and your rights as a donor are on
+              the donation page.
+            </p>
+            <Link href="/donate" className="btn-primary text-base py-4 mt-1.5">
+              Go to donation page
+              <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
+            </Link>
+            <div className="mt-2 rounded-xl border border-[#2A3F5F] bg-[#0B1A32] p-4 text-[13px] leading-relaxed text-[#C9D4E5]">
+              <p className="font-semibold text-white mb-1">Tax-deductibility</p>
+              <p>
+                501(c)(3) public charity. EIN{' '}
+                <strong className="text-white">43-2597508</strong>. Contributions are deductible
+                under IRC §170.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <section id="volunteer" className="bg-mist scroll-mt-4">
         <div className="container-page py-[88px] flex flex-col gap-9">

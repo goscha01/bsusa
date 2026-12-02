@@ -105,7 +105,7 @@ export default function HowNewcomerOrientationWorks() {
 
       <p>
         Nothing. There is no fee for the workshops, the groups, or the mentoring. The program is
-        run with the help of volunteer mentors.
+        funded by donations and run with the help of volunteer mentors.
       </p>
 
       <h2>How to join</h2>
