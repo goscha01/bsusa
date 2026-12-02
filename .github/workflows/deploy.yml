@@ -25,9 +25,11 @@ jobs:
       
     - name: Setup environment variables
       run: |
-        echo "NEXT_PUBLIC_SUPABASE_URL=${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}" >> .env.local
-        echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}" >> .env.local
-        echo "SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}" >> .env.local
+        # Supabase secrets were removed with the legacy admin routes (PR #1).
+        # Donation form activates only when BOTH of these are set — otherwise
+        # the /donate page renders its "coming soon" message unchanged.
+        echo "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}" >> .env.local
+        echo "NEXT_PUBLIC_DONATION_API_URL=${{ secrets.NEXT_PUBLIC_DONATION_API_URL }}" >> .env.local
         
     - name: Build and export
       run: npm run build
