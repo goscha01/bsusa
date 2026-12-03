@@ -51,9 +51,17 @@ export default function Footer() {
             <span>
               Better Start USA Foundation, Inc. — a nonprofit registered in the State of Florida. EIN: 43-2597508.
             </span>
-            <Link href="/about#non-discrimination" className="hover:text-white underline">
-              Non-discrimination policy
-            </Link>
+            <div className="flex flex-wrap gap-x-5 gap-y-1">
+              <Link href="/privacy" className="hover:text-white underline">
+                Privacy Policy
+              </Link>
+              <Link href="/terms" className="hover:text-white underline">
+                Terms of Service
+              </Link>
+              <Link href="/about#non-discrimination" className="hover:text-white underline">
+                Non-discrimination
+              </Link>
+            </div>
           </div>
 
           <div className="rounded border border-[#2A3F5F] bg-[#0B1A32] p-4 text-[12px] leading-relaxed">
