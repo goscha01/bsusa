@@ -1,9 +1,9 @@
 import { stripe } from "./lib/stripe.mjs";
 import { ddb, TABLE, PutCommand } from "./lib/ddb.mjs";
 
-const PRESETS = new Set([2500, 5000, 10000, 25000, 50000]);
 const MIN_CENTS = 500;
 const MAX_CENTS = 2500000;
+const SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 
 function cors(origin) {
   return {
@@ -21,6 +21,20 @@ function reply(statusCode, body, extraHeaders = {}) {
   };
 }
 
+function cleanSlug(input, fallback) {
+  if (typeof input !== "string") return fallback;
+  const s = input.trim().toLowerCase();
+  return SLUG_RE.test(s) ? s : fallback;
+}
+
+function cleanEmail(input) {
+  if (typeof input !== "string") return "";
+  const s = input.trim();
+  if (s.length < 3 || s.length > 254) return "";
+  if (!s.includes("@")) return "";
+  return s;
+}
+
 export async function handler(event) {
   if (event.requestContext?.http?.method === "OPTIONS") {
     return { statusCode: 204, headers: cors(process.env.ALLOWED_ORIGIN), body: "" };
@@ -35,7 +49,9 @@ export async function handler(event) {
 
   const amount = Number.parseInt(payload.amount, 10);
   const frequency = payload.frequency === "monthly" ? "monthly" : "one_time";
-  const email = typeof payload.email === "string" ? payload.email.trim().slice(0, 254) : "";
+  const email = cleanEmail(payload.email);
+  const campaign = cleanSlug(payload.campaign, "general");
+  const source = cleanSlug(payload.source, "donate_page");
 
   if (!Number.isFinite(amount) || amount < MIN_CENTS || amount > MAX_CENTS) {
     return reply(400, { error: "amount_out_of_range", min: MIN_CENTS, max: MAX_CENTS });
@@ -43,8 +59,9 @@ export async function handler(event) {
   if (frequency === "monthly" && !email) {
     return reply(400, { error: "email_required_for_monthly" });
   }
-  if (frequency !== "monthly" && !PRESETS.has(amount) && (amount < MIN_CENTS || amount > MAX_CENTS)) {
-    return reply(400, { error: "amount_not_allowed" });
+  // Donations are whole-dollar; rejects obvious scripted probing.
+  if (amount % 100 !== 0) {
+    return reply(400, { error: "amount_must_be_whole_dollars" });
   }
 
   const s = await stripe();
@@ -56,11 +73,7 @@ export async function handler(event) {
     submit_type: frequency === "monthly" ? undefined : "donate",
     billing_address_collection: "auto",
     allow_promotion_codes: false,
-    metadata: {
-      project: "bsusa",
-      campaign: payload.campaign || "general",
-      source: payload.source || "donate_page",
-    },
+    metadata: { project: "bsusa", campaign, source, frequency },
     automatic_tax: { enabled: false },
   };
 
@@ -84,6 +97,7 @@ export async function handler(event) {
             quantity: 1,
           },
         ],
+        subscription_data: { metadata: { project: "bsusa", campaign, source } },
       });
     } else {
       session = await s.checkout.sessions.create({
@@ -105,10 +119,13 @@ export async function handler(event) {
         payment_intent_data: {
           description: "BSUSA one-time donation",
           statement_descriptor_suffix: "BSUSA",
+          receipt_email: email || undefined,
+          metadata: { project: "bsusa", campaign, source },
         },
       });
     }
   } catch (err) {
+    console.error("stripe_create_failed", { err: err?.message });
     return reply(502, { error: "stripe_create_failed", message: err?.message?.slice(0, 200) });
   }
 
@@ -119,16 +136,18 @@ export async function handler(event) {
         pk: `SESSION#${session.id}`,
         sessionId: session.id,
         frequency,
+        mode: frequency === "monthly" ? "subscription" : "payment",
         amountCents: amount,
         currency: "usd",
         email: email || null,
         status: "pending",
         createdAt: new Date().toISOString(),
         stripeMode: process.env.STRIPE_MODE,
+        campaign,
+        source,
       },
     }));
   } catch (err) {
-    // Non-fatal: Stripe is the source of truth. Log and continue.
     console.error("ddb_put_pending_failed", { sessionId: session.id, err: err?.message });
   }
 

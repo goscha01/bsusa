@@ -1,29 +1,11 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >
-  BSUSA Stripe donation backend — DynamoDB + two Lambdas + HTTP API Gateway.
-  Lives in the Geos AWS account today with BSUSA-tagged resources and scoped
-  IAM. Portable to a dedicated BSUSA AWS account later by redeploying the
-  same template there (no architectural changes).
-
-  Test mode only. Live payment activation requires a separate stack update
-  with StripeMode=live, after Florida charitable solicitation (FDACS)
-  compliance is verified AND the owner approves.
-
-  Deploy (owner, from repo root after packaging):
-
-    # 1. One-time: create the deploy bucket if missing
-    #    aws s3 mb s3://bsusa-lambda-artifacts-<accountId> --region us-east-1
-    # 2. Package + upload the Lambda code:
-    #    (cd donation-backend && npm ci --omit=dev && zip -r dist.zip . -x '*.git*' 'scripts/*' 'README*')
-    #    aws s3 cp donation-backend/dist.zip s3://bsusa-lambda-artifacts-<accountId>/donation-backend/latest.zip
-    # 3. Set SSM SecureString parameters (one-time, from the Stripe dashboard):
-    #    aws ssm put-parameter --name /bsusa/stripe/test/secret_key      --type SecureString --value sk_test_...  --tier Standard
-    #    aws ssm put-parameter --name /bsusa/stripe/test/webhook_secret  --type SecureString --value whsec_...    --tier Standard
-    # 4. Deploy:
-    #    aws cloudformation deploy --stack-name bsusa-stripe-test \
-    #      --template-file infra/cloudformation/stripe-backend.yaml \
-    #      --parameter-overrides StripeMode=test LambdaCodeBucket=bsusa-lambda-artifacts-<accountId> \
-    #      --capabilities CAPABILITY_NAMED_IAM
+  BSUSA Stripe donations — DynamoDB + 3 Lambdas (checkout, webhook, session
+  verify) + HTTP API Gateway. BSUSA-tagged, scoped IAM, SSM SecureString
+  secrets. Portable to a dedicated BSUSA AWS account later with no
+  architectural change. Test mode only; live requires StripeMode=live
+  update after FDACS compliance + owner approval. Deploy via
+  scripts/deploy-stripe-test.sh.
 
 Parameters:
   StripeMode:
@@ -107,7 +89,7 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "bsusa-donation-checkout-${StripeMode}"
-      Runtime: nodejs20.x
+      Runtime: nodejs22.x
       Handler: checkout.handler
       MemorySize: 256
       Timeout: 15
@@ -131,7 +113,7 @@ Resources:
     Type: AWS::Lambda::Function
     Properties:
       FunctionName: !Sub "bsusa-donation-webhook-${StripeMode}"
-      Runtime: nodejs20.x
+      Runtime: nodejs22.x
       Handler: webhook.handler
       MemorySize: 256
       Timeout: 15
@@ -149,6 +131,27 @@ Resources:
         - { Key: Project, Value: !Ref ProjectTag }
         - { Key: Env,     Value: !Ref StripeMode }
 
+  SessionFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "bsusa-donation-session-${StripeMode}"
+      Runtime: nodejs22.x
+      Handler: session.handler
+      MemorySize: 256
+      Timeout: 10
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Code:
+        S3Bucket: !Ref LambdaCodeBucket
+        S3Key: !Ref LambdaCodeKey
+      Environment:
+        Variables:
+          STRIPE_MODE: !Ref StripeMode
+          STRIPE_SECRET_PARAM: !Sub "/bsusa/stripe/${StripeMode}/secret_key"
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env,     Value: !Ref StripeMode }
+
   DonationApi:
     Type: AWS::ApiGatewayV2::Api
     Properties:
@@ -156,7 +159,7 @@ Resources:
       ProtocolType: HTTP
       CorsConfiguration:
         AllowOrigins: [!Ref AllowedOrigin]
-        AllowMethods: [OPTIONS, POST]
+        AllowMethods: [OPTIONS, GET, POST]
         AllowHeaders: [content-type]
         MaxAge: 300
       Tags:
@@ -193,12 +196,32 @@ Resources:
       RouteKey: POST /webhook
       Target: !Sub "integrations/${WebhookIntegration}"
 
+  SessionIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref DonationApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt SessionFn.Arn
+      PayloadFormatVersion: "2.0"
+
+  SessionRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref DonationApi
+      RouteKey: GET /session/{id}
+      Target: !Sub "integrations/${SessionIntegration}"
+
   ApiStage:
     Type: AWS::ApiGatewayV2::Stage
     Properties:
       ApiId: !Ref DonationApi
       StageName: $default
       AutoDeploy: true
+      # A9: throttling on the default stage. 10 steady req/s with burst 20
+      # covers legitimate fundraising traffic by ~1000x while blocking bots.
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 10
+        ThrottlingBurstLimit: 20
       Tags:
         Project: !Ref ProjectTag
         Env: !Ref StripeMode
@@ -219,6 +242,14 @@ Resources:
       Principal: apigateway.amazonaws.com
       SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${DonationApi}/*/*/webhook"
 
+  SessionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${DonationApi}/*/*/session/*"
+
 Outputs:
   ApiEndpoint:
     Value: !GetAtt DonationApi.ApiEndpoint
@@ -233,3 +264,5 @@ Outputs:
     Value: !Ref CheckoutFn
   WebhookFnName:
     Value: !Ref WebhookFn
+  SessionFnName:
+    Value: !Ref SessionFn
