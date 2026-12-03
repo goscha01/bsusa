@@ -1,18 +1,18 @@
 import React, { useState } from "react";
-import { Copy, Check, Mail } from "lucide-react";
+import Link from "next/link";
+import { Copy, Check, MessageSquare, Mail } from "lucide-react";
 
 type Props = {
   email: string;
   subject?: string;
+  /** If provided, the secondary action links to this in-app route (contact
+   *  form) instead of a mailto. Preferred — mailto is a dead click for
+   *  anyone without a configured default mail client. */
+  contactHref?: string;
   className?: string;
 };
 
-/**
- * Visible email address with a one-click copy button + mailto fallback.
- * Works even when the user has no default mail client (which is why the
- * plain mailto was silently doing nothing on some machines).
- */
-export default function EmailCopy({ email, subject, className = "" }: Props) {
+export default function EmailCopy({ email, subject, contactHref, className = "" }: Props) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -22,8 +22,7 @@ export default function EmailCopy({ email, subject, className = "" }: Props) {
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard API can fail in insecure contexts or old browsers.
-      // The mailto fallback below still works; and the email text itself
-      // is selectable so the user can copy manually.
+      // The email text is selectable, so manual copy still works.
     }
   }
 
@@ -50,13 +49,23 @@ export default function EmailCopy({ email, subject, className = "" }: Props) {
           </>
         )}
       </button>
-      <a
-        href={mailto}
-        className="inline-flex items-center gap-1 text-[12px] font-semibold text-accent hover:text-white underline-offset-4 hover:underline"
-      >
-        <Mail className="w-3.5 h-3.5" aria-hidden="true" />
-        Open mail app
-      </a>
+      {contactHref ? (
+        <Link
+          href={contactHref}
+          className="inline-flex items-center gap-1 text-[12px] font-semibold text-accent hover:text-white underline-offset-4 hover:underline"
+        >
+          <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+          Use contact form
+        </Link>
+      ) : (
+        <a
+          href={mailto}
+          className="inline-flex items-center gap-1 text-[12px] font-semibold text-accent hover:text-white underline-offset-4 hover:underline"
+        >
+          <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+          Open mail app
+        </a>
+      )}
     </span>
   );
 }

@@ -108,7 +108,11 @@ export default function Donate() {
 
             <div className="pt-3 border-t border-[#2A3F5F] text-[13px] leading-relaxed text-onnavy flex flex-col gap-2">
               <p>Prefer check or bank transfer? Our email:</p>
-              <EmailCopy email="info@bsusa.org" subject="Donation" />
+              <EmailCopy
+                email="info@bsusa.org"
+                subject="Donation"
+                contactHref="/contact?topic=donation"
+              />
             </div>
 
             <Link
