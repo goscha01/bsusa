@@ -71,8 +71,8 @@ export async function handler(event) {
   // cannot be set via the API on standard accounts.
   const LOGO_URL = "https://www.bsusa.org/bsusa-icon-color.svg";
   const common = {
-    success_url: process.env.SUCCESS_URL,
-    cancel_url: process.env.CANCEL_URL,
+    ui_mode: "embedded",
+    return_url: process.env.RETURN_URL,
     customer_email: email || undefined,
     submit_type: frequency === "monthly" ? undefined : "donate",
     billing_address_collection: "auto",
@@ -174,5 +174,8 @@ export async function handler(event) {
     console.error("ddb_put_pending_failed", { sessionId: session.id, err: err?.message });
   }
 
-  return reply(200, { url: session.url, sessionId: session.id });
+  // Embedded mode returns clientSecret (not url). The frontend uses
+  // @stripe/react-stripe-js's EmbeddedCheckoutProvider to render the
+  // checkout iframe inline on bsusa.org without redirecting the donor.
+  return reply(200, { clientSecret: session.client_secret, sessionId: session.id });
 }

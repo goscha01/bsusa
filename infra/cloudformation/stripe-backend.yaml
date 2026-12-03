@@ -103,8 +103,9 @@ Resources:
           DDB_TABLE: !Ref DonationsTable
           STRIPE_SECRET_PARAM: !Sub "/bsusa/stripe/${StripeMode}/secret_key"
           ALLOWED_ORIGIN: !Ref AllowedOrigin
-          SUCCESS_URL: !Sub "${AllowedOrigin}/donate/success/?session_id={CHECKOUT_SESSION_ID}"
-          CANCEL_URL: !Sub "${AllowedOrigin}/donate/cancel/"
+          # Embedded checkout uses return_url (not success_url/cancel_url).
+          # Stripe interpolates {CHECKOUT_SESSION_ID} at completion.
+          RETURN_URL: !Sub "${AllowedOrigin}/donate/success/?session_id={CHECKOUT_SESSION_ID}"
       Tags:
         - { Key: Project, Value: !Ref ProjectTag }
         - { Key: Env,     Value: !Ref StripeMode }
