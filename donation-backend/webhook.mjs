@@ -61,7 +61,11 @@ export async function handler(event) {
 }
 
 async function settle(evt) {
-  switch (evt.type) {
+  // Stripe's v2-namespaced destinations deliver event types prefixed with
+  // "v1." (e.g. "v1.checkout.session.completed"). Classic destinations
+  // deliver the unprefixed form. Normalize so a single switch handles both.
+  const type = evt.type.replace(/^v1\./, "");
+  switch (type) {
     case "checkout.session.completed": {
       const session = evt.data.object;
       await ddb.send(new UpdateCommand({
@@ -102,7 +106,7 @@ async function settle(evt) {
         UpdateExpression: "SET #s = :s, failedAt = :t, failureReason = :r",
         ExpressionAttributeNames: { "#s": "status" },
         ExpressionAttributeValues: {
-          ":s": evt.type === "checkout.session.expired" ? "expired" : "failed",
+          ":s": type === "checkout.session.expired" ? "expired" : "failed",
           ":t": new Date().toISOString(),
           ":r": evt.type,
         },
