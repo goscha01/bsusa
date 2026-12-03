@@ -126,7 +126,12 @@ export async function handler(event) {
           },
         ],
         subscription_data: {
-          description: "Monthly donation to BSUSA",
+          // This appears on each monthly invoice / receipt as the
+          // subtitle under "Receipt from Better Start USA Foundation Inc".
+          // IRS §170(f)(8) acknowledgment language baked in so recurring
+          // donors have the tax-deductibility statement on every email.
+          description:
+            "Tax-deductible donation to Better Start USA Foundation, Inc. (501(c)(3), EIN 43-2597508). No goods or services provided in exchange for this contribution. IRC §170. Keep this receipt for your tax records. Questions: info@bsusa.org",
           metadata: { project: "bsusa", campaign, source },
         },
       });
@@ -150,7 +155,12 @@ export async function handler(event) {
           },
         ],
         payment_intent_data: {
-          description: "BSUSA one-time donation",
+          // This appears on the receipt as the subtitle under "Receipt
+          // from Better Start USA Foundation Inc". Includes the
+          // IRS §170(f)(8) acknowledgment language ("no goods or
+          // services provided") required for tax-deductible gifts.
+          description:
+            "Tax-deductible donation to Better Start USA Foundation, Inc. (501(c)(3), EIN 43-2597508). No goods or services provided in exchange for this contribution. IRC §170. Keep this receipt for your tax records. Questions: info@bsusa.org",
           statement_descriptor_suffix: "BSUSA",
           // receipt_email set here because we no longer pass customer_email
           // at the session level (avoids Link). Stripe still sends the
