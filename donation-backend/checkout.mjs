@@ -66,6 +66,10 @@ export async function handler(event) {
 
   const s = await stripe();
 
+  // Branding bits applied to every Checkout Session. The account-wide
+  // branding (icon, logo, colors) is set via Stripe Dashboard Settings and
+  // cannot be set via the API on standard accounts.
+  const LOGO_URL = "https://www.bsusa.org/bsusa-icon-color.svg";
   const common = {
     success_url: process.env.SUCCESS_URL,
     cancel_url: process.env.CANCEL_URL,
@@ -73,8 +77,20 @@ export async function handler(event) {
     submit_type: frequency === "monthly" ? undefined : "donate",
     billing_address_collection: "auto",
     allow_promotion_codes: false,
+    locale: "en",
     metadata: { project: "bsusa", campaign, source, frequency },
     automatic_tax: { enabled: false },
+    // Line-item branding + donor-facing copy.
+    custom_text: {
+      submit: {
+        message:
+          "Your gift supports adult education for immigrants and refugees. Better Start USA Foundation is a 501(c)(3) nonprofit (EIN 43-2597508); contributions are tax-deductible to the extent allowed by law.",
+      },
+      after_submit: {
+        message:
+          "A receipt will be emailed to you by Stripe. For questions, write info@bsusa.org.",
+      },
+    },
   };
 
   let session;
@@ -89,15 +105,20 @@ export async function handler(event) {
               currency: "usd",
               recurring: { interval: "month" },
               product_data: {
-                name: "Monthly donation to Better Start USA Foundation",
-                description: "Recurring monthly gift. 501(c)(3), EIN 43-2597508. Receipt sent via email.",
+                name: "Monthly donation",
+                description:
+                  "Recurring monthly gift to Better Start USA Foundation. Cancel anytime from the receipt email.",
+                images: [LOGO_URL],
               },
               unit_amount: amount,
             },
             quantity: 1,
           },
         ],
-        subscription_data: { metadata: { project: "bsusa", campaign, source } },
+        subscription_data: {
+          description: "Monthly donation to BSUSA",
+          metadata: { project: "bsusa", campaign, source },
+        },
       });
     } else {
       session = await s.checkout.sessions.create({
@@ -108,8 +129,10 @@ export async function handler(event) {
             price_data: {
               currency: "usd",
               product_data: {
-                name: "Donation to Better Start USA Foundation",
-                description: "One-time gift. 501(c)(3), EIN 43-2597508. Receipt sent via email.",
+                name: "One-time donation",
+                description:
+                  "Supports workshops, bus passes, translation fees, and small-business filings for newcomers.",
+                images: [LOGO_URL],
               },
               unit_amount: amount,
             },
