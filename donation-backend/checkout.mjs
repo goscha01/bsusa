@@ -73,11 +73,21 @@ export async function handler(event) {
   const common = {
     ui_mode: "embedded",
     return_url: process.env.RETURN_URL,
-    customer_email: email || undefined,
+    // Intentionally NOT pre-filling customer_email. Even when the donor
+    // typed one in our form, passing it here trips Stripe Link's
+    // "Confirm it's you" flow for anyone whose email is tied to a Link
+    // profile — an unwanted detour on a donation form. Stripe will still
+    // collect email in the embedded form and we'll receive it on the
+    // checkout.session.completed webhook.
     submit_type: frequency === "monthly" ? undefined : "donate",
     billing_address_collection: "auto",
     allow_promotion_codes: false,
     locale: "en",
+    // Card only. Excludes Link (annoying for first-time donors), Klarna /
+    // Affirm / Afterpay (buy-now-pay-later is inappropriate for charitable
+    // gifts), Cash App, Amazon Pay, bank debit. Apple Pay and Google Pay
+    // still auto-surface as wallets riding on the card rail.
+    payment_method_types: ["card"],
     metadata: { project: "bsusa", campaign, source, frequency },
     automatic_tax: { enabled: false },
     // Line-item branding + donor-facing copy.
@@ -142,6 +152,10 @@ export async function handler(event) {
         payment_intent_data: {
           description: "BSUSA one-time donation",
           statement_descriptor_suffix: "BSUSA",
+          // receipt_email set here because we no longer pass customer_email
+          // at the session level (avoids Link). Stripe still sends the
+          // receipt to whoever the donor types in the embedded form via
+          // customer_details.email on the completed session.
           receipt_email: email || undefined,
           metadata: { project: "bsusa", campaign, source },
         },
