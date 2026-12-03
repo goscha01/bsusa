@@ -3,6 +3,7 @@ import { Loader2, AlertCircle, ShieldCheck } from "lucide-react";
 import { trackDonationCheckoutInitiated } from "../lib/analytics";
 
 const PRESETS = [25, 50, 100, 250, 500];
+const DEFAULT = 100;
 const MIN = 5;
 const MAX = 25000;
 
@@ -25,8 +26,11 @@ export default function DonationForm() {
   const testMode = useMemo(isTestMode, []);
 
   const [frequency, setFrequency] = useState<Frequency>("one_time");
-  const [preset, setPreset] = useState<number | null>(100);
-  const [custom, setCustom] = useState<string>("");
+  // Single source of truth for the amount. Stored as a string so an empty
+  // input is representable; parsed to a number on submit. Preset clicks set
+  // this; the "Custom" input edits it in place. Preset button looks active
+  // when its value exactly matches the current amount.
+  const [amountInput, setAmountInput] = useState<string>(String(DEFAULT));
   const [email, setEmail] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,8 +50,8 @@ export default function DonationForm() {
   }
 
   const amount = (() => {
-    if (preset) return preset;
-    const n = Number.parseFloat(custom);
+    if (amountInput.trim() === "") return null;
+    const n = Number.parseFloat(amountInput);
     return Number.isFinite(n) && n >= MIN && n <= MAX ? n : null;
   })();
 
@@ -76,7 +80,7 @@ export default function DonationForm() {
       }
       trackDonationCheckoutInitiated({ amountCents, frequency });
       window.location.assign(data.url);
-    } catch (err: any) {
+    } catch {
       setError("We couldn't start Stripe Checkout. Please try again or email info@bsusa.org.");
       setSubmitting(false);
     }
@@ -118,16 +122,16 @@ export default function DonationForm() {
         </button>
       </div>
 
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Amount">
+      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Preset amounts">
         {PRESETS.map((p) => {
-          const active = preset === p;
+          const active = amount === p;
           return (
             <button
               key={p}
               type="button"
               role="radio"
               aria-checked={active}
-              onClick={() => { setPreset(p); setCustom(""); }}
+              onClick={() => setAmountInput(String(p))}
               className={`rounded-lg py-2.5 text-sm font-bold border transition ${
                 active
                   ? "bg-white text-navy border-white"
@@ -141,7 +145,9 @@ export default function DonationForm() {
       </div>
 
       <label className="flex flex-col gap-1">
-        <span className="text-[12px] font-semibold text-[#C9D4E5]">Or a custom amount (USD)</span>
+        <span className="text-[12px] font-semibold text-[#C9D4E5]">
+          Amount <span className="opacity-60 font-normal">(edit directly for a custom gift)</span>
+        </span>
         <div className="flex items-center rounded-lg bg-[#0B1A32] border border-[#2A3F5F] focus-within:border-white">
           <span className="pl-3 text-[#C9D4E5]">$</span>
           <input
@@ -150,11 +156,11 @@ export default function DonationForm() {
             min={MIN}
             max={MAX}
             step="1"
-            value={custom}
-            onChange={(e) => { setCustom(e.target.value); setPreset(null); }}
-            placeholder="Other"
+            value={amountInput}
+            onChange={(e) => setAmountInput(e.target.value)}
+            placeholder={String(DEFAULT)}
             className="flex-1 bg-transparent px-2 py-2.5 text-white placeholder-[#6B7B99] focus:outline-none"
-            aria-label="Custom donation amount in US dollars"
+            aria-label="Donation amount in US dollars"
           />
         </div>
       </label>
