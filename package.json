@@ -12,7 +12,8 @@
     "setup": "npm install && npm run build"
   },
   "dependencies": {
-    "@stripe/stripe-js": "^2.1.0",
+    "@stripe/react-stripe-js": "^7.1.0",
+    "@stripe/stripe-js": "^10.5.0",
     "clsx": "^2.0.0",
     "dotenv": "^17.2.1",
     "lucide-react": "^0.292.0",

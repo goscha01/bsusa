@@ -1,5 +1,7 @@
-import React, { useMemo, useState } from "react";
-import { Loader2, AlertCircle, ShieldCheck } from "lucide-react";
+import React, { useCallback, useMemo, useState } from "react";
+import { Loader2, AlertCircle, ShieldCheck, ArrowLeft } from "lucide-react";
+import { loadStripe, type Stripe } from "@stripe/stripe-js";
+import { EmbeddedCheckoutProvider, EmbeddedCheckout } from "@stripe/react-stripe-js";
 import { trackDonationCheckoutInitiated } from "../lib/analytics";
 
 const PRESETS = [25, 50, 100, 250, 500];
@@ -21,19 +23,23 @@ function isTestMode(): boolean {
   return pk.startsWith("pk_test_");
 }
 
+// loadStripe is memoized by @stripe/stripe-js — called once at module scope.
+const stripePromise: Promise<Stripe | null> | null = (() => {
+  const pk = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+  return pk ? loadStripe(pk) : null;
+})();
+
 export default function DonationForm() {
   const configured = useMemo(isConfigured, []);
   const testMode = useMemo(isTestMode, []);
 
   const [frequency, setFrequency] = useState<Frequency>("one_time");
-  // Single source of truth for the amount. Stored as a string so an empty
-  // input is representable; parsed to a number on submit. Preset clicks set
-  // this; the "Custom" input edits it in place. Preset button looks active
-  // when its value exactly matches the current amount.
   const [amountInput, setAmountInput] = useState<string>(String(DEFAULT));
   const [email, setEmail] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // When present, we render the embedded Checkout iframe in place of the form.
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
 
   if (!configured) {
     return (
@@ -75,15 +81,44 @@ export default function DonationForm() {
         body: JSON.stringify({ amount: amountCents, frequency, email: email || undefined, source: "donate_page" }),
       });
       const data = await res.json();
-      if (!res.ok || !data.url) {
+      if (!res.ok || !data.clientSecret) {
         throw new Error(data?.error || "checkout_failed");
       }
       trackDonationCheckoutInitiated({ amountCents, frequency });
-      window.location.assign(data.url);
+      setClientSecret(data.clientSecret);
     } catch {
       setError("We couldn't start Stripe Checkout. Please try again or email info@bsusa.org.");
+    } finally {
       setSubmitting(false);
     }
+  }
+
+  // Memoize options so EmbeddedCheckoutProvider doesn't re-init on each render.
+  const embeddedOptions = useMemo(() => ({ clientSecret: clientSecret ?? "" }), [clientSecret]);
+
+  const handleReset = useCallback(() => {
+    setClientSecret(null);
+    setError(null);
+  }, []);
+
+  if (clientSecret && stripePromise) {
+    return (
+      <div className="flex flex-col gap-3">
+        <button
+          type="button"
+          onClick={handleReset}
+          className="inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-accent hover:text-white"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          Change amount
+        </button>
+        <div className="rounded-xl overflow-hidden bg-white -mx-2">
+          <EmbeddedCheckoutProvider stripe={stripePromise} options={embeddedOptions}>
+            <EmbeddedCheckout />
+          </EmbeddedCheckoutProvider>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -191,7 +226,7 @@ export default function DonationForm() {
         {submitting ? (
           <>
             <Loader2 className="w-[18px] h-[18px] animate-spin" aria-hidden="true" />
-            Redirecting to Stripe…
+            Loading secure checkout…
           </>
         ) : (
           <>Give {amount ? `$${amount.toLocaleString()}` : ""}{frequency === "monthly" ? " / month" : ""}</>
@@ -200,7 +235,7 @@ export default function DonationForm() {
 
       <p className="flex items-center gap-1.5 text-[11px] text-[#C9D4E5]/80 leading-snug">
         <ShieldCheck className="w-[14px] h-[14px] shrink-0" aria-hidden="true" />
-        Secure checkout by Stripe. Apple Pay and Google Pay supported where available. Your receipt arrives by email.
+        Secure checkout by Stripe — you stay on bsusa.org. Apple Pay and Google Pay supported where available.
       </p>
     </form>
   );
