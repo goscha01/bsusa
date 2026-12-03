@@ -1,0 +1,268 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  BSUSA Stripe donations — DynamoDB + 3 Lambdas (checkout, webhook, session
+  verify) + HTTP API Gateway. BSUSA-tagged, scoped IAM, SSM SecureString
+  secrets. Portable to a dedicated BSUSA AWS account later with no
+  architectural change. Test mode only; live requires StripeMode=live
+  update after FDACS compliance + owner approval. Deploy via
+  scripts/deploy-stripe-test.sh.
+
+Parameters:
+  StripeMode:
+    Type: String
+    Default: test
+    AllowedValues: [test, live]
+    Description: Which Stripe mode this stack targets. Live requires owner approval + FDACS compliance.
+  ProjectTag:
+    Type: String
+    Default: bsusa
+    Description: Cost-allocation tag applied to every billable resource.
+  LambdaCodeBucket:
+    Type: String
+    Description: S3 bucket in the same account holding the packaged Lambda zip.
+  LambdaCodeKey:
+    Type: String
+    Default: donation-backend/latest.zip
+    Description: S3 key of the packaged Lambda zip.
+  AllowedOrigin:
+    Type: String
+    Default: "https://www.bsusa.org"
+    Description: CORS Allow-Origin for the /checkout endpoint. Add a staging origin by redeploying with the staging URL.
+
+Resources:
+  DonationsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "bsusa-donations-${StripeMode}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env,     Value: !Ref StripeMode }
+
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "bsusa-donation-lambda-${StripeMode}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: donation-scoped
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                  - dynamodb:GetItem
+                  - dynamodb:UpdateItem
+                Resource: !GetAtt DonationsTable.Arn
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource:
+                  - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/stripe/${StripeMode}/secret_key"
+                  - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/stripe/${StripeMode}/webhook_secret"
+              - Effect: Allow
+                Action: kms:Decrypt
+                Resource: !Sub "arn:aws:kms:${AWS::Region}:${AWS::AccountId}:alias/aws/ssm"
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env,     Value: !Ref StripeMode }
+
+  CheckoutFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "bsusa-donation-checkout-${StripeMode}"
+      Runtime: nodejs22.x
+      Handler: checkout.handler
+      MemorySize: 256
+      Timeout: 15
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Code:
+        S3Bucket: !Ref LambdaCodeBucket
+        S3Key: !Ref LambdaCodeKey
+      Environment:
+        Variables:
+          STRIPE_MODE: !Ref StripeMode
+          DDB_TABLE: !Ref DonationsTable
+          STRIPE_SECRET_PARAM: !Sub "/bsusa/stripe/${StripeMode}/secret_key"
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+          SUCCESS_URL: !Sub "${AllowedOrigin}/donate/success/?session_id={CHECKOUT_SESSION_ID}"
+          CANCEL_URL: !Sub "${AllowedOrigin}/donate/cancel/"
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env,     Value: !Ref StripeMode }
+
+  WebhookFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "bsusa-donation-webhook-${StripeMode}"
+      Runtime: nodejs22.x
+      Handler: webhook.handler
+      MemorySize: 256
+      Timeout: 15
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Code:
+        S3Bucket: !Ref LambdaCodeBucket
+        S3Key: !Ref LambdaCodeKey
+      Environment:
+        Variables:
+          STRIPE_MODE: !Ref StripeMode
+          DDB_TABLE: !Ref DonationsTable
+          STRIPE_SECRET_PARAM: !Sub "/bsusa/stripe/${StripeMode}/secret_key"
+          WEBHOOK_SECRET_PARAM: !Sub "/bsusa/stripe/${StripeMode}/webhook_secret"
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env,     Value: !Ref StripeMode }
+
+  SessionFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "bsusa-donation-session-${StripeMode}"
+      Runtime: nodejs22.x
+      Handler: session.handler
+      MemorySize: 256
+      Timeout: 10
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Code:
+        S3Bucket: !Ref LambdaCodeBucket
+        S3Key: !Ref LambdaCodeKey
+      Environment:
+        Variables:
+          STRIPE_MODE: !Ref StripeMode
+          STRIPE_SECRET_PARAM: !Sub "/bsusa/stripe/${StripeMode}/secret_key"
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env,     Value: !Ref StripeMode }
+
+  DonationApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "bsusa-donation-api-${StripeMode}"
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins: [!Ref AllowedOrigin]
+        AllowMethods: [OPTIONS, GET, POST]
+        AllowHeaders: [content-type]
+        MaxAge: 300
+      Tags:
+        Project: !Ref ProjectTag
+        Env: !Ref StripeMode
+
+  CheckoutIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref DonationApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt CheckoutFn.Arn
+      PayloadFormatVersion: "2.0"
+
+  CheckoutRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref DonationApi
+      RouteKey: POST /checkout
+      Target: !Sub "integrations/${CheckoutIntegration}"
+
+  WebhookIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref DonationApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt WebhookFn.Arn
+      PayloadFormatVersion: "2.0"
+
+  WebhookRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref DonationApi
+      RouteKey: POST /webhook
+      Target: !Sub "integrations/${WebhookIntegration}"
+
+  SessionIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref DonationApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt SessionFn.Arn
+      PayloadFormatVersion: "2.0"
+
+  SessionRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref DonationApi
+      RouteKey: GET /session/{id}
+      Target: !Sub "integrations/${SessionIntegration}"
+
+  ApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref DonationApi
+      StageName: $default
+      AutoDeploy: true
+      # A9: throttling on the default stage. 10 steady req/s with burst 20
+      # covers legitimate fundraising traffic by ~1000x while blocking bots.
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 10
+        ThrottlingBurstLimit: 20
+      Tags:
+        Project: !Ref ProjectTag
+        Env: !Ref StripeMode
+
+  CheckoutPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref CheckoutFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${DonationApi}/*/*/checkout"
+
+  WebhookPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref WebhookFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${DonationApi}/*/*/webhook"
+
+  SessionPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SessionFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${DonationApi}/*/*/session/*"
+
+Outputs:
+  ApiEndpoint:
+    Value: !GetAtt DonationApi.ApiEndpoint
+    Description: >
+      Base URL. Set as NEXT_PUBLIC_DONATION_API_URL in the GitHub Actions
+      build. Stripe webhook target: <ApiEndpoint>/webhook
+    Export:
+      Name: !Sub "bsusa-donation-api-${StripeMode}-endpoint"
+  DonationsTableName:
+    Value: !Ref DonationsTable
+  CheckoutFnName:
+    Value: !Ref CheckoutFn
+  WebhookFnName:
+    Value: !Ref WebhookFn
+  SessionFnName:
+    Value: !Ref SessionFn

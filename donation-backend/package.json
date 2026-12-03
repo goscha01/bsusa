@@ -1,0 +1,18 @@
+{
+  "name": "bsusa-donation-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BSUSA Stripe donation Lambdas (checkout + webhook). Packaged into a single zip; two handlers share code.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "package": "rm -rf dist && mkdir -p dist && npm ci --omit=dev && cp -r checkout.mjs webhook.mjs lib node_modules dist/ && (cd dist && zip -qr ../dist.zip .) && echo 'dist.zip ready'",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.650.0",
+    "@aws-sdk/client-ssm": "^3.650.0",
+    "@aws-sdk/lib-dynamodb": "^3.650.0",
+    "stripe": "^17.0.0"
+  }
+}

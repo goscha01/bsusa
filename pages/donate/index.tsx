@@ -11,7 +11,8 @@ import {
   ExternalLink,
   ArrowRight,
 } from 'lucide-react';
-import PageHero from '../components/PageHero';
+import PageHero from '../../components/PageHero';
+import DonationForm from '../../components/DonationForm';
 
 const uses = [
   { title: 'Workshop materials', text: 'Tools, safety gear, and consumables for a hands-on trade workshop.' },
@@ -101,30 +102,25 @@ export default function Donate() {
           </div>
 
           <aside className="flex-[1_1_340px] bg-navy text-white rounded-[20px] p-9 flex flex-col gap-4 sticky top-6">
-            <h3 className="text-[22px] font-extrabold">How to give right now</h3>
-            <p className="leading-relaxed text-onnavy">
-              Email{' '}
-              <a href="mailto:info@bsusa.org?subject=Donation" className="font-bold text-accent underline">
-                info@bsusa.org
-              </a>{' '}
-              and we&apos;ll send details for one-time or recurring donations by check or bank transfer.
-            </p>
-            <a
-              href="mailto:info@bsusa.org?subject=Donation"
-              className="btn-primary text-base py-4 mt-1.5"
-            >
-              <Mail className="w-[18px] h-[18px]" aria-hidden="true" />
-              Email us to donate
-            </a>
+            <h3 className="text-[22px] font-extrabold">Give online</h3>
 
-            <div className="rounded-xl border border-[#2A3F5F] bg-[#0B1A32] p-4 text-[13px] leading-relaxed text-[#C9D4E5]">
-              <p className="font-semibold text-white mb-1">Online giving — coming soon</p>
-              <p>
-                An online donation form will be published here once our Florida Charitable
-                Solicitation registration with the Department of Agriculture and Consumer Services
-                is finalized (Florida Statutes §496.405). Until then, we accept gifts by email,
-                check, or bank transfer.
+            <DonationForm />
+
+            <div className="pt-3 border-t border-[#2A3F5F] text-[13px] leading-relaxed text-onnavy">
+              <p className="mb-1.5">
+                Prefer check or bank transfer? Email{' '}
+                <a href="mailto:info@bsusa.org?subject=Donation" className="font-bold text-accent underline">
+                  info@bsusa.org
+                </a>
+                .
               </p>
+              <a
+                href="mailto:info@bsusa.org?subject=Donation"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent underline underline-offset-4 hover:text-white"
+              >
+                <Mail className="w-4 h-4" aria-hidden="true" />
+                Email us to donate
+              </a>
             </div>
 
             <Link

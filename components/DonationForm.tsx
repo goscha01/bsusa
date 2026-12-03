@@ -1,0 +1,201 @@
+import React, { useMemo, useState } from "react";
+import { Loader2, AlertCircle, ShieldCheck } from "lucide-react";
+import { trackDonationCheckoutInitiated } from "../lib/analytics";
+
+const PRESETS = [25, 50, 100, 250, 500];
+const MIN = 5;
+const MAX = 25000;
+
+type Frequency = "one_time" | "monthly";
+
+function isConfigured(): boolean {
+  return (
+    !!process.env.NEXT_PUBLIC_DONATION_API_URL &&
+    !!process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
+  );
+}
+
+function isTestMode(): boolean {
+  const pk = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
+  return pk.startsWith("pk_test_");
+}
+
+export default function DonationForm() {
+  const configured = useMemo(isConfigured, []);
+  const testMode = useMemo(isTestMode, []);
+
+  const [frequency, setFrequency] = useState<Frequency>("one_time");
+  const [preset, setPreset] = useState<number | null>(100);
+  const [custom, setCustom] = useState<string>("");
+  const [email, setEmail] = useState<string>("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!configured) {
+    return (
+      <div className="rounded-xl border border-[#2A3F5F] bg-[#0B1A32] p-4 text-[13px] leading-relaxed text-[#C9D4E5]">
+        <p className="font-semibold text-white mb-1">Online giving — coming soon</p>
+        <p>
+          An online donation form will be published here once our Florida Charitable
+          Solicitation registration with the Department of Agriculture and Consumer Services
+          is finalized (Florida Statutes §496.405). Until then, we accept gifts by email,
+          check, or bank transfer.
+        </p>
+      </div>
+    );
+  }
+
+  const amount = (() => {
+    if (preset) return preset;
+    const n = Number.parseFloat(custom);
+    return Number.isFinite(n) && n >= MIN && n <= MAX ? n : null;
+  })();
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (!amount) {
+      setError(`Enter an amount between $${MIN} and $${MAX.toLocaleString()}.`);
+      return;
+    }
+    if (frequency === "monthly" && !email) {
+      setError("Email is required for monthly giving — Stripe uses it to manage your subscription.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const amountCents = Math.round(amount * 100);
+      const res = await fetch(`${process.env.NEXT_PUBLIC_DONATION_API_URL}/checkout`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ amount: amountCents, frequency, email: email || undefined, source: "donate_page" }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        throw new Error(data?.error || "checkout_failed");
+      }
+      trackDonationCheckoutInitiated({ amountCents, frequency });
+      window.location.assign(data.url);
+    } catch (err: any) {
+      setError("We couldn't start Stripe Checkout. Please try again or email info@bsusa.org.");
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      {testMode && (
+        <div className="rounded-lg bg-[#3a2a0b] border border-[#5a4615] px-3 py-2 text-[12px] text-[#f3dc9a] flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+          <span>
+            <strong>Test mode.</strong> Payments are not processed. Use Stripe test card 4242 4242 4242 4242.
+          </span>
+        </div>
+      )}
+
+      <div className="flex rounded-full bg-[#0B1A32] p-1 border border-[#2A3F5F]" role="tablist" aria-label="Donation frequency">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={frequency === "one_time"}
+          onClick={() => setFrequency("one_time")}
+          className={`flex-1 rounded-full py-2 text-sm font-semibold transition ${
+            frequency === "one_time" ? "bg-white text-navy" : "text-[#C9D4E5]"
+          }`}
+        >
+          One-time
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={frequency === "monthly"}
+          onClick={() => setFrequency("monthly")}
+          className={`flex-1 rounded-full py-2 text-sm font-semibold transition ${
+            frequency === "monthly" ? "bg-white text-navy" : "text-[#C9D4E5]"
+          }`}
+        >
+          Monthly
+        </button>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Amount">
+        {PRESETS.map((p) => {
+          const active = preset === p;
+          return (
+            <button
+              key={p}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => { setPreset(p); setCustom(""); }}
+              className={`rounded-lg py-2.5 text-sm font-bold border transition ${
+                active
+                  ? "bg-white text-navy border-white"
+                  : "bg-transparent text-white border-[#2A3F5F] hover:border-white"
+              }`}
+            >
+              ${p}
+            </button>
+          );
+        })}
+      </div>
+
+      <label className="flex flex-col gap-1">
+        <span className="text-[12px] font-semibold text-[#C9D4E5]">Or a custom amount (USD)</span>
+        <div className="flex items-center rounded-lg bg-[#0B1A32] border border-[#2A3F5F] focus-within:border-white">
+          <span className="pl-3 text-[#C9D4E5]">$</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            min={MIN}
+            max={MAX}
+            step="1"
+            value={custom}
+            onChange={(e) => { setCustom(e.target.value); setPreset(null); }}
+            placeholder="Other"
+            className="flex-1 bg-transparent px-2 py-2.5 text-white placeholder-[#6B7B99] focus:outline-none"
+            aria-label="Custom donation amount in US dollars"
+          />
+        </div>
+      </label>
+
+      <label className="flex flex-col gap-1">
+        <span className="text-[12px] font-semibold text-[#C9D4E5]">
+          Email {frequency === "monthly" ? <span className="text-red">(required for monthly)</span> : <span className="opacity-60">(optional — for your receipt)</span>}
+        </span>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+          required={frequency === "monthly"}
+          autoComplete="email"
+          className="rounded-lg bg-[#0B1A32] border border-[#2A3F5F] focus:border-white px-3 py-2.5 text-white placeholder-[#6B7B99] focus:outline-none"
+        />
+      </label>
+
+      {error && (
+        <div className="rounded-lg bg-[#3a0e0e] border border-[#6a2323] px-3 py-2 text-[12px] text-[#f3c7c7] flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <button type="submit" disabled={submitting || !amount} className="btn-primary text-base py-3.5 mt-1 justify-center disabled:opacity-60 disabled:cursor-not-allowed">
+        {submitting ? (
+          <>
+            <Loader2 className="w-[18px] h-[18px] animate-spin" aria-hidden="true" />
+            Redirecting to Stripe…
+          </>
+        ) : (
+          <>Give {amount ? `$${amount.toLocaleString()}` : ""}{frequency === "monthly" ? " / month" : ""}</>
+        )}
+      </button>
+
+      <p className="flex items-center gap-1.5 text-[11px] text-[#C9D4E5]/80 leading-snug">
+        <ShieldCheck className="w-[14px] h-[14px] shrink-0" aria-hidden="true" />
+        Secure checkout by Stripe. Apple Pay and Google Pay supported where available. Your receipt arrives by email.
+      </p>
+    </form>
+  );
+}
