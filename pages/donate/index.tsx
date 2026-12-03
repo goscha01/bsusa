@@ -3,7 +3,6 @@ import Head from 'next/head';
 import Link from 'next/link';
 import {
   Heart,
-  Mail,
   Banknote,
   Building2,
   Repeat,
@@ -13,6 +12,7 @@ import {
 } from 'lucide-react';
 import PageHero from '../../components/PageHero';
 import DonationForm from '../../components/DonationForm';
+import EmailCopy from '../../components/EmailCopy';
 
 const uses = [
   { title: 'Workshop materials', text: 'Tools, safety gear, and consumables for a hands-on trade workshop.' },
@@ -106,21 +106,9 @@ export default function Donate() {
 
             <DonationForm />
 
-            <div className="pt-3 border-t border-[#2A3F5F] text-[13px] leading-relaxed text-onnavy">
-              <p className="mb-1.5">
-                Prefer check or bank transfer? Email{' '}
-                <a href="mailto:info@bsusa.org?subject=Donation" className="font-bold text-accent underline">
-                  info@bsusa.org
-                </a>
-                .
-              </p>
-              <a
-                href="mailto:info@bsusa.org?subject=Donation"
-                className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent underline underline-offset-4 hover:text-white"
-              >
-                <Mail className="w-4 h-4" aria-hidden="true" />
-                Email us to donate
-              </a>
+            <div className="pt-3 border-t border-[#2A3F5F] text-[13px] leading-relaxed text-onnavy flex flex-col gap-2">
+              <p>Prefer check or bank transfer? Our email:</p>
+              <EmailCopy email="info@bsusa.org" subject="Donation" />
             </div>
 
             <Link
