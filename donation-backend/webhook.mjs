@@ -60,6 +60,22 @@ export async function handler(event) {
   return { statusCode: 200, body: "ok" };
 }
 
+async function resolveObject(evt, type) {
+  // Snapshot payloads carry the full object inline at evt.data.object.
+  // Thin (v2) payloads ship only an id in evt.related_object; fetch the
+  // full object from Stripe before dispatching so the rest of settle()
+  // doesn't care which style the destination was configured with.
+  if (evt.data?.object) return evt.data.object;
+  const id = evt.related_object?.id;
+  if (!id) throw new Error(`webhook event ${evt.id} has neither data.object nor related_object.id`);
+  const s = await stripe();
+  if (type.startsWith("checkout.session.")) return s.checkout.sessions.retrieve(id);
+  if (type.startsWith("invoice.")) return s.invoices.retrieve(id);
+  if (type.startsWith("customer.subscription.")) return s.subscriptions.retrieve(id);
+  if (type.startsWith("charge.")) return s.charges.retrieve(id);
+  throw new Error(`webhook event ${evt.id} (type=${evt.type}) — don't know how to fetch related object`);
+}
+
 async function settle(evt) {
   // Stripe's v2-namespaced destinations deliver event types prefixed with
   // "v1." (e.g. "v1.checkout.session.completed"). Classic destinations
@@ -67,7 +83,7 @@ async function settle(evt) {
   const type = evt.type.replace(/^v1\./, "");
   switch (type) {
     case "checkout.session.completed": {
-      const session = evt.data.object;
+      const session = await resolveObject(evt, type);
       await ddb.send(new UpdateCommand({
         TableName: TABLE,
         Key: { pk: `SESSION#${session.id}` },
@@ -99,7 +115,7 @@ async function settle(evt) {
     }
     case "checkout.session.expired":
     case "checkout.session.async_payment_failed": {
-      const session = evt.data.object;
+      const session = await resolveObject(evt, type);
       await ddb.send(new UpdateCommand({
         TableName: TABLE,
         Key: { pk: `SESSION#${session.id}` },
@@ -114,7 +130,7 @@ async function settle(evt) {
       break;
     }
     case "invoice.paid": {
-      const inv = evt.data.object;
+      const inv = await resolveObject(evt, type);
       // A6: billing_reason discriminator so reports can distinguish
       // "first subscription invoice" (same dollars as the SESSION record)
       // from "scheduled renewal" cycles.
@@ -141,7 +157,7 @@ async function settle(evt) {
     }
     case "invoice.payment_failed": {
       // A7: failed recurring payment tracked for donor communication / retry.
-      const inv = evt.data.object;
+      const inv = await resolveObject(evt, type);
       await ddb.send(new PutCommand({
         TableName: TABLE,
         Item: {
@@ -165,7 +181,7 @@ async function settle(evt) {
     }
     case "customer.subscription.deleted":
     case "customer.subscription.updated": {
-      const sub = evt.data.object;
+      const sub = await resolveObject(evt, type);
       if (sub.id) {
         await ddb.send(new UpdateCommand({
           TableName: TABLE,
@@ -193,7 +209,7 @@ async function settle(evt) {
       break;
     }
     case "charge.refunded": {
-      const charge = evt.data.object;
+      const charge = await resolveObject(evt, type);
       await ddb.send(new UpdateCommand({
         TableName: TABLE,
         Key: { pk: `CHARGE#${charge.id}` },
