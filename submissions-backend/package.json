@@ -1,0 +1,16 @@
+{
+  "name": "bsusa-submissions-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BSUSA participant / volunteer / partner submissions Lambda. Writes to DynamoDB + SES notification.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "package": "rm -rf dist && mkdir -p dist && npm ci --omit=dev && cp -r submissions.mjs node_modules dist/ && (cd dist && zip -qr ../dist.zip .) && echo 'dist.zip ready'"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.650.0",
+    "@aws-sdk/client-ses": "^3.650.0",
+    "@aws-sdk/lib-dynamodb": "^3.650.0"
+  }
+}

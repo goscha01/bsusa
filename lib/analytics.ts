@@ -1,9 +1,10 @@
 /**
  * BSUSA GTM dataLayer helpers.
  *
- * Never put payment details, full donor email, full name, or any
- * participant PII into dataLayer. Only pass what GTM/GA4 needs to
- * attribute a conversion (event name, anonymized amount, campaign).
+ * Never put payment details, donor email, full name, participant PII,
+ * selected program slugs, or assessment answers into dataLayer. Program
+ * slugs can themselves be sensitive (e.g. Emotional Well-being) so apply
+ * events carry no payload.
  */
 
 type DataLayerEvent = {
@@ -14,8 +15,6 @@ type DataLayerEvent = {
   campaign?: string;
   // Stripe session id is a stable identifier but not PII.
   session_id?: string;
-  // Program interest selected (for registration events).
-  interests?: string[];
 };
 
 declare global {
@@ -50,13 +49,14 @@ export function trackDonationCompleted(opts: { sessionId?: string }) {
   });
 }
 
-export function trackParticipantRegistered(opts: {
-  interests: string[];
-}) {
-  push({
-    event: "participant_registered",
-    interests: opts.interests,
-  });
+/** Fires when a participant starts an application. Carries no selection or PII. */
+export function trackApplyStarted() {
+  push({ event: "apply_started" });
+}
+
+/** Fires on successful backend-confirmed submit. Carries no selection or PII. */
+export function trackApplySubmitted() {
+  push({ event: "apply_submitted" });
 }
 
 export function trackVolunteerApplication() {

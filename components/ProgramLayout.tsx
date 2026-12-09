@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { CheckCircle2, LucideIcon } from 'lucide-react';
 import PageHero from './PageHero';
-import { programs } from './Header';
+import { programs as allPrograms, getProgramBySlug } from '../lib/programs';
+import { setApplyPreselect } from '../lib/applyPreselect';
 
 export interface ProgramFeature {
   icon: LucideIcon;
@@ -16,7 +17,10 @@ export interface ProgramLayoutProps {
   title: string;
   description: string;
   icon: LucideIcon;
-  step: number;
+  /** Program slug — used for the Apply CTA and to highlight the current tab. */
+  slug: string;
+  /** Category label shown as the hero eyebrow (e.g. "Personal Integration"). */
+  category: string;
   whoItIsFor: React.ReactNode;
   listTitle: string;
   listIntro?: React.ReactNode;
@@ -29,12 +33,29 @@ export interface ProgramLayoutProps {
   featuresIntro?: React.ReactNode;
   features: ProgramFeature[];
   cost: { headline: string; text: string };
-  cta: { title: string; text: string };
+  cta: { title: string; text: string; label?: string };
+  /** Availability message rendered under the cost card (e.g. for waitlist programs). */
+  availabilityNote?: React.ReactNode;
+  /** When set, shows a "Help teach this program" volunteer CTA under the Apply button. */
+  volunteerCta?: { label: string; href: string };
 }
 
 export default function ProgramLayout(props: ProgramLayoutProps) {
-  const { pathname } = useRouter();
+  const router = useRouter();
+  const { pathname } = router;
   const Icon = props.icon;
+
+  // Keep /apply/ clean of query params so that a sensitive program slug
+  // (e.g. emotional-support) is never captured in a GTM page_view event.
+  // Stash the slug in sessionStorage and navigate to /apply/ directly.
+  function goToApply(e: React.MouseEvent) {
+    e.preventDefault();
+    if (getProgramBySlug(props.slug)) {
+      setApplyPreselect(props.slug);
+    }
+    router.push('/apply/');
+  }
+
   return (
     <>
       <Head>
@@ -43,7 +64,7 @@ export default function ProgramLayout(props: ProgramLayoutProps) {
       </Head>
 
       <PageHero
-        eyebrow={`Program · Step ${props.step} of 4`}
+        eyebrow={`Program · ${props.category}`}
         title={props.title}
         intro={props.description}
         aside={
@@ -54,19 +75,19 @@ export default function ProgramLayout(props: ProgramLayoutProps) {
       />
 
       <nav aria-label="Programs" className="bg-white border-b border-line">
-        <div className="container-page flex flex-wrap gap-x-9 overflow-x-auto">
-          {programs.map((p, i) => {
-            const active = pathname === p.href;
+        <div className="container-page flex flex-wrap gap-x-6 gap-y-0 overflow-x-auto">
+          {allPrograms.map((p) => {
+            const active = pathname === p.href || pathname === `${p.href}/`;
             return (
               <Link
                 key={p.href}
                 href={p.href}
                 aria-current={active ? 'page' : undefined}
-                className={`pt-5 pb-4 text-[15px] font-bold border-b-[3px] whitespace-nowrap ${
+                className={`pt-5 pb-4 text-[14px] font-bold border-b-[3px] whitespace-nowrap ${
                   active ? 'text-navy border-red' : 'text-muted border-transparent hover:text-navy'
                 }`}
               >
-                {i + 1}. {p.label}
+                {p.label}
               </Link>
             );
           })}
@@ -119,13 +140,33 @@ export default function ProgramLayout(props: ProgramLayoutProps) {
               <div className="text-4xl font-extrabold tracking-tight text-navy">{props.cost.headline}</div>
               <p className="text-[15px] leading-relaxed text-slate">{props.cost.text}</p>
             </div>
+            {props.availabilityNote && (
+              <div className="border border-accent/50 bg-accent-tint rounded-2xl p-5 text-[14px] leading-[1.6] text-navy">
+                {props.availabilityNote}
+              </div>
+            )}
             <div className="bg-navy text-white rounded-2xl p-7 flex flex-col gap-3">
               <h3 className="text-[22px] font-extrabold">{props.cta.title}</h3>
               <p className="text-[15px] leading-relaxed text-onnavy">{props.cta.text}</p>
-              <Link href="/contact" className="btn-primary mt-1.5">
-                Contact us
+              <a href="/apply/" onClick={goToApply} className="btn-primary mt-1.5">
+                {props.cta.label || 'Apply now'}
+              </a>
+              <Link href="/contact" className="btn-outline-light text-sm">
+                Or send us a message
               </Link>
             </div>
+            {props.volunteerCta && (
+              <div className="border border-line rounded-2xl p-5 flex flex-col gap-2">
+                <h3 className="text-[16px] font-extrabold text-navy">Can you help teach this?</h3>
+                <p className="text-[13px] leading-relaxed text-slate">
+                  This program runs on volunteer hours. If you can lead workshops or mentor one-on-one, we
+                  want to hear from you.
+                </p>
+                <Link href={props.volunteerCta.href} className="btn-outline text-[13px] py-2">
+                  {props.volunteerCta.label}
+                </Link>
+              </div>
+            )}
           </aside>
         </div>
       </section>

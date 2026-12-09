@@ -4,7 +4,7 @@ import Link from 'next/link';
 import PageHero from '../components/PageHero';
 import EmailCopy from '../components/EmailCopy';
 
-const EFFECTIVE_DATE = 'December 3, 2026';
+const EFFECTIVE_DATE = 'December 9, 2026';
 
 export default function PrivacyPolicy() {
   return (
@@ -50,21 +50,39 @@ export default function PrivacyPolicy() {
               store your full card number.
             </li>
             <li>
-              <strong>Program participants.</strong> If you sign up for a BSUSA program, we
-              collect the minimum information needed to serve you (typically email, name,
-              program interest, and consent). We do not collect immigration status, citizenship
-              documentation, or similarly sensitive information unless strictly required by a
-              specific program and only with your express consent.
+              <strong>Program applications (<Link href="/apply">/apply</Link>).</strong> When you
+              apply for a BSUSA program, we collect your name, email, optional phone, country
+              (and optional state/city), preferred language, English proficiency, preferred
+              contact method, which programs you selected, and the answers you provide to that
+              program&apos;s short set of questions. The Emotional Well-being questions
+              deliberately do NOT collect diagnoses or clinical history. The Buy a Business
+              questions use optional bracketed ranges for capital — not precise dollar figures.
+              Applications are stored in a private BSUSA database (Amazon DynamoDB,
+              us-east-1) with point-in-time backup.
+            </li>
+            <li>
+              <strong>Volunteer and partner inquiries (<Link href="/volunteer">/volunteer</Link>,{' '}
+              <Link href="/partners">/partners</Link>).</strong> We collect your name,
+              organization (for partners), email, optional phone, and the free-text details you
+              provide about your background, services, and availability. Stored in the same
+              private BSUSA database.
             </li>
             <li>
               <strong>Communications.</strong> If you email us or submit a form, we keep the
               message and your contact details to respond.
             </li>
             <li>
+              <strong>Technical metadata.</strong> For every form submission we store a one-way
+              hash of the submitter&apos;s IP address (never the raw IP) and the user-agent
+              string, solely for abuse investigation. Hashes cannot be reversed to recover an IP.
+            </li>
+            <li>
               <strong>Website analytics.</strong> We use Google Tag Manager and Google
               Analytics to understand how people find and use the site (pages viewed, source
-              of visit, approximate location, device type). We do not use advertising-tracking
-              cookies.
+              of visit, approximate location, device type). <strong>We do not send names,
+              emails, phone numbers, selected programs, assessment answers, financial details,
+              or any immigration-related information to analytics platforms.</strong> We do not
+              use advertising-tracking cookies.
             </li>
           </ul>
 
@@ -92,8 +110,16 @@ export default function PrivacyPolicy() {
             </li>
             <li>
               <strong>Email + website infrastructure.</strong> Google Workspace for email
-              hosting; Amazon Web Services for website hosting; Google (Tag Manager and
-              Analytics) for anonymous site statistics.
+              hosting; Amazon Web Services for website hosting (including DynamoDB for form
+              submissions and Simple Email Service for staff notifications); Google (Tag
+              Manager and Analytics) for anonymous site statistics.
+            </li>
+            <li>
+              <strong>Independent professionals, with your specific consent.</strong> When a
+              BSUSA program would benefit from referral to an independent professional (for
+              example an immigration attorney, mental-health provider, business broker, or
+              financial advisor), we ask you first and only share the specific details needed
+              for that referral. We never receive commissions from any referral.
             </li>
             <li>
               <strong>Legal + compliance.</strong> If required by law, subpoena, or in

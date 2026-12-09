@@ -64,3 +64,10 @@ jspm_packages/
 memory/
 AGENT-BRIEF.md
 bsusa-redesign.patch
+
+# Local screenshot verification artifacts
+.screenshots/
+
+# Lambda build outputs
+submissions-backend/dist.zip
+submissions-backend/dist/

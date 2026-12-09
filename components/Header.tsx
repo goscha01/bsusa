@@ -3,20 +3,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { Menu, X, ChevronDown } from 'lucide-react';
 import { LogoLockup } from './Logo';
-
-export const programs = [
-  { href: '/programs/newcomer-orientation', label: 'Newcomer Orientation' },
-  { href: '/programs/career-pathways', label: 'Career Pathways' },
-  { href: '/programs/hands-on-trade-training', label: 'Hands-On Trade Training' },
-  { href: '/programs/small-business-support', label: 'Small Business Support' },
-];
+import {
+  personalIntegrationPrograms,
+  economicDevelopmentPrograms,
+} from '../lib/programs';
 
 const links = [
   { href: '/', label: 'Home', match: (p: string) => p === '/' },
   { href: '/about', label: 'About', match: (p: string) => p.startsWith('/about') },
   { href: '/articles', label: 'Articles', match: (p: string) => p.startsWith('/articles') },
-  { href: '/ways-to-help', label: 'Ways to Help', match: (p: string) => p.startsWith('/ways-to-help') },
-  { href: '/contact', label: 'Contact', match: (p: string) => p.startsWith('/contact') },
+  { href: '/volunteer', label: 'Volunteer', match: (p: string) => p.startsWith('/volunteer') },
+  { href: '/partners', label: 'Partners', match: (p: string) => p.startsWith('/partners') },
 ];
 
 function navClass(active: boolean) {
@@ -40,7 +37,7 @@ export default function Header() {
           <LogoLockup />
         </Link>
 
-        <nav aria-label="Main" className="hidden lg:flex items-center gap-7">
+        <nav aria-label="Main" className="hidden lg:flex items-center gap-6">
           <Link href="/" className={navClass(pathname === '/')}>
             Home
           </Link>
@@ -62,19 +59,36 @@ export default function Header() {
               <ChevronDown className="w-4 h-4" />
             </button>
             {isProgramsOpen && (
-              <div className="absolute left-0 top-full w-72 bg-white border border-line rounded-2xl shadow-lg py-2 z-20">
-                {programs.map((p, i) => (
-                  <Link
-                    key={p.href}
-                    href={p.href}
-                    className="flex items-center gap-3 px-4 py-2.5 text-[15px] font-semibold text-ink hover:bg-mist hover:text-navy"
-                  >
-                    <span className="w-6 h-6 rounded-full bg-accent-tint text-navy text-xs font-extrabold flex items-center justify-center">
-                      {i + 1}
-                    </span>
-                    {p.label}
+              <div className="absolute left-0 top-full w-[420px] bg-white border border-line rounded-2xl shadow-lg py-3 z-20 grid grid-cols-2 gap-x-2">
+                <div className="flex flex-col px-3">
+                  <div className="eyebrow text-red px-2 pb-2">Personal Integration</div>
+                  {personalIntegrationPrograms.map((p) => (
+                    <Link
+                      key={p.href}
+                      href={p.href}
+                      className="px-2 py-2 text-[14px] font-semibold text-ink hover:text-red rounded"
+                    >
+                      {p.label}
+                    </Link>
+                  ))}
+                </div>
+                <div className="flex flex-col px-3 border-l border-line">
+                  <div className="eyebrow text-red px-2 pb-2">Economic Development</div>
+                  {economicDevelopmentPrograms.map((p) => (
+                    <Link
+                      key={p.href}
+                      href={p.href}
+                      className="px-2 py-2 text-[14px] font-semibold text-ink hover:text-red rounded"
+                    >
+                      {p.label}
+                    </Link>
+                  ))}
+                </div>
+                <div className="col-span-2 border-t border-line mt-2 pt-2 px-5">
+                  <Link href="/programs" className="text-[13px] font-bold text-navy hover:text-red inline-flex items-center gap-1">
+                    All programs →
                   </Link>
-                ))}
+                </div>
               </div>
             )}
           </div>
@@ -83,6 +97,14 @@ export default function Header() {
               {l.label}
             </Link>
           ))}
+          <Link
+            href="/apply"
+            className={`text-[15px] font-semibold py-3 border-b-2 transition-colors text-navy ${
+              pathname.startsWith('/apply') ? 'border-accent' : 'border-transparent hover:text-navy-light'
+            }`}
+          >
+            Apply
+          </Link>
           <Link href="/donate" className="btn-primary ml-1">
             Donate
           </Link>
@@ -106,8 +128,14 @@ export default function Header() {
                 {l.label}
               </Link>
             ))}
-            <div className="pt-3 pb-1 eyebrow text-red">Programs</div>
-            {programs.map((p) => (
+            <div className="pt-3 pb-1 eyebrow text-red">Personal Integration</div>
+            {personalIntegrationPrograms.map((p) => (
+              <Link key={p.href} href={p.href} onClick={close} className="py-2.5 pl-4 text-base font-semibold text-ink hover:text-navy">
+                {p.label}
+              </Link>
+            ))}
+            <div className="pt-3 pb-1 eyebrow text-red">Economic Development</div>
+            {economicDevelopmentPrograms.map((p) => (
               <Link key={p.href} href={p.href} onClick={close} className="py-2.5 pl-4 text-base font-semibold text-ink hover:text-navy">
                 {p.label}
               </Link>
@@ -117,6 +145,9 @@ export default function Header() {
                 {l.label}
               </Link>
             ))}
+            <Link href="/apply" onClick={close} className="py-3 text-base font-semibold text-ink hover:text-navy">
+              Apply
+            </Link>
             <div className="pt-4 mt-2 border-t border-line">
               <Link href="/donate" onClick={close} className="btn-primary w-full">
                 Donate

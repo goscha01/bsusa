@@ -26,23 +26,27 @@ export default function Footer() {
           </div>
 
           <div className="flex-[1_1_200px] flex flex-col gap-3.5">
-            <h3 className="eyebrow text-accent mb-1">Explore</h3>
-            <Link href="/about" className={linkClass}>About &amp; Mission</Link>
-            <Link href="/programs/newcomer-orientation" className={linkClass}>Newcomer Orientation</Link>
-            <Link href="/programs/career-pathways" className={linkClass}>Career Pathways</Link>
-            <Link href="/programs/hands-on-trade-training" className={linkClass}>Hands-On Trade Training</Link>
-            <Link href="/programs/small-business-support" className={linkClass}>Small Business Support</Link>
-            <Link href="/articles" className={linkClass}>Articles</Link>
+            <h3 className="eyebrow text-accent mb-1">Personal Integration</h3>
+            <Link href="/programs/english" className={linkClass}>English Language Learning</Link>
+            <Link href="/programs/emotional-support" className={linkClass}>Emotional Well-being</Link>
+            <Link href="/programs/life-in-america" className={linkClass}>Life in America</Link>
+            <h3 className="eyebrow text-accent mt-3 mb-1">Economic Development</h3>
+            <Link href="/programs/career" className={linkClass}>Career Development</Link>
+            <Link href="/programs/start-business" className={linkClass}>Start a Business</Link>
+            <Link href="/programs/buy-business" className={linkClass}>Buy a Business</Link>
           </div>
 
           <div className="flex-[1_1_200px] flex flex-col gap-3.5">
-            <h3 className="eyebrow text-accent mb-1">Get in touch</h3>
-            <a href="mailto:info@bsusa.org" className={`${linkClass} inline-flex items-center gap-2`}>
+            <h3 className="eyebrow text-accent mb-1">Get involved</h3>
+            <Link href="/apply" className={linkClass}>Apply for a program</Link>
+            <Link href="/volunteer" className={linkClass}>Volunteer with us</Link>
+            <Link href="/partners" className={linkClass}>Partner with us</Link>
+            <Link href="/about" className={linkClass}>About &amp; Mission</Link>
+            <Link href="/articles" className={linkClass}>Articles</Link>
+            <Link href="/contact" className={linkClass}>Contact</Link>
+            <a href="mailto:info@bsusa.org" className={`${linkClass} inline-flex items-center gap-2 mt-2`}>
               <Mail className="h-4 w-4 text-accent" /> info@bsusa.org
             </a>
-            <Link href="/ways-to-help#volunteer" className={linkClass}>Volunteer with us</Link>
-            <Link href="/ways-to-help#partner" className={linkClass}>Partner with us</Link>
-            <Link href="/contact" className={linkClass}>Contact page</Link>
           </div>
         </div>
 

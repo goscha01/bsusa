@@ -1,0 +1,181 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  BSUSA participant / volunteer / partner submissions — single Lambda
+  handles POST /apply, POST /volunteer, POST /partner. DynamoDB stores
+  submissions; SES sends a generic notification to NOTIFY_TO. BSUSA-tagged,
+  scoped IAM. Portable to a dedicated BSUSA AWS account later.
+
+Parameters:
+  EnvName:
+    Type: String
+    Default: prod
+    AllowedValues: [staging, prod]
+    Description: Environment suffix for resource names.
+  ProjectTag:
+    Type: String
+    Default: bsusa
+  LambdaCodeBucket:
+    Type: String
+    Description: S3 bucket in the same account holding the packaged Lambda zip.
+  LambdaCodeKey:
+    Type: String
+    Default: submissions-backend/latest.zip
+  AllowedOrigin:
+    Type: String
+    Default: "https://www.bsusa.org"
+    Description: CORS Allow-Origin for /apply, /volunteer, /partner.
+  NotifyTo:
+    Type: String
+    Default: "info@bsusa.org"
+    Description: Address that receives the generic "new submission" email.
+  NotifyFrom:
+    Type: String
+    Default: "BSUSA Site <noreply@bsusa.org>"
+    Description: SES-verified From identity (must be verified in SES before deploying).
+  IpHashSalt:
+    Type: String
+    NoEcho: true
+    Description: Random string used to hash client IPs before writing to DynamoDB.
+
+Resources:
+  SubmissionsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "bsusa-submissions-${EnvName}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Env
+          Value: !Ref EnvName
+
+  SubmissionsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "bsusa-submissions-${EnvName}-role"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: ddb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                Resource: !GetAtt SubmissionsTable.Arn
+        - PolicyName: ses
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ses:SendEmail
+                Resource: "*"
+
+  SubmissionsFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "bsusa-submissions-${EnvName}"
+      Runtime: nodejs22.x
+      Handler: submissions.handler
+      Role: !GetAtt SubmissionsRole.Arn
+      Timeout: 15
+      MemorySize: 256
+      Code:
+        S3Bucket: !Ref LambdaCodeBucket
+        S3Key: !Ref LambdaCodeKey
+      Environment:
+        Variables:
+          DDB_TABLE: !Ref SubmissionsTable
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+          NOTIFY_TO: !Ref NotifyTo
+          NOTIFY_FROM: !Ref NotifyFrom
+          IP_HASH_SALT: !Ref IpHashSalt
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectTag
+        - Key: Env
+          Value: !Ref EnvName
+
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "bsusa-submissions-api-${EnvName}"
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowMethods: [POST, OPTIONS]
+        AllowHeaders: [content-type]
+        MaxAge: 3600
+
+  ApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt SubmissionsFn.Arn
+      PayloadFormatVersion: "2.0"
+
+  ApplyRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "POST /apply"
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  VolunteerRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "POST /volunteer"
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  PartnerRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "POST /partner"
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  ApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref Api
+      StageName: "$default"
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  ApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SubmissionsFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*"
+
+Outputs:
+  ApiEndpoint:
+    Description: Base URL for submissions. Set NEXT_PUBLIC_SUBMISSIONS_API_URL to this value.
+    Value: !GetAtt Api.ApiEndpoint
+  TableName:
+    Value: !Ref SubmissionsTable

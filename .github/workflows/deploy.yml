@@ -30,6 +30,9 @@ jobs:
         # the /donate page renders its "coming soon" message unchanged.
         echo "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}" >> .env.local
         echo "NEXT_PUBLIC_DONATION_API_URL=${{ secrets.NEXT_PUBLIC_DONATION_API_URL }}" >> .env.local
+        # Submissions API — optional; when unset, /apply, /volunteer and /partners
+        # render a preview-mode success panel without storing submissions.
+        echo "NEXT_PUBLIC_SUBMISSIONS_API_URL=${{ secrets.NEXT_PUBLIC_SUBMISSIONS_API_URL }}" >> .env.local
         
     - name: Build and export
       run: npm run build
