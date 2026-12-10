@@ -5,18 +5,27 @@ const MIN_CENTS = 500;
 const MAX_CENTS = 2500000;
 const SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 
-function cors(origin) {
+let currentOrigin = "";
+
+function pickOrigin(event) {
+  const allowed = (process.env.ALLOWED_ORIGIN || "").split(",").map(s => s.trim()).filter(Boolean);
+  const reqOrigin = event?.headers?.origin || event?.headers?.Origin || "";
+  return allowed.includes(reqOrigin) ? reqOrigin : (allowed[0] || "");
+}
+
+function cors() {
   return {
-    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Origin": currentOrigin,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "content-type",
+    "Vary": "Origin",
   };
 }
 
 function reply(statusCode, body, extraHeaders = {}) {
   return {
     statusCode,
-    headers: { "content-type": "application/json", ...cors(process.env.ALLOWED_ORIGIN), ...extraHeaders },
+    headers: { "content-type": "application/json", ...cors(), ...extraHeaders },
     body: JSON.stringify(body),
   };
 }
@@ -36,8 +45,9 @@ function cleanEmail(input) {
 }
 
 export async function handler(event) {
+  currentOrigin = pickOrigin(event);
   if (event.requestContext?.http?.method === "OPTIONS") {
-    return { statusCode: 204, headers: cors(process.env.ALLOWED_ORIGIN), body: "" };
+    return { statusCode: 204, headers: cors(), body: "" };
   }
 
   let payload;
@@ -69,7 +79,7 @@ export async function handler(event) {
   // Branding bits applied to every Checkout Session. The account-wide
   // branding (icon, logo, colors) is set via Stripe Dashboard Settings and
   // cannot be set via the API on standard accounts.
-  const LOGO_URL = "https://www.bsusa.org/bsusa-icon-color.svg";
+  const LOGO_URL = "https://www.betterstartusa.org/bsusa-icon-color.svg";
   const common = {
     ui_mode: "embedded",
     return_url: process.env.RETURN_URL,
@@ -98,7 +108,7 @@ export async function handler(event) {
       },
       after_submit: {
         message:
-          "A receipt will be emailed to you by Stripe. For questions, write info@bsusa.org.",
+          "A receipt will be emailed to you by Stripe. For questions, write info@betterstartusa.org.",
       },
     },
   };
@@ -131,7 +141,7 @@ export async function handler(event) {
           // IRS §170(f)(8) acknowledgment language baked in so recurring
           // donors have the tax-deductibility statement on every email.
           description:
-            "Tax-deductible donation to Better Start USA Foundation, Inc. (501(c)(3), EIN 43-2597508). No goods or services provided in exchange for this contribution. IRC §170. Keep this receipt for your tax records. Questions: info@bsusa.org",
+            "Tax-deductible donation to Better Start USA Foundation, Inc. (501(c)(3), EIN 43-2597508). No goods or services provided in exchange for this contribution. IRC §170. Keep this receipt for your tax records. Questions: info@betterstartusa.org",
           metadata: { project: "bsusa", campaign, source },
         },
       });
@@ -160,7 +170,7 @@ export async function handler(event) {
           // IRS §170(f)(8) acknowledgment language ("no goods or
           // services provided") required for tax-deductible gifts.
           description:
-            "Tax-deductible donation to Better Start USA Foundation, Inc. (501(c)(3), EIN 43-2597508). No goods or services provided in exchange for this contribution. IRC §170. Keep this receipt for your tax records. Questions: info@bsusa.org",
+            "Tax-deductible donation to Better Start USA Foundation, Inc. (501(c)(3), EIN 43-2597508). No goods or services provided in exchange for this contribution. IRC §170. Keep this receipt for your tax records. Questions: info@betterstartusa.org",
           statement_descriptor_suffix: "BSUSA",
           // receipt_email set here because we no longer pass customer_email
           // at the session level (avoids Link). Stripe still sends the
@@ -200,6 +210,6 @@ export async function handler(event) {
 
   // Embedded mode returns clientSecret (not url). The frontend uses
   // @stripe/react-stripe-js's EmbeddedCheckoutProvider to render the
-  // checkout iframe inline on bsusa.org without redirecting the donor.
+  // checkout iframe inline on betterstartusa.org without redirecting the donor.
   return reply(200, { clientSecret: session.client_secret, sessionId: session.id });
 }

@@ -110,8 +110,8 @@ export default function HowHandsOnTradeTrainingWorks() {
 
       <p>
         Email{' '}
-        <a href="mailto:info@bsusa.org?subject=Trade%20Training" className="text-primary hover:underline">
-          info@bsusa.org
+        <a href="mailto:info@betterstartusa.org?subject=Trade%20Training" className="text-primary hover:underline">
+          info@betterstartusa.org
         </a>{' '}
         or write to us through{' '}
         <Link href="/contact" className="text-primary hover:underline">

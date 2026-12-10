@@ -18,7 +18,7 @@ export default function Contact() {
     const body = encodeURIComponent(
       `From: ${formData.name} <${formData.email}>\nReason: ${formData.reason}\n\n${formData.message}`
     );
-    window.location.href = `mailto:info@bsusa.org?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:info@betterstartusa.org?subject=${subject}&body=${body}`;
     setSubmitted(true);
   };
 
@@ -36,7 +36,7 @@ export default function Contact() {
         <title>Contact — Better Start USA Foundation, Inc.</title>
         <meta
           name="description"
-          content="Contact Better Start USA Foundation, Inc. — email info@bsusa.org, or use the form on this page. Nonprofit registered in the State of Florida."
+          content="Contact Better Start USA Foundation, Inc. — email info@betterstartusa.org, or use the form on this page. Nonprofit registered in the State of Florida."
         />
       </Head>
 
@@ -54,8 +54,8 @@ export default function Contact() {
               <p className="leading-relaxed text-slate">
                 This form opens an email draft in your mail app, pre-filled with what you entered. If you
                 prefer, you can email{' '}
-                <a href="mailto:info@bsusa.org" className="font-bold text-navy hover:underline">
-                  info@bsusa.org
+                <a href="mailto:info@betterstartusa.org" className="font-bold text-navy hover:underline">
+                  info@betterstartusa.org
                 </a>{' '}
                 directly.
               </p>
@@ -96,7 +96,7 @@ export default function Contact() {
               {submitted && (
                 <p className="text-sm text-slate" role="status">
                   Your email app should have opened. If not, write to{' '}
-                  <a href="mailto:info@bsusa.org" className="font-bold text-navy hover:underline">info@bsusa.org</a>.
+                  <a href="mailto:info@betterstartusa.org" className="font-bold text-navy hover:underline">info@betterstartusa.org</a>.
                 </p>
               )}
             </form>
@@ -109,8 +109,8 @@ export default function Contact() {
                 <Mail className="w-6 h-6 text-red" aria-hidden="true" />
                 <h3 className="text-lg font-extrabold text-navy">Email</h3>
               </div>
-              <a href="mailto:info@bsusa.org" className="text-xl font-extrabold text-navy hover:underline">
-                info@bsusa.org
+              <a href="mailto:info@betterstartusa.org" className="text-xl font-extrabold text-navy hover:underline">
+                info@betterstartusa.org
               </a>
               <p className="text-[15px] leading-relaxed text-slate">
                 We read this mailbox and reply within a few business days.

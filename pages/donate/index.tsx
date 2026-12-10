@@ -109,7 +109,7 @@ export default function Donate() {
             <div className="pt-3 border-t border-[#2A3F5F] text-[13px] leading-relaxed text-onnavy flex flex-col gap-2">
               <p>Prefer check or bank transfer? Our email:</p>
               <EmailCopy
-                email="info@bsusa.org"
+                email="info@betterstartusa.org"
                 subject="Donation"
                 contactHref="/contact?topic=donation"
               />
@@ -189,8 +189,8 @@ export default function Donate() {
           </a>
           <p className="text-[14px] leading-relaxed text-slate">
             Questions about how your gift is used, or to request not to be contacted again, email{' '}
-            <a href="mailto:info@bsusa.org" className="underline font-semibold text-navy">
-              info@bsusa.org
+            <a href="mailto:info@betterstartusa.org" className="underline font-semibold text-navy">
+              info@betterstartusa.org
             </a>
             .
           </p>

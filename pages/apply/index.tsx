@@ -304,10 +304,10 @@ export default function Apply() {
       if (!res.ok) {
         setError(
           res.error === 'network_error'
-            ? "We couldn't reach our server. Please try again in a moment, or email info@bsusa.org."
+            ? "We couldn't reach our server. Please try again in a moment, or email info@betterstartusa.org."
             : res.error === 'service_unavailable'
-              ? 'Our submissions service is temporarily unavailable. Please email info@bsusa.org and we will follow up.'
-              : "Something went wrong on our side. Please try again, or email info@bsusa.org."
+              ? 'Our submissions service is temporarily unavailable. Please email info@betterstartusa.org and we will follow up.'
+              : "Something went wrong on our side. Please try again, or email info@betterstartusa.org."
         );
         return;
       }
@@ -873,7 +873,7 @@ function SuccessPanel({ previewOnly }: { previewOnly?: boolean }) {
               <p className="text-base leading-relaxed text-slate">
                 A BSUSA coordinator will review your application and contact you to arrange a first
                 conversation. If you did not hear back within five business days, please check your spam
-                folder or email <a href="mailto:info@bsusa.org" className="font-bold text-navy underline decoration-red underline-offset-4">info@bsusa.org</a>.
+                folder or email <a href="mailto:info@betterstartusa.org" className="font-bold text-navy underline decoration-red underline-offset-4">info@betterstartusa.org</a>.
               </p>
               {previewOnly && (
                 <p className="mt-2 text-sm text-slate bg-accent-tint/60 border border-accent/30 rounded-md px-3 py-2">

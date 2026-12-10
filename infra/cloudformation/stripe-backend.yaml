@@ -25,9 +25,13 @@ Parameters:
     Default: donation-backend/latest.zip
     Description: S3 key of the packaged Lambda zip.
   AllowedOrigin:
+    Type: CommaDelimitedList
+    Default: "https://www.betterstartusa.org,https://www.bsusa.org"
+    Description: One or more allowed CORS origins. The Lambda echoes back whichever matches the request Origin header. First entry is the canonical origin.
+  FrontendUrl:
     Type: String
-    Default: "https://www.bsusa.org"
-    Description: CORS Allow-Origin for the /checkout endpoint. Add a staging origin by redeploying with the staging URL.
+    Default: "https://www.betterstartusa.org"
+    Description: Canonical frontend origin, used to build the Stripe return_url. Must be one of AllowedOrigin entries.
 
 Resources:
   DonationsTable:
@@ -102,10 +106,10 @@ Resources:
           STRIPE_MODE: !Ref StripeMode
           DDB_TABLE: !Ref DonationsTable
           STRIPE_SECRET_PARAM: !Sub "/bsusa/stripe/${StripeMode}/secret_key"
-          ALLOWED_ORIGIN: !Ref AllowedOrigin
+          ALLOWED_ORIGIN: !Join [",", !Ref AllowedOrigin]
           # Embedded checkout uses return_url (not success_url/cancel_url).
           # Stripe interpolates {CHECKOUT_SESSION_ID} at completion.
-          RETURN_URL: !Sub "${AllowedOrigin}/donate/success/?session_id={CHECKOUT_SESSION_ID}"
+          RETURN_URL: !Sub "${FrontendUrl}/donate/success/?session_id={CHECKOUT_SESSION_ID}"
       Tags:
         - { Key: Project, Value: !Ref ProjectTag }
         - { Key: Env,     Value: !Ref StripeMode }
@@ -148,7 +152,7 @@ Resources:
         Variables:
           STRIPE_MODE: !Ref StripeMode
           STRIPE_SECRET_PARAM: !Sub "/bsusa/stripe/${StripeMode}/secret_key"
-          ALLOWED_ORIGIN: !Ref AllowedOrigin
+          ALLOWED_ORIGIN: !Join [",", !Ref AllowedOrigin]
       Tags:
         - { Key: Project, Value: !Ref ProjectTag }
         - { Key: Env,     Value: !Ref StripeMode }
@@ -159,7 +163,7 @@ Resources:
       Name: !Sub "bsusa-donation-api-${StripeMode}"
       ProtocolType: HTTP
       CorsConfiguration:
-        AllowOrigins: [!Ref AllowedOrigin]
+        AllowOrigins: !Ref AllowedOrigin
         AllowMethods: [OPTIONS, GET, POST]
         AllowHeaders: [content-type]
         MaxAge: 300

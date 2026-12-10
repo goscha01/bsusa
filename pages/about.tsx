@@ -135,13 +135,13 @@ export default function About() {
             </div>
             <div className="flex flex-col gap-1">
               <div className="text-[13px] font-bold text-muted">Contact</div>
-              <a href="mailto:info@bsusa.org" className="font-bold text-navy hover:underline">
-                info@bsusa.org
+              <a href="mailto:info@betterstartusa.org" className="font-bold text-navy hover:underline">
+                info@betterstartusa.org
               </a>
             </div>
             <p className="border-t border-[#D5DCE6] pt-4 text-sm leading-relaxed text-slate">
               Annual reports and additional registration documents are available on request from
-              info@bsusa.org and will be posted here as they are issued.
+              info@betterstartusa.org and will be posted here as they are issued.
             </p>
           </aside>
         </div>
@@ -219,8 +219,8 @@ export default function About() {
               We endeavor to make our programs, materials, and services accessible to the people we
               serve, and to make reasonable accommodation for people with disabilities. To request
               an accommodation or report a concern, email{' '}
-              <a href="mailto:info@bsusa.org" className="text-red font-semibold hover:underline">
-                info@bsusa.org
+              <a href="mailto:info@betterstartusa.org" className="text-red font-semibold hover:underline">
+                info@betterstartusa.org
               </a>
               .
             </p>

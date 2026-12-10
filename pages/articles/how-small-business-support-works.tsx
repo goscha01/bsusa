@@ -125,8 +125,8 @@ export default function HowSmallBusinessSupportWorks() {
 
       <p>
         Email{' '}
-        <a href="mailto:info@bsusa.org?subject=Small%20Business%20Support" className="text-primary hover:underline">
-          info@bsusa.org
+        <a href="mailto:info@betterstartusa.org?subject=Small%20Business%20Support" className="text-primary hover:underline">
+          info@betterstartusa.org
         </a>{' '}
         or write through{' '}
         <Link href="/contact" className="text-primary hover:underline">

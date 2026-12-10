@@ -133,7 +133,7 @@ export default function WaysToHelp() {
                 We are looking for people who can give a few hours a month in one of these roles:
               </p>
             </div>
-            <a href="mailto:info@bsusa.org?subject=Volunteer" className="btn-navy text-base py-4">
+            <a href="mailto:info@betterstartusa.org?subject=Volunteer" className="btn-navy text-base py-4">
               Email us to volunteer
             </a>
           </div>
@@ -160,7 +160,7 @@ export default function WaysToHelp() {
               </div>
               <p className="text-lg leading-relaxed">We work with organizations in three ways:</p>
             </div>
-            <a href="mailto:info@bsusa.org?subject=Partnership" className="btn-outline text-base py-[14px]">
+            <a href="mailto:info@betterstartusa.org?subject=Partnership" className="btn-outline text-base py-[14px]">
               Email us about partnership
             </a>
           </div>

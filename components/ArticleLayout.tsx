@@ -72,7 +72,7 @@ export default function ArticleLayout({
           </p>
           <div className="flex flex-wrap gap-3 pt-1.5">
             <Link href="/contact" className="btn-primary">Contact us</Link>
-            <a href="mailto:info@bsusa.org" className="btn-outline-light">info@bsusa.org</a>
+            <a href="mailto:info@betterstartusa.org" className="btn-outline-light">info@betterstartusa.org</a>
           </div>
         </div>
       </article>

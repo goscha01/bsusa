@@ -18,9 +18,9 @@
  *
  * Environment:
  *   DDB_TABLE         - DynamoDB submissions table name
- *   ALLOWED_ORIGIN    - e.g. https://www.bsusa.org
- *   NOTIFY_TO         - e.g. info@bsusa.org
- *   NOTIFY_FROM       - e.g. "BSUSA Site <noreply@bsusa.org>" (must be an SES-verified identity)
+ *   ALLOWED_ORIGIN    - comma-separated list, e.g. https://www.betterstartusa.org,https://www.bsusa.org
+ *   NOTIFY_TO         - e.g. info@betterstartusa.org
+ *   NOTIFY_FROM       - e.g. "BSUSA Site <noreply@betterstartusa.org>" (must be an SES-verified identity)
  *   IP_HASH_SALT      - random string for hashing client IPs
  */
 
@@ -34,10 +34,17 @@ const ddb = DynamoDBDocumentClient.from(base, { marshallOptions: { removeUndefin
 const ses = new SESClient({});
 
 const TABLE = process.env.DDB_TABLE;
-const ORIGIN = process.env.ALLOWED_ORIGIN || "";
 const NOTIFY_TO = process.env.NOTIFY_TO || "";
 const NOTIFY_FROM = process.env.NOTIFY_FROM || "";
 const SALT = process.env.IP_HASH_SALT || "";
+
+let currentOrigin = "";
+
+function pickOrigin(event) {
+  const allowed = (process.env.ALLOWED_ORIGIN || "").split(",").map(s => s.trim()).filter(Boolean);
+  const reqOrigin = event?.headers?.origin || event?.headers?.Origin || "";
+  return allowed.includes(reqOrigin) ? reqOrigin : (allowed[0] || "");
+}
 
 const ALLOWED_TYPES = new Set(["apply", "volunteer", "partner"]);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -61,9 +68,10 @@ const PROGRAM_ANSWER_KEYS = {
 
 function cors() {
   return {
-    "Access-Control-Allow-Origin": ORIGIN,
+    "Access-Control-Allow-Origin": currentOrigin,
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "content-type",
+    "Vary": "Origin",
   };
 }
 
@@ -222,6 +230,7 @@ async function notify(type) {
 }
 
 export async function handler(event) {
+  currentOrigin = pickOrigin(event);
   if (event.requestContext?.http?.method === "OPTIONS") {
     return { statusCode: 204, headers: cors(), body: "" };
   }

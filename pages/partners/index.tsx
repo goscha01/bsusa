@@ -84,8 +84,8 @@ export default function Partners() {
       if (!res.ok) {
         setError(
           res.error === 'service_unavailable'
-            ? 'Our submissions service is temporarily unavailable. Please email info@bsusa.org and we will follow up.'
-            : 'Something went wrong. Please try again or email info@bsusa.org.'
+            ? 'Our submissions service is temporarily unavailable. Please email info@betterstartusa.org and we will follow up.'
+            : 'Something went wrong. Please try again or email info@betterstartusa.org.'
         );
         return;
       }
@@ -113,7 +113,7 @@ export default function Partners() {
               <CheckCircle2 className="w-8 h-8 text-red shrink-0" aria-hidden="true" />
               <p className="text-base leading-relaxed text-slate">
                 If you did not hear back within five business days, please email{' '}
-                <a href="mailto:info@bsusa.org" className="font-bold text-navy underline decoration-red underline-offset-4">info@bsusa.org</a>.
+                <a href="mailto:info@betterstartusa.org" className="font-bold text-navy underline decoration-red underline-offset-4">info@betterstartusa.org</a>.
               </p>
             </div>
             {done.previewOnly && (

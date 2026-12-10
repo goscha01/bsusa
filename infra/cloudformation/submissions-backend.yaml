@@ -21,16 +21,16 @@ Parameters:
     Type: String
     Default: submissions-backend/latest.zip
   AllowedOrigin:
-    Type: String
-    Default: "https://www.bsusa.org"
-    Description: CORS Allow-Origin for /apply, /volunteer, /partner.
+    Type: CommaDelimitedList
+    Default: "https://www.betterstartusa.org,https://www.bsusa.org"
+    Description: One or more allowed CORS origins. The Lambda echoes back whichever matches the request Origin header.
   NotifyTo:
     Type: String
-    Default: "info@bsusa.org"
+    Default: "info@betterstartusa.org"
     Description: Address that receives the generic "new submission" email.
   NotifyFrom:
     Type: String
-    Default: "BSUSA Site <noreply@bsusa.org>"
+    Default: "BSUSA Site <noreply@betterstartusa.org>"
     Description: SES-verified From identity (must be verified in SES before deploying).
   IpHashSalt:
     Type: String
@@ -104,7 +104,7 @@ Resources:
       Environment:
         Variables:
           DDB_TABLE: !Ref SubmissionsTable
-          ALLOWED_ORIGIN: !Ref AllowedOrigin
+          ALLOWED_ORIGIN: !Join [",", !Ref AllowedOrigin]
           NOTIFY_TO: !Ref NotifyTo
           NOTIFY_FROM: !Ref NotifyFrom
           IP_HASH_SALT: !Ref IpHashSalt
@@ -120,8 +120,7 @@ Resources:
       Name: !Sub "bsusa-submissions-api-${EnvName}"
       ProtocolType: HTTP
       CorsConfiguration:
-        AllowOrigins:
-          - !Ref AllowedOrigin
+        AllowOrigins: !Ref AllowedOrigin
         AllowMethods: [POST, OPTIONS]
         AllowHeaders: [content-type]
         MaxAge: 3600

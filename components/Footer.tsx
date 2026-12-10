@@ -44,8 +44,8 @@ export default function Footer() {
             <Link href="/about" className={linkClass}>About &amp; Mission</Link>
             <Link href="/articles" className={linkClass}>Articles</Link>
             <Link href="/contact" className={linkClass}>Contact</Link>
-            <a href="mailto:info@bsusa.org" className={`${linkClass} inline-flex items-center gap-2 mt-2`}>
-              <Mail className="h-4 w-4 text-accent" /> info@bsusa.org
+            <a href="mailto:info@betterstartusa.org" className={`${linkClass} inline-flex items-center gap-2 mt-2`}>
+              <Mail className="h-4 w-4 text-accent" /> info@betterstartusa.org
             </a>
           </div>
         </div>

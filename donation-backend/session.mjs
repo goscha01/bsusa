@@ -15,25 +15,35 @@ import { stripe } from "./lib/stripe.mjs";
  * or complete with an active subscription + first invoice paid (recurring).
  */
 
-function cors(origin) {
+let currentOrigin = "";
+
+function pickOrigin(event) {
+  const allowed = (process.env.ALLOWED_ORIGIN || "").split(",").map(s => s.trim()).filter(Boolean);
+  const reqOrigin = event?.headers?.origin || event?.headers?.Origin || "";
+  return allowed.includes(reqOrigin) ? reqOrigin : (allowed[0] || "");
+}
+
+function cors() {
   return {
-    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Origin": currentOrigin,
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Access-Control-Allow-Headers": "content-type",
+    "Vary": "Origin",
   };
 }
 
 function reply(statusCode, body) {
   return {
     statusCode,
-    headers: { "content-type": "application/json", ...cors(process.env.ALLOWED_ORIGIN) },
+    headers: { "content-type": "application/json", ...cors() },
     body: JSON.stringify(body),
   };
 }
 
 export async function handler(event) {
+  currentOrigin = pickOrigin(event);
   if (event.requestContext?.http?.method === "OPTIONS") {
-    return { statusCode: 204, headers: cors(process.env.ALLOWED_ORIGIN), body: "" };
+    return { statusCode: 204, headers: cors(), body: "" };
   }
 
   const id = event.pathParameters?.id;

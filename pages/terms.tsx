@@ -35,7 +35,7 @@ export default function TermsOfService() {
 
           <h2>2. Acceptance of these terms</h2>
           <p>
-            By accessing www.bsusa.org, submitting a form, donating, or otherwise
+            By accessing www.betterstartusa.org, submitting a form, donating, or otherwise
             interacting with us online, you agree to these Terms of Service and to our{' '}
             <Link href="/privacy">Privacy Policy</Link>. If you do not agree, please do not
             use the website.
@@ -64,7 +64,7 @@ export default function TermsOfService() {
           <p>
             We take donor intent seriously. If you believe a donation was made in error
             (duplicate charge, wrong amount, unauthorized use of your card) contact us at{' '}
-            <EmailCopy email="info@bsusa.org" contactHref="/contact?topic=refund" />{' '}
+            <EmailCopy email="info@betterstartusa.org" contactHref="/contact?topic=refund" />{' '}
             within 60 days of the charge and we will review the request. Where a refund is
             appropriate, we will issue it through the original payment method.
           </p>
@@ -102,7 +102,7 @@ export default function TermsOfService() {
 
           <h2>8. Intellectual property</h2>
           <p>
-            Content on www.bsusa.org — including the BSUSA name, logo, program materials,
+            Content on www.betterstartusa.org — including the BSUSA name, logo, program materials,
             text, and graphics — is owned by BSUSA or used with permission. You may share
             and link to our pages for noncommercial purposes with attribution. For any
             other use, please contact us.
@@ -160,7 +160,7 @@ export default function TermsOfService() {
           <h2>15. Contact</h2>
           <p>
             Questions about these Terms:{' '}
-            <EmailCopy email="info@bsusa.org" contactHref="/contact?topic=terms" />. Or
+            <EmailCopy email="info@betterstartusa.org" contactHref="/contact?topic=terms" />. Or
             write to: Better Start USA Foundation, Inc., 2501 S Ocean Dr Apt 1104, Hollywood,
             FL 33019.
           </p>

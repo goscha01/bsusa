@@ -30,12 +30,12 @@ export default function PrivacyPolicy() {
             Better Start USA Foundation, Inc. ("<strong>BSUSA</strong>", "we", "us", "our") is
             a 501(c)(3) tax-exempt public charity incorporated in Florida (EIN 43-2597508).
             Our principal office is 2501 S Ocean Dr Apt 1104, Hollywood, FL 33019. You can
-            reach us at <EmailCopy email="info@bsusa.org" contactHref="/contact?topic=privacy" />.
+            reach us at <EmailCopy email="info@betterstartusa.org" contactHref="/contact?topic=privacy" />.
           </p>
 
           <h2>What this policy covers</h2>
           <p>
-            This Privacy Policy applies to information we collect through www.bsusa.org,
+            This Privacy Policy applies to information we collect through www.betterstartusa.org,
             our donation forms, program sign-up forms, email correspondence, and any related
             activities. It does not cover third-party sites you reach through links we publish.
           </p>
@@ -160,7 +160,7 @@ export default function PrivacyPolicy() {
           </p>
           <p>
             To exercise any of these rights, write to{' '}
-            <EmailCopy email="info@bsusa.org" contactHref="/contact?topic=privacy" />. We will
+            <EmailCopy email="info@betterstartusa.org" contactHref="/contact?topic=privacy" />. We will
             respond within 30 days.
           </p>
 
@@ -202,7 +202,7 @@ export default function PrivacyPolicy() {
           <h2>Contact</h2>
           <p>
             Questions, concerns, or requests related to this policy:{' '}
-            <EmailCopy email="info@bsusa.org" contactHref="/contact?topic=privacy" />. Or
+            <EmailCopy email="info@betterstartusa.org" contactHref="/contact?topic=privacy" />. Or
             write to: Better Start USA Foundation, Inc., 2501 S Ocean Dr Apt 1104, Hollywood,
             FL 33019.
           </p>

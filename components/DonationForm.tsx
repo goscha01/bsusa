@@ -233,7 +233,7 @@ export default function DonationForm() {
 
         <p className="flex items-center gap-1.5 text-[11px] text-[#C9D4E5]/80 leading-snug">
           <ShieldCheck className="w-[14px] h-[14px] shrink-0" aria-hidden="true" />
-          Secure checkout by Stripe — you stay on bsusa.org. Apple Pay and Google Pay supported where available.
+          Secure checkout by Stripe — you stay on betterstartusa.org. Apple Pay and Google Pay supported where available.
         </p>
       </form>
 

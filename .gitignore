@@ -70,4 +70,5 @@ bsusa-redesign.patch
 
 # Lambda build outputs
 submissions-backend/dist.zip
+donation-backend/dist.zip
 submissions-backend/dist/

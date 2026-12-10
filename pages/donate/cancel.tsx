@@ -21,8 +21,8 @@ export default function DonateCancel() {
         <div className="container-page py-[72px] max-w-[760px] flex flex-col gap-4">
           <p className="text-[17px] leading-[1.7]">
             If something went wrong, email{' '}
-            <a href="mailto:info@bsusa.org?subject=Donation issue" className="underline font-semibold text-navy">
-              info@bsusa.org
+            <a href="mailto:info@betterstartusa.org?subject=Donation issue" className="underline font-semibold text-navy">
+              info@betterstartusa.org
             </a>{' '}
             and we&apos;ll help.
           </p>
