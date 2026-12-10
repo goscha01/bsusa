@@ -1,9 +1,12 @@
 // CloudFront Function (viewer-request, runtime cloudfront-js-2.0).
 //
-// 1) Emit real HTTP 301 redirects for the four legacy program slugs that
+// 1) Canonical host 301: bsusa.org / www.bsusa.org -> www.betterstartusa.org
+//    with path + query preserved. Legacy acronym domain is kept registered
+//    + CloudFront-aliased forever so existing links keep working.
+// 2) Emit real HTTP 301 redirects for the four legacy program slugs that
 //    were renamed in the 2026-12 program expansion. The query string is
 //    preserved so Ad-Grants campaign tags survive the redirect.
-// 2) Rewrite trailing-slash and extension-less URIs to serve the matching
+// 3) Rewrite trailing-slash and extension-less URIs to serve the matching
 //    index.html out of S3.
 //
 // Deploy with:
@@ -25,27 +28,40 @@ var REDIRECTS = {
   '/programs/small-business-support/': '/programs/start-business/',
 };
 
+function buildQs(request) {
+  if (!request.querystring) return '';
+  var parts = [];
+  for (var k in request.querystring) {
+    var v = request.querystring[k];
+    if (v && v.value !== undefined) parts.push(k + '=' + v.value);
+  }
+  return parts.length ? '?' + parts.join('&') : '';
+}
+
 function handler(event) {
   var request = event.request;
   var uri = request.uri;
+  var hostHeader = request.headers.host;
+  var host = hostHeader ? hostHeader.value : '';
 
-  var target = REDIRECTS[uri];
-  if (target) {
-    // Preserve query parameters so paid-ad campaign tags survive.
-    var qs = '';
-    if (request.querystring) {
-      var parts = [];
-      for (var k in request.querystring) {
-        var v = request.querystring[k];
-        if (v && v.value !== undefined) parts.push(k + '=' + v.value);
-      }
-      if (parts.length) qs = '?' + parts.join('&');
-    }
+  if (host === 'bsusa.org' || host === 'www.bsusa.org') {
     return {
       statusCode: 301,
       statusDescription: 'Moved Permanently',
       headers: {
-        'location': { value: target + qs },
+        'location': { value: 'https://www.betterstartusa.org' + uri + buildQs(request) },
+        'cache-control': { value: 'public, max-age=3600' },
+      },
+    };
+  }
+
+  var target = REDIRECTS[uri];
+  if (target) {
+    return {
+      statusCode: 301,
+      statusDescription: 'Moved Permanently',
+      headers: {
+        'location': { value: target + buildQs(request) },
         'cache-control': { value: 'public, max-age=3600' },
       },
     };
