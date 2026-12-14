@@ -1,8 +1,12 @@
 import { stripe } from "./lib/stripe.mjs";
 import { getParam } from "./lib/config.mjs";
 import { ddb, TABLE, PutCommand, UpdateCommand } from "./lib/ddb.mjs";
+import { SQSClient, SendMessageCommand } from "@aws-sdk/client-sqs";
 
 const EVENT_TTL_DAYS = 30;
+const ACK_QUEUE_URL = process.env.ACK_QUEUE_URL || "";
+
+const sqs = ACK_QUEUE_URL ? new SQSClient({}) : null;
 
 export async function handler(event) {
   const sig = event.headers?.["stripe-signature"] || event.headers?.["Stripe-Signature"];
@@ -187,6 +191,10 @@ async function settle(evt) {
           ":ack": ctx.acknowledgmentStatus || "pending_issue",
         },
       }));
+      // Enqueue acknowledgment work. PR B's ack Lambda will verify
+      // eligibility (completed status + not a sponsorship + not already
+      // issued) and generate + email the PDF.
+      await enqueueAck({ pk: `SESSION#${session.id}` });
       break;
     }
     case "checkout.session.expired":
@@ -213,6 +221,12 @@ async function settle(evt) {
         isoFromUnix(inv.status_transitions?.paid_at) ||
         isoFromUnix(inv.webhooks_delivered_at) ||
         new Date().toISOString();
+
+      // For renewal invoices, copy the donor identity payload from the
+      // Stripe Customer (populated at checkout time) so the ack Lambda
+      // doesn't need to re-fetch Stripe or walk back to the SESSION row.
+      const donor = inv.customer ? await resolveDonorPayload(inv.customer) : {};
+
       await ddb.send(new PutCommand({
         TableName: TABLE,
         Item: {
@@ -233,11 +247,22 @@ async function settle(evt) {
           donorId: ctx.donorId || null,
           donorType: ctx.donorType || null,
           contributionType: ctx.contributionType || null,
-          // PR B's acknowledgment pipeline reads this: renewals need a fresh
-          // ack; the initial sub-create invoice shares the SESSION ack.
+          // Full donor payload for the ack Lambda (renewals only — the
+          // initial invoice shares the SESSION ack).
+          legalDonorName: donor.legalName || null,
+          contactName: donor.contactName || null,
+          receiptEmail: donor.receiptEmail || null,
+          mailingAddress: donor.mailingAddress || null,
+          // Initial sub-create invoice shares the SESSION ack; renewals
+          // get their own PDF.
           acknowledgmentStatus: isInitialSubscriptionInvoice ? "same_as_session" : "pending_issue",
         },
       }));
+      // Only renewals go into the ack queue — initial invoices are
+      // acknowledged on the SESSION record.
+      if (!isInitialSubscriptionInvoice) {
+        await enqueueAck({ pk: `INVOICE#${inv.id}` });
+      }
       break;
     }
     case "invoice.payment_failed": {
@@ -336,5 +361,62 @@ async function settle(evt) {
     }
     default:
       console.log("event_ignored", { type: evt.type, id: evt.id });
+  }
+}
+
+/**
+ * Fetch Stripe Customer and extract the donor payload for PDF
+ * acknowledgment. Customer was populated at checkout time with legal name,
+ * email, address, plus BSUSA-specific metadata (donor_id, legal_name,
+ * contact_name, ein). Safe to call even when ACK_QUEUE_URL is unset — the
+ * returned shape is what the ack Lambda expects to read off the record.
+ */
+async function resolveDonorPayload(customerId) {
+  try {
+    const s = await stripe();
+    const cust = await s.customers.retrieve(customerId);
+    if (!cust || cust.deleted) return {};
+    const addr = cust.address || {};
+    const md = cust.metadata || {};
+    return {
+      legalName: md.legal_name || cust.name || "",
+      contactName: md.contact_name || "",
+      receiptEmail: cust.email || "",
+      mailingAddress: (addr.line1 || addr.postal_code) ? {
+        line1: addr.line1 || "",
+        line2: addr.line2 || undefined,
+        city: addr.city || "",
+        state: addr.state || "",
+        postalCode: addr.postal_code || "",
+        country: addr.country || "US",
+      } : null,
+    };
+  } catch (err) {
+    console.error("resolve_donor_payload_failed", { customerId, err: err?.message });
+    return {};
+  }
+}
+
+/**
+ * Enqueue an acknowledgment job onto the SQS queue. No-op when the queue
+ * URL isn't configured (e.g. in a fallback deploy of just the Stripe stack
+ * without the PR B additions yet). The ack Lambda will reserve + email
+ * idempotently when it picks up the message.
+ */
+async function enqueueAck(payload) {
+  if (!sqs || !ACK_QUEUE_URL) {
+    console.log("ack_queue_not_configured", payload);
+    return;
+  }
+  try {
+    await sqs.send(new SendMessageCommand({
+      QueueUrl: ACK_QUEUE_URL,
+      MessageBody: JSON.stringify(payload),
+    }));
+  } catch (err) {
+    // Do NOT throw — webhook settlement already succeeded; a failed enqueue
+    // becomes operator-visible via the acknowledgmentStatus staying at
+    // pending_issue beyond the expected window.
+    console.error("ack_enqueue_failed_nonfatal", { ...payload, err: err?.message });
   }
 }
