@@ -39,6 +39,7 @@ function isTestMode(): boolean {
   return pk.startsWith("pk_test_");
 }
 
+// v2: bust chunk-hash on build so browsers don't serve a pre-rotation cache.
 const stripePromise: Promise<Stripe | null> | null = (() => {
   const pk = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
   return pk ? loadStripe(pk) : null;
