@@ -23,7 +23,7 @@
  *   DDB_TABLE              DynamoDB table holding SESSION/INVOICE records
  *   DOCS_BUCKET            Private S3 bucket for PDFs
  *   SES_FROM               e.g. "Better Start USA Foundation <donations@betterstartusa.org>"
- *   SES_REPLY_TO           e.g. "info@betterstartusa.org"
+ *   SES_REPLY_TO           e.g. "donations@betterstartusa.org"
  *   SES_CONFIGURATION_SET  (optional) for bounce/complaint tracking
  */
 
@@ -295,7 +295,7 @@ function buildEmailBody(record, donor, reference) {
     "",
     "A branded PDF acknowledgment is attached. Please keep it with your tax records.",
     "",
-    "If you have any questions about your donation, reply to this email or write info@betterstartusa.org.",
+    "If you have any questions about your donation, reply to this email or write donations@betterstartusa.org.",
     "",
     "Better Start USA Foundation, Inc. is a 501(c)(3) public charity (EIN 43-2597508).",
   ];

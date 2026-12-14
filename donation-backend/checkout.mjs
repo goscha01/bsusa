@@ -184,7 +184,7 @@ export async function handler(event) {
         message:
           donorType === "organization"
             ? "Your acknowledgment letter will be emailed to the address you provided. For questions, write donations@betterstartusa.org."
-            : "A receipt will be emailed to you by Stripe. For questions, write info@betterstartusa.org.",
+            : "A receipt will be emailed to you by Stripe. For questions, write donations@betterstartusa.org.",
       },
     },
   };

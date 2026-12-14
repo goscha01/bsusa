@@ -17,7 +17,7 @@ const ses = new SESv2Client({});
 /**
  * @param {object} opts
  * @param {string} opts.from         e.g. 'Better Start USA Foundation <donations@betterstartusa.org>'
- * @param {string} opts.replyTo      e.g. 'info@betterstartusa.org'
+ * @param {string} opts.replyTo      e.g. 'donations@betterstartusa.org'
  * @param {string} opts.to           single recipient
  * @param {string} opts.subject
  * @param {string} opts.textBody     plain-text body

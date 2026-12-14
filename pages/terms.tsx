@@ -64,7 +64,7 @@ export default function TermsOfService() {
           <p>
             We take donor intent seriously. If you believe a donation was made in error
             (duplicate charge, wrong amount, unauthorized use of your card) contact us at{' '}
-            <EmailCopy email="info@betterstartusa.org" contactHref="/contact?topic=refund" />{' '}
+            <EmailCopy email="donations@betterstartusa.org" contactHref="/contact?topic=refund" />{' '}
             within 60 days of the charge and we will review the request. Where a refund is
             appropriate, we will issue it through the original payment method.
           </p>

@@ -165,7 +165,7 @@ export default function DonateSuccess() {
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
               <span>
                 Your payment is being processed. If you don&apos;t receive a receipt within an hour,
-                email <a className="underline font-semibold text-navy" href="mailto:info@betterstartusa.org?subject=Donation status">info@betterstartusa.org</a>.
+                email <a className="underline font-semibold text-navy" href="mailto:donations@betterstartusa.org?subject=Donation status">donations@betterstartusa.org</a>.
               </span>
             </div>
           )}
@@ -175,7 +175,7 @@ export default function DonateSuccess() {
               <span>
                 We couldn&apos;t confirm the donation status automatically, but you should still
                 receive a Stripe receipt. If not, email{' '}
-                <a className="underline font-semibold text-navy" href="mailto:info@betterstartusa.org?subject=Donation status">info@betterstartusa.org</a>.
+                <a className="underline font-semibold text-navy" href="mailto:donations@betterstartusa.org?subject=Donation status">donations@betterstartusa.org</a>.
               </span>
             </div>
           )}
@@ -209,15 +209,15 @@ export default function DonateSuccess() {
             by law and reduced by the fair-market value of any goods or services provided. Please
             keep this receipt for your tax records. For monthly donations, you can manage or cancel
             your gift any time via the link in your receipt email, or email{' '}
-            <a href="mailto:info@betterstartusa.org?subject=Monthly donation" className="underline font-semibold text-navy">
-              info@betterstartusa.org
+            <a href="mailto:donations@betterstartusa.org?subject=Monthly donation" className="underline font-semibold text-navy">
+              donations@betterstartusa.org
             </a>
             .
           </p>
           <div className="flex flex-wrap gap-3 pt-3">
             <Link href="/" className="btn-primary">Back to the homepage</Link>
             <Link href="/ways-to-help#volunteer" className="btn-outline">Volunteer with us</Link>
-            <a href="mailto:info@betterstartusa.org" className="btn-outline">
+            <a href="mailto:donations@betterstartusa.org" className="btn-outline">
               <Mail className="w-4 h-4" aria-hidden="true" />
               Questions? Email us
             </a>

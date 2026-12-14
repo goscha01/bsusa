@@ -14,6 +14,7 @@ import {
 import PageHero from '../../components/PageHero';
 import DonationForm from '../../components/DonationForm';
 import EmailCopy from '../../components/EmailCopy';
+import VideoSection from '../../components/VideoSection';
 import type { Attribution, DonorType } from '../../lib/donation';
 
 const uses = [
@@ -195,7 +196,7 @@ export default function Donate() {
             <div className="pt-3 border-t border-[#2A3F5F] text-[13px] leading-relaxed text-onnavy flex flex-col gap-2">
               <p>Prefer check or bank transfer? Our email:</p>
               <EmailCopy
-                email="info@betterstartusa.org"
+                email="donations@betterstartusa.org"
                 subject="Donation"
                 contactHref="/contact?topic=donation"
               />
@@ -211,6 +212,16 @@ export default function Donate() {
           </aside>
         </div>
       </section>
+
+      <VideoSection
+        src="/bsusa-fundraising.mp4"
+        eyebrow="Message from our president"
+        heading="Education creates opportunity."
+        body="A short note from Georgiy Sayapin, President of Better Start USA Foundation, on what your gift makes possible — bus passes to interviews, translated diplomas, filing fees for a first business."
+        cta={{ href: '/donate#give', label: 'Support our work' }}
+        bg="bg-white"
+        orientation="vertical"
+      />
 
       <section id="tax" className="bg-mist scroll-mt-4">
         <div className="container-page py-[72px] flex flex-wrap items-start gap-x-[72px] gap-y-8">
@@ -276,8 +287,8 @@ export default function Donate() {
           </a>
           <p className="text-[14px] leading-relaxed text-slate">
             Questions about how your gift is used, or to request not to be contacted again, email{' '}
-            <a href="mailto:info@betterstartusa.org" className="underline font-semibold text-navy">
-              info@betterstartusa.org
+            <a href="mailto:donations@betterstartusa.org" className="underline font-semibold text-navy">
+              donations@betterstartusa.org
             </a>
             .
           </p>

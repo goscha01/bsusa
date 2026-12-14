@@ -116,8 +116,8 @@ export default function HowNewcomerOrientationWorks() {
           our contact page
         </Link>{' '}
         or email{' '}
-        <a href="mailto:info@betterstartusa.org" className="text-primary hover:underline">
-          info@betterstartusa.org
+        <a href="mailto:help@betterstartusa.org" className="text-primary hover:underline">
+          help@betterstartusa.org
         </a>{' '}
         and tell us a little about where you are and what you're trying to figure out. We'll let you
         know when the next workshop or group is starting near you, and we'll match you with a

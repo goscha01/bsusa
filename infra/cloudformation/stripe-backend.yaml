@@ -38,7 +38,7 @@ Parameters:
     Description: SES From address for acknowledgment emails. Must be covered by a verified SES identity in this account/region.
   SesReplyTo:
     Type: String
-    Default: "info@betterstartusa.org"
+    Default: "donations@betterstartusa.org"
     Description: Reply-To address appearing on acknowledgment emails.
   SesConfigurationSet:
     Type: String

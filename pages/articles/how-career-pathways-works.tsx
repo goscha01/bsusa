@@ -97,8 +97,8 @@ export default function HowCareerPathwaysWorks() {
 
       <p>
         Email{' '}
-        <a href="mailto:info@betterstartusa.org?subject=Career%20Pathways" className="text-primary hover:underline">
-          info@betterstartusa.org
+        <a href="mailto:help@betterstartusa.org?subject=Career%20Pathways" className="text-primary hover:underline">
+          help@betterstartusa.org
         </a>{' '}
         or use{' '}
         <Link href="/contact" className="text-primary hover:underline">

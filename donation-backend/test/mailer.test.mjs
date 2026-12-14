@@ -10,7 +10,7 @@ import { buildMimeMessage, encodeHeaderIfNeeded } from "../lib/mailer.mjs";
 
 const SAMPLE = Object.freeze({
   from: "Better Start USA Foundation <donations@betterstartusa.org>",
-  replyTo: "info@betterstartusa.org",
+  replyTo: "donations@betterstartusa.org",
   to: "accounting@acme.example",
   // Plain ASCII subject — Q-encoding is tested separately below.
   subject: "Donation acknowledgment - Acme Corporation",
@@ -25,7 +25,7 @@ test("buildMimeMessage returns a Buffer containing standard headers", () => {
   const text = mime.toString("utf8");
   assert.match(text, /^From: Better Start USA/m);
   assert.match(text, /^To: accounting@acme\.example/m);
-  assert.match(text, /^Reply-To: info@betterstartusa\.org/m);
+  assert.match(text, /^Reply-To: donations@betterstartusa\.org/m);
   assert.match(text, /^Subject: Donation acknowledgment/m);
   assert.match(text, /^MIME-Version: 1\.0/m);
   assert.match(text, /^Content-Type: multipart\/mixed; boundary=/m);

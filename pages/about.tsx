@@ -2,6 +2,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { Target, Users, ShieldCheck, ArrowRight, UserCircle, Scale } from 'lucide-react';
 import PageHero from '../components/PageHero';
+import VideoSection from '../components/VideoSection';
 
 const steps = [
   { title: 'Newcomer Orientation', text: 'Understanding how everyday life works here.', href: '/programs/newcomer-orientation' },
@@ -164,6 +165,16 @@ export default function About() {
           </div>
         </div>
       </section>
+
+      <VideoSection
+        src="/bsusa-fundraising.mp4"
+        eyebrow="A note from our president"
+        heading="Education creates opportunity."
+        body="Georgiy Sayapin, President and Founder of Better Start USA Foundation, on why the work matters and how donations go directly to the small, concrete things our programs run on."
+        cta={{ href: '/donate', label: 'Support our work' }}
+        bg="bg-white"
+        orientation="vertical"
+      />
 
       <section>
         <div className="container-page py-20 flex flex-col gap-9">
