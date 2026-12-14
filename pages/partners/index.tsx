@@ -1,9 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import PageHero from '../../components/PageHero';
 import { submitForm } from '../../lib/submissions';
+import { trackMajorGiftInquirySubmitted, trackPartnerInquiry } from '../../lib/analytics';
+
+type PartnerCategory = 'partnership' | 'major-gift';
 
 interface PartnerFormState {
   organization: string;
@@ -14,10 +18,35 @@ interface PartnerFormState {
   partnerType: string;
   services: string;
   cooperation: string;
+  // Major-gift-only fields. Always present in state so the DynamoDB record
+  // shape is stable; only submitted/validated when category === 'major-gift'.
+  category: PartnerCategory;
+  giftAmountBand: string;
+  giftPaymentMethod: string;
+  giftBenefits: string;
   consent: boolean;
   hp: string; // honeypot (not labelled "website" to avoid confusion with legitimate field)
   idempotencyKey: string;
 }
+
+const GIFT_AMOUNT_BANDS = [
+  'Less than $10,000',
+  '$10,000–$24,999',
+  '$25,000–$49,999',
+  '$50,000–$99,999',
+  '$100,000 or more',
+  'Multi-year commitment',
+];
+
+const GIFT_PAYMENT_METHODS = [
+  'ACH / bank transfer',
+  'Wire transfer',
+  'Donor-advised fund',
+  'Check',
+  'Appreciated securities / stock',
+  'Credit card',
+  'Other — please describe',
+];
 
 function makeIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -35,6 +64,10 @@ const EMPTY: PartnerFormState = {
   partnerType: '',
   services: '',
   cooperation: '',
+  category: 'partnership',
+  giftAmountBand: '',
+  giftPaymentMethod: '',
+  giftBenefits: '',
   consent: false,
   hp: '',
   idempotencyKey: '',
@@ -55,10 +88,22 @@ const labelCls = 'text-sm font-bold text-navy';
 const sectionCls = 'bg-white border border-line rounded-2xl p-6 md:p-8 flex flex-col gap-5';
 
 export default function Partners() {
+  const router = useRouter();
   const [state, setState] = useState<PartnerFormState>(() => ({ ...EMPTY, idempotencyKey: makeIdempotencyKey() }));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ previewOnly?: boolean } | null>(null);
+
+  useEffect(() => {
+    if (!router.isReady) return;
+    const raw = router.query.category;
+    const cat = typeof raw === 'string' ? raw.toLowerCase() : '';
+    if (cat === 'major-gift' || cat === 'major_gift' || cat === 'majorgift') {
+      setState((s) => (s.category === 'major-gift' ? s : { ...s, category: 'major-gift' }));
+    }
+  }, [router.isReady, router.query.category]);
+
+  const isMajorGift = state.category === 'major-gift';
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -80,7 +125,11 @@ export default function Partners() {
     setSubmitting(true);
     try {
       const res = await submitForm('partner', state);
-      if (res.preview) { setDone({ previewOnly: true }); return; }
+      if (res.preview) {
+        if (isMajorGift) trackMajorGiftInquirySubmitted(); else trackPartnerInquiry();
+        setDone({ previewOnly: true });
+        return;
+      }
       if (!res.ok) {
         setError(
           res.error === 'service_unavailable'
@@ -89,6 +138,7 @@ export default function Partners() {
         );
         return;
       }
+      if (isMajorGift) trackMajorGiftInquirySubmitted(); else trackPartnerInquiry();
       setDone({});
     } finally {
       setSubmitting(false);
@@ -134,26 +184,48 @@ export default function Partners() {
   return (
     <>
       <Head>
-        <title>Partner with BSUSA — Better Start USA Foundation, Inc.</title>
+        <title>
+          {isMajorGift
+            ? 'Major-gift inquiry — Better Start USA Foundation, Inc.'
+            : 'Partner with BSUSA — Better Start USA Foundation, Inc.'}
+        </title>
         <meta
           name="description"
-          content="Professional and organizational partnerships: employers, training providers, community organizations, independent legal and mental health providers, financial services, and business brokers."
+          content={
+            isMajorGift
+              ? 'Inquire about a major gift, multi-year commitment, sponsorship package, or wire transfer to Better Start USA Foundation. EIN 43-2597508.'
+              : 'Professional and organizational partnerships: employers, training providers, community organizations, independent legal and mental health providers, financial services, and business brokers.'
+          }
         />
       </Head>
 
       <PageHero
-        eyebrow="Partners"
-        title="Partner with BSUSA"
-        intro="Employers, training providers, community organizations, and independent licensed professionals who serve the same participants we do."
+        eyebrow={isMajorGift ? 'Major gifts' : 'Partners'}
+        title={isMajorGift ? 'Major-gift inquiry' : 'Partner with BSUSA'}
+        intro={
+          isMajorGift
+            ? 'For contributions above $10,000, multi-year pledges, sponsorship packages, and wire transfers. A BSUSA representative will follow up by email to arrange paperwork and any sponsorship benefits.'
+            : 'Employers, training providers, community organizations, and independent licensed professionals who serve the same participants we do.'
+        }
       />
 
       <section>
         <div className="container-page py-10 max-w-[880px]">
-          <div className="rounded-xl bg-mist border border-line p-5 text-sm leading-[1.6] text-slate">
-            <strong className="text-navy">A note on how BSUSA works with partners:</strong> BSUSA does not
-            pay for referrals and does not accept commissions on transactions. Participant information is
-            only shared with a partner when the participant gives specific consent for that referral.
-          </div>
+          {isMajorGift ? (
+            <div className="rounded-xl bg-accent-tint/60 border border-accent/40 p-5 text-sm leading-[1.6] text-slate">
+              <strong className="text-navy">About major gifts:</strong> Gifts above $10,000, multi-year pledges,
+              donor-advised fund distributions, stock transfers, and sponsorship packages are handled outside
+              Stripe. A BSUSA representative will respond by email to arrange the appropriate paperwork and
+              discuss any benefits associated with a sponsorship. BSUSA is a 501(c)(3) public charity, EIN
+              43-2597508.
+            </div>
+          ) : (
+            <div className="rounded-xl bg-mist border border-line p-5 text-sm leading-[1.6] text-slate">
+              <strong className="text-navy">A note on how BSUSA works with partners:</strong> BSUSA does not
+              pay for referrals and does not accept commissions on transactions. Participant information is
+              only shared with a partner when the participant gives specific consent for that referral.
+            </div>
+          )}
         </div>
       </section>
 
@@ -196,32 +268,79 @@ export default function Partners() {
             </div>
           </div>
 
-          <div className={sectionCls}>
-            <div className="eyebrow text-red">Professional services</div>
-            <div className="flex flex-col gap-5">
-              <div className="flex flex-col gap-2">
-                <label htmlFor="partnerType" className={labelCls}>Partner type</label>
-                <select id="partnerType" className="input-field" value={state.partnerType}
-                  onChange={(e) => setState({ ...state, partnerType: e.target.value })}>
-                  <option value="">Choose one</option>
-                  {PARTNER_TYPES.map((v) => <option key={v}>{v}</option>)}
-                </select>
-              </div>
-              <div className="flex flex-col gap-2">
-                <label htmlFor="services" className={labelCls}>Services your organization offers</label>
-                <textarea id="services" rows={3} maxLength={700} className="input-field"
-                  value={state.services}
-                  onChange={(e) => setState({ ...state, services: e.target.value })}/>
-              </div>
-              <div className="flex flex-col gap-2">
-                <label htmlFor="cooperation" className={labelCls}>Proposed cooperation</label>
-                <textarea id="cooperation" rows={3} maxLength={700} className="input-field"
-                  placeholder="e.g. receiving BSUSA referrals; hiring from our training programs; co-hosting workshops"
-                  value={state.cooperation}
-                  onChange={(e) => setState({ ...state, cooperation: e.target.value })}/>
+          {isMajorGift ? (
+            <div className={sectionCls}>
+              <div className="eyebrow text-red">Gift details</div>
+              <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="giftAmountBand" className={labelCls}>Indicative amount</label>
+                  <select id="giftAmountBand" className="input-field" value={state.giftAmountBand}
+                    onChange={(e) => setState({ ...state, giftAmountBand: e.target.value })}>
+                    <option value="">Select a range</option>
+                    {GIFT_AMOUNT_BANDS.map((v) => <option key={v}>{v}</option>)}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="giftPaymentMethod" className={labelCls}>Preferred payment method</label>
+                  <select id="giftPaymentMethod" className="input-field" value={state.giftPaymentMethod}
+                    onChange={(e) => setState({ ...state, giftPaymentMethod: e.target.value })}>
+                    <option value="">Select a method</option>
+                    {GIFT_PAYMENT_METHODS.map((v) => <option key={v}>{v}</option>)}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="giftBenefits" className={labelCls}>
+                    Sponsorship benefits sought <span className="text-slate font-normal">(optional)</span>
+                  </label>
+                  <textarea id="giftBenefits" rows={3} maxLength={700} className="input-field"
+                    placeholder="e.g. logo placement, naming of a workshop series, event recognition — or leave blank for a pure charitable contribution with no donor benefits."
+                    value={state.giftBenefits}
+                    onChange={(e) => setState({ ...state, giftBenefits: e.target.value })}/>
+                  <p className="text-xs text-slate leading-relaxed">
+                    If any goods, services, advertising, or other benefits are provided in return, BSUSA will
+                    issue a sponsorship acknowledgment describing those benefits and the deductible portion.
+                    Leave this field empty for a pure charitable contribution.
+                  </p>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="cooperation" className={labelCls}>
+                    Anything else we should know <span className="text-slate font-normal">(optional)</span>
+                  </label>
+                  <textarea id="cooperation" rows={3} maxLength={700} className="input-field"
+                    placeholder="Timing, board requirements, specific programs to designate, etc."
+                    value={state.cooperation}
+                    onChange={(e) => setState({ ...state, cooperation: e.target.value })}/>
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className={sectionCls}>
+              <div className="eyebrow text-red">Professional services</div>
+              <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="partnerType" className={labelCls}>Partner type</label>
+                  <select id="partnerType" className="input-field" value={state.partnerType}
+                    onChange={(e) => setState({ ...state, partnerType: e.target.value })}>
+                    <option value="">Choose one</option>
+                    {PARTNER_TYPES.map((v) => <option key={v}>{v}</option>)}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="services" className={labelCls}>Services your organization offers</label>
+                  <textarea id="services" rows={3} maxLength={700} className="input-field"
+                    value={state.services}
+                    onChange={(e) => setState({ ...state, services: e.target.value })}/>
+                </div>
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="cooperation" className={labelCls}>Proposed cooperation</label>
+                  <textarea id="cooperation" rows={3} maxLength={700} className="input-field"
+                    placeholder="e.g. receiving BSUSA referrals; hiring from our training programs; co-hosting workshops"
+                    value={state.cooperation}
+                    onChange={(e) => setState({ ...state, cooperation: e.target.value })}/>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className={sectionCls}>
             <label className="inline-flex items-start gap-3 text-ink">
@@ -247,7 +366,7 @@ export default function Partners() {
                   Submitting…
                 </>
               ) : (
-                'Submit partner inquiry'
+                isMajorGift ? 'Submit major-gift inquiry' : 'Submit partner inquiry'
               )}
             </button>
           </div>

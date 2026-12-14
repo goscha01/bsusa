@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import {
   Heart,
   Banknote,
@@ -13,6 +14,7 @@ import {
 import PageHero from '../../components/PageHero';
 import DonationForm from '../../components/DonationForm';
 import EmailCopy from '../../components/EmailCopy';
+import type { Attribution, DonorType } from '../../lib/donation';
 
 const uses = [
   { title: 'Workshop materials', text: 'Tools, safety gear, and consumables for a hands-on trade workshop.' },
@@ -39,7 +41,69 @@ const giveMethods = [
   },
 ];
 
+const ATTRIBUTION_STORAGE_KEY = 'bsusa_donation_attribution';
+
+function readAttributionFromQuery(query: Record<string, string | string[] | undefined>): Attribution {
+  const pick = (k: string): string | undefined => {
+    const raw = query[k];
+    if (!raw) return undefined;
+    const s = Array.isArray(raw) ? raw[0] : raw;
+    const trimmed = String(s).trim();
+    if (!trimmed) return undefined;
+    // Cap each value at 100 chars — enough for legit campaign names, bounded for Stripe metadata.
+    return trimmed.slice(0, 100);
+  };
+  return {
+    utmSource: pick('utm_source'),
+    utmMedium: pick('utm_medium'),
+    utmCampaign: pick('utm_campaign'),
+    utmContent: pick('utm_content'),
+    utmTerm: pick('utm_term'),
+    gclid: pick('gclid'),
+  };
+}
+
+function mergeAttribution(persisted: Attribution | null, fromUrl: Attribution): Attribution {
+  // URL values win over persisted — a fresh campaign click should replace stale attribution.
+  const has = (a: Attribution) =>
+    !!(a.utmSource || a.utmMedium || a.utmCampaign || a.utmContent || a.utmTerm || a.gclid);
+  if (has(fromUrl)) return fromUrl;
+  return persisted ?? {};
+}
+
 export default function Donate() {
+  const router = useRouter();
+  const [initialDonorType, setInitialDonorType] = useState<DonorType>('individual');
+  const [attribution, setAttribution] = useState<Attribution>({});
+
+  useEffect(() => {
+    if (!router.isReady) return;
+    const q = router.query;
+
+    const donor = typeof q.donor === 'string' ? q.donor.toLowerCase() : '';
+    if (donor === 'organization' || donor === 'business' || donor === 'corporate' || donor === 'org') {
+      setInitialDonorType('organization');
+    }
+
+    const fromUrl = readAttributionFromQuery(q);
+    let persisted: Attribution | null = null;
+    try {
+      const raw = window.sessionStorage.getItem(ATTRIBUTION_STORAGE_KEY);
+      if (raw) persisted = JSON.parse(raw) as Attribution;
+    } catch {
+      persisted = null;
+    }
+    const merged = mergeAttribution(persisted, fromUrl);
+    setAttribution(merged);
+    try {
+      if (Object.values(merged).some(Boolean)) {
+        window.sessionStorage.setItem(ATTRIBUTION_STORAGE_KEY, JSON.stringify(merged));
+      }
+    } catch {
+      // ignore private-browsing restrictions
+    }
+  }, [router.isReady, router.query]);
+
   return (
     <>
       <Head>
@@ -99,12 +163,28 @@ export default function Donate() {
                 ))}
               </ul>
             </div>
+
+            <div className="pt-6 flex flex-col gap-3 bg-mist rounded-2xl p-6 border border-line">
+              <h3 className="text-xl font-extrabold text-navy inline-flex items-center gap-2">
+                <Building2 className="w-5 h-5 text-red" aria-hidden="true" /> Corporate giving & major gifts
+              </h3>
+              <p className="text-[15px] leading-relaxed text-slate">
+                Select <strong>Business</strong> in the giving form to contribute as a company — we&apos;ll collect
+                the organization&apos;s legal name, mailing address, and acknowledgment email, and issue an
+                acknowledgment letter in your company&apos;s name. Contributions above $10,000, multi-year
+                pledges, sponsorship packages, and wire transfers are handled through a{' '}
+                <Link href="/partners?category=major-gift" className="underline font-semibold text-navy">
+                  major-gift inquiry
+                </Link>
+                .
+              </p>
+            </div>
           </div>
 
           <aside className="flex-[1_1_340px] bg-navy text-white rounded-[20px] p-9 flex flex-col gap-4 sticky top-6">
             <h3 className="text-[22px] font-extrabold">Give online</h3>
 
-            <DonationForm />
+            <DonationForm initialDonorType={initialDonorType} attribution={attribution} />
 
             <div className="pt-3 border-t border-[#2A3F5F] text-[13px] leading-relaxed text-onnavy flex flex-col gap-2">
               <p>Prefer check or bank transfer? Our email:</p>
@@ -140,10 +220,11 @@ export default function Donate() {
             <p className="text-[17px] leading-[1.7]">
               Better Start USA Foundation, Inc. is recognized by the IRS as a tax-exempt public
               charity under Section 501(c)(3) of the Internal Revenue Code, classified under
-              170(b)(1)(A)(vi). Contributions are deductible under IRC Section 170. IRS
-              determination letter dated November 10, 2026; effective date of exemption October 14,
-              2026. Donors should consult their own tax advisor for guidance on a specific
-              contribution.
+              170(b)(1)(A)(vi). Contributions are deductible under IRC Section 170, to the extent
+              allowed by law. For sponsorship arrangements involving advertising, event entry,
+              or other benefits, only the portion exceeding the fair-market value of those
+              benefits is deductible. Donors should consult their own tax advisor for guidance
+              on a specific contribution.
             </p>
           </div>
           <dl className="flex-[1_1_300px] bg-white rounded-2xl p-6 border border-line flex flex-col gap-3 text-[14px]">

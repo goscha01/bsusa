@@ -42,9 +42,22 @@ Resources:
       TableName: !Sub "bsusa-donations-${StripeMode}"
       BillingMode: PAY_PER_REQUEST
       AttributeDefinitions:
-        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: pk,      AttributeType: S }
+        - { AttributeName: donorId, AttributeType: S }
+        - { AttributeName: paidAt,  AttributeType: S }
       KeySchema:
         - { AttributeName: pk, KeyType: HASH }
+      # Sparse GSI: only items with BOTH donorId AND paidAt are indexed. That
+      # naturally excludes EVENT markers, pending SESSION rows, failed-payment
+      # INVOICE rows, and SUBSCRIPTION status rows — so the index is a clean
+      # per-donor timeline of money movements (paid + refunded).
+      GlobalSecondaryIndexes:
+        - IndexName: donor-index
+          KeySchema:
+            - { AttributeName: donorId, KeyType: HASH }
+            - { AttributeName: paidAt,  KeyType: RANGE }
+          Projection:
+            ProjectionType: ALL
       TimeToLiveSpecification:
         AttributeName: ttl
         Enabled: true

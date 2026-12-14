@@ -164,15 +164,27 @@ function sanitize(payload, type) {
     };
   }
   // partner
+  const category = (() => {
+    const raw = typeof payload.category === "string" ? payload.category.trim().toLowerCase() : "";
+    return raw === "major-gift" ? "major-gift" : "partnership";
+  })();
   return {
     organization: str(payload.organization, 200),
     contactName: str(payload.contactName, 120),
     email: str(payload.email, 254),
     phone: str(payload.phone, 40),
+    // NOTE: for /partner, the `website` field is a legitimate input (organization
+    // website). The honeypot gate above already ran — any value here is intentional.
     website: str(payload.website, 200),
     partnerType: str(payload.partnerType, 80),
     services: str(payload.services, 700),
     cooperation: str(payload.cooperation, 700),
+    category,
+    // Major-gift-only extras: indicative amount band, preferred contact method,
+    // sponsorship-benefits ask. Always-present fields so the DDB shape is stable.
+    giftAmountBand: category === "major-gift" ? str(payload.giftAmountBand, 60) : "",
+    giftPaymentMethod: category === "major-gift" ? str(payload.giftPaymentMethod, 60) : "",
+    giftBenefits: category === "major-gift" ? str(payload.giftBenefits, 700) : "",
     consent: bool(payload.consent),
   };
 }
@@ -200,7 +212,7 @@ function validate(type, data) {
   return "unknown_type";
 }
 
-function genericNotificationBody(type) {
+function genericNotificationBody(type, variant) {
   const when = new Date().toISOString();
   const common = [
     `Submitted: ${when}`,
@@ -210,18 +222,30 @@ function genericNotificationBody(type) {
   ];
   if (type === "apply") return [`A new BSUSA program application was submitted.`, ...common].join("\n");
   if (type === "volunteer") return [`A new BSUSA volunteer application was submitted.`, ...common].join("\n");
+  if (variant === "major-gift") {
+    return [
+      `A new BSUSA major-gift inquiry was submitted.`,
+      "",
+      "This submission indicated a gift of $10,000 or more, or a multi-year / sponsorship / wire arrangement.",
+      "Review promptly — major-gift inquiries typically expect a same- or next-business-day response.",
+      ...common,
+    ].join("\n");
+  }
   return [`A new BSUSA partner inquiry was submitted.`, ...common].join("\n");
 }
 
-async function notify(type) {
+async function notify(type, variant) {
   if (!NOTIFY_TO || !NOTIFY_FROM) return;
+  const subject = variant === "major-gift"
+    ? "New BSUSA major-gift inquiry"
+    : `New BSUSA ${type} submission`;
   try {
     await ses.send(new SendEmailCommand({
       Source: NOTIFY_FROM,
       Destination: { ToAddresses: [NOTIFY_TO] },
       Message: {
-        Subject: { Data: `New BSUSA ${type} submission` },
-        Body: { Text: { Data: genericNotificationBody(type) } },
+        Subject: { Data: subject },
+        Body: { Text: { Data: genericNotificationBody(type, variant) } },
       },
     }));
   } catch (e) {
@@ -250,9 +274,15 @@ export async function handler(event) {
   try { payload = JSON.parse(raw); } catch { return reply(400, { error: "invalid_json" }); }
 
   // Honeypot enforcement — if present, silently 200 without storing or notifying.
-  // Clients filter this field out before submit; bots fill it in.
-  const hpWebsite = typeof payload.website === "string" ? payload.website.trim() : "";
+  // `hp` is the hidden-field honeypot on every form. `website` is ALSO a
+  // honeypot on /apply and /volunteer (forms that have no real website field),
+  // but it's a LEGITIMATE user-visible field on /partner, so skip the website
+  // check there — otherwise partners who fill in their organization URL get
+  // silently dropped with no DynamoDB write.
   const hpHp = typeof payload.hp === "string" ? payload.hp.trim() : "";
+  const hpWebsite = type === "partner"
+    ? ""
+    : (typeof payload.website === "string" ? payload.website.trim() : "");
   if (hpWebsite || hpHp) {
     return reply(200, { id: "accepted" });
   }
@@ -284,7 +314,8 @@ export async function handler(event) {
   }
 
   // Best-effort — never fail the request if notification fails.
-  notify(type).catch(() => undefined);
+  const variant = type === "partner" && data.category === "major-gift" ? "major-gift" : undefined;
+  notify(type, variant).catch(() => undefined);
 
   return reply(200, { id: idempotencyKey });
 }

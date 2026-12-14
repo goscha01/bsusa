@@ -75,6 +75,7 @@ export async function handler(event) {
     ? session.status === "complete" && !!session.subscription
     : session.payment_status === "paid";
 
+  const md = session.metadata || {};
   return reply(200, {
     verified,
     status: session.status,
@@ -83,5 +84,10 @@ export async function handler(event) {
     amountTotal: session.amount_total,
     currency: session.currency,
     isSubscription,
+    // Non-PII routing fields so the success page can tailor copy for
+    // organizations and know whether a BSUSA acknowledgment is on its way.
+    donorType: md.donor_type || null,
+    contributionType: md.contribution_type || null,
+    acknowledgmentStatus: md.ack_status || null,
   });
 }

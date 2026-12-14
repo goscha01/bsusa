@@ -51,9 +51,6 @@ export async function handler(event) {
     if (err?.name === "ConditionalCheckFailedException") {
       return { statusCode: 200, body: "duplicate_safely_reprocessed" };
     }
-    // Marker write failed for a transient reason; settlement succeeded, so
-    // still ack to Stripe. Marker will be written on the next retry (and
-    // settlement will re-run idempotently).
     console.error("ddb_put_event_marker_failed_nonfatal", { eventId: evt.id, err: err?.message });
   }
 
@@ -61,10 +58,6 @@ export async function handler(event) {
 }
 
 async function resolveObject(evt, type) {
-  // Snapshot payloads carry the full object inline at evt.data.object.
-  // Thin (v2) payloads ship only an id in evt.related_object; fetch the
-  // full object from Stripe before dispatching so the rest of settle()
-  // doesn't care which style the destination was configured with.
   if (evt.data?.object) return evt.data.object;
   const id = evt.related_object?.id;
   if (!id) throw new Error(`webhook event ${evt.id} has neither data.object nor related_object.id`);
@@ -76,6 +69,76 @@ async function resolveObject(evt, type) {
   throw new Error(`webhook event ${evt.id} (type=${evt.type}) — don't know how to fetch related object`);
 }
 
+/**
+ * Extract donorId / donorType / contributionType from a Stripe object's
+ * metadata, falling back along the object → subscription → customer chain.
+ * Each hop is one API call, so we only climb when we have to.
+ */
+async function resolveDonorContext(obj, kind) {
+  const direct = readRoutingMeta(obj?.metadata);
+  if (direct.donorId) return direct;
+
+  const s = await stripe();
+
+  // Invoice: subscription_details?.metadata mirrors subscription.metadata on
+  // most invoices, but not all (e.g. manually-created invoices). If missing,
+  // fetch the subscription.
+  if (kind === "invoice") {
+    const inlined = readRoutingMeta(obj?.subscription_details?.metadata);
+    if (inlined.donorId) return inlined;
+    if (obj?.subscription) {
+      try {
+        const sub = await s.subscriptions.retrieve(obj.subscription);
+        const fromSub = readRoutingMeta(sub?.metadata);
+        if (fromSub.donorId) return fromSub;
+      } catch (e) {
+        console.error("resolve_sub_for_invoice_failed", { err: e?.message });
+      }
+    }
+  }
+
+  // Charge: metadata is NOT inherited from payment_intent automatically.
+  // Fetch the PI to recover routing info set at checkout time.
+  if (kind === "charge" && obj?.payment_intent) {
+    try {
+      const pi = await s.paymentIntents.retrieve(obj.payment_intent);
+      const fromPi = readRoutingMeta(pi?.metadata);
+      if (fromPi.donorId) return fromPi;
+    } catch (e) {
+      console.error("resolve_pi_for_charge_failed", { err: e?.message });
+    }
+  }
+
+  // Customer fallback (works for invoices + charges with a customer).
+  if (obj?.customer && typeof obj.customer === "string") {
+    try {
+      const cust = await s.customers.retrieve(obj.customer);
+      const fromCust = readRoutingMeta(cust?.metadata);
+      if (fromCust.donorId) return fromCust;
+    } catch (e) {
+      console.error("resolve_customer_failed", { err: e?.message });
+    }
+  }
+
+  return direct;
+}
+
+function readRoutingMeta(md) {
+  if (!md || typeof md !== "object") return {};
+  return {
+    donorId: md.donor_id || undefined,
+    donorType: md.donor_type || undefined,
+    contributionType: md.contribution_type || undefined,
+    acknowledgmentStatus: md.ack_status || undefined,
+    campaign: md.campaign || undefined,
+    source: md.source || undefined,
+  };
+}
+
+function isoFromUnix(sec) {
+  return sec ? new Date(sec * 1000).toISOString() : null;
+}
+
 async function settle(evt) {
   // Stripe's v2-namespaced destinations deliver event types prefixed with
   // "v1." (e.g. "v1.checkout.session.completed"). Classic destinations
@@ -84,31 +147,44 @@ async function settle(evt) {
   switch (type) {
     case "checkout.session.completed": {
       const session = await resolveObject(evt, type);
+      const ctx = await resolveDonorContext(session, "session");
+      const nowIso = new Date().toISOString();
       await ddb.send(new UpdateCommand({
         TableName: TABLE,
         Key: { pk: `SESSION#${session.id}` },
         UpdateExpression: `
           SET #s = :s,
               completedAt = :t,
+              paidAt = :t,
               amountReceivedCents = :a,
               donorEmail = :e,
               stripeCustomerId = :c,
               stripeSubscriptionId = :sub,
+              stripePaymentIntentId = :pi,
               paymentStatus = :ps,
-              amountRecordedInInvoice = :aii
+              amountRecordedInInvoice = :aii,
+              donorId = if_not_exists(donorId, :did),
+              donorType = if_not_exists(donorType, :dt),
+              contributionType = if_not_exists(contributionType, :ct),
+              acknowledgmentStatus = if_not_exists(acknowledgmentStatus, :ack)
         `,
         ExpressionAttributeNames: { "#s": "status" },
         ExpressionAttributeValues: {
           ":s": "completed",
-          ":t": new Date().toISOString(),
+          ":t": nowIso,
           ":a": session.amount_total ?? null,
           ":e": session.customer_details?.email || session.customer_email || null,
           ":c": session.customer || null,
           ":sub": session.subscription || null,
+          ":pi": session.payment_intent || null,
           ":ps": session.payment_status || null,
           // A6: for subscriptions the same money also lands on the first
           // invoice.paid event. Reports use this flag to avoid double-counting.
           ":aii": session.mode === "subscription",
+          ":did": ctx.donorId || `anon:${session.id}`,
+          ":dt": ctx.donorType || "individual",
+          ":ct": ctx.contributionType || "charitable_donation",
+          ":ack": ctx.acknowledgmentStatus || "pending_issue",
         },
       }));
       break;
@@ -131,10 +207,12 @@ async function settle(evt) {
     }
     case "invoice.paid": {
       const inv = await resolveObject(evt, type);
-      // A6: billing_reason discriminator so reports can distinguish
-      // "first subscription invoice" (same dollars as the SESSION record)
-      // from "scheduled renewal" cycles.
+      const ctx = await resolveDonorContext(inv, "invoice");
       const isInitialSubscriptionInvoice = inv.billing_reason === "subscription_create";
+      const paidAt =
+        isoFromUnix(inv.status_transitions?.paid_at) ||
+        isoFromUnix(inv.webhooks_delivered_at) ||
+        new Date().toISOString();
       await ddb.send(new PutCommand({
         TableName: TABLE,
         Item: {
@@ -145,19 +223,26 @@ async function settle(evt) {
           amountPaidCents: inv.amount_paid || null,
           currency: inv.currency || "usd",
           hostedInvoiceUrl: inv.hosted_invoice_url || null,
-          periodStart: inv.period_start ? new Date(inv.period_start * 1000).toISOString() : null,
-          periodEnd: inv.period_end ? new Date(inv.period_end * 1000).toISOString() : null,
+          periodStart: isoFromUnix(inv.period_start),
+          periodEnd: isoFromUnix(inv.period_end),
           billingReason: inv.billing_reason || null,
           isInitialSubscriptionInvoice,
           status: "paid",
           createdAt: new Date().toISOString(),
+          paidAt,
+          donorId: ctx.donorId || null,
+          donorType: ctx.donorType || null,
+          contributionType: ctx.contributionType || null,
+          // PR B's acknowledgment pipeline reads this: renewals need a fresh
+          // ack; the initial sub-create invoice shares the SESSION ack.
+          acknowledgmentStatus: isInitialSubscriptionInvoice ? "same_as_session" : "pending_issue",
         },
       }));
       break;
     }
     case "invoice.payment_failed": {
-      // A7: failed recurring payment tracked for donor communication / retry.
       const inv = await resolveObject(evt, type);
+      const ctx = await resolveDonorContext(inv, "invoice");
       await ddb.send(new PutCommand({
         TableName: TABLE,
         Item: {
@@ -171,10 +256,11 @@ async function settle(evt) {
           billingReason: inv.billing_reason || null,
           status: "payment_failed",
           attemptCount: inv.attempt_count || null,
-          nextPaymentAttempt: inv.next_payment_attempt
-            ? new Date(inv.next_payment_attempt * 1000).toISOString()
-            : null,
+          nextPaymentAttempt: isoFromUnix(inv.next_payment_attempt),
           createdAt: new Date().toISOString(),
+          donorId: ctx.donorId || null,
+          donorType: ctx.donorType || null,
+          contributionType: ctx.contributionType || null,
         },
       }));
       break;
@@ -182,6 +268,7 @@ async function settle(evt) {
     case "customer.subscription.deleted":
     case "customer.subscription.updated": {
       const sub = await resolveObject(evt, type);
+      const ctx = await resolveDonorContext(sub, "subscription");
       if (sub.id) {
         await ddb.send(new UpdateCommand({
           TableName: TABLE,
@@ -193,16 +280,22 @@ async function settle(evt) {
                 updatedAt = :t,
                 cancelAt = :ca,
                 canceledAt = :cat,
-                currentPeriodEnd = :cpe
+                currentPeriodEnd = :cpe,
+                donorId = if_not_exists(donorId, :did),
+                donorType = if_not_exists(donorType, :dt),
+                contributionType = if_not_exists(contributionType, :ct)
           `,
           ExpressionAttributeValues: {
             ":id": sub.id,
             ":s": sub.status,
             ":c": sub.customer || null,
             ":t": new Date().toISOString(),
-            ":ca": sub.cancel_at ? new Date(sub.cancel_at * 1000).toISOString() : null,
-            ":cat": sub.canceled_at ? new Date(sub.canceled_at * 1000).toISOString() : null,
-            ":cpe": sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null,
+            ":ca": isoFromUnix(sub.cancel_at),
+            ":cat": isoFromUnix(sub.canceled_at),
+            ":cpe": isoFromUnix(sub.current_period_end),
+            ":did": ctx.donorId || `anon:sub:${sub.id}`,
+            ":dt": ctx.donorType || "individual",
+            ":ct": ctx.contributionType || "charitable_donation",
           },
         }));
       }
@@ -210,23 +303,38 @@ async function settle(evt) {
     }
     case "charge.refunded": {
       const charge = await resolveObject(evt, type);
+      const ctx = await resolveDonorContext(charge, "charge");
       await ddb.send(new UpdateCommand({
         TableName: TABLE,
         Key: { pk: `CHARGE#${charge.id}` },
-        UpdateExpression: "SET refundedAt = :t, amountRefundedCents = :a, chargeId = :c, #s = :st, paymentIntentId = :pi",
+        UpdateExpression: `
+          SET refundedAt = :t,
+              paidAt = if_not_exists(paidAt, :pt),
+              amountRefundedCents = :a,
+              chargeId = :c,
+              #s = :st,
+              paymentIntentId = :pi,
+              donorId = if_not_exists(donorId, :did),
+              donorType = if_not_exists(donorType, :dt),
+              contributionType = if_not_exists(contributionType, :ct)
+        `,
         ExpressionAttributeNames: { "#s": "status" },
         ExpressionAttributeValues: {
           ":t": new Date().toISOString(),
+          // Place refund in the donor timeline next to the original payment.
+          ":pt": isoFromUnix(charge.created) || new Date().toISOString(),
           ":a": charge.amount_refunded,
           ":c": charge.id,
           ":st": charge.refunded ? "refunded" : "partial_refund",
           ":pi": charge.payment_intent || null,
+          ":did": ctx.donorId || `anon:charge:${charge.id}`,
+          ":dt": ctx.donorType || "individual",
+          ":ct": ctx.contributionType || "charitable_donation",
         },
       }));
       break;
     }
     default:
-      // Unhandled types: marker write still acknowledges so Stripe stops retrying.
       console.log("event_ignored", { type: evt.type, id: evt.id });
   }
 }
