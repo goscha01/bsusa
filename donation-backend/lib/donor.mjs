@@ -1,15 +1,34 @@
 /**
  * Donor-side helpers shared by checkout.mjs and webhook.mjs.
  *
- * - normalization + validation of organization-donor fields
- * - deterministic donorId derivation (never exposes PII)
+ * - validation / normalization of organization-donor fields
+ * - donorId generation (persistent, random — NEVER derived from PII)
+ * - amount-band validation per donor type
+ * - acknowledgment classification
  * - Stripe metadata shape used to route follow-up events
  *
- * Keep this frontend-shape-aware (mirror of lib/donation.ts) but server-side
- * authoritative: never trust what the browser sent — re-sanitize everything.
+ * Kept server-side authoritative: every value from the browser is
+ * re-sanitized here. Frontend has its own copy for UX in lib/donation.ts.
+ *
+ * ## Donor identity model (post-review correction)
+ *
+ * donorId is a random UUID generated at checkout time. Two organizations
+ * with identical legal names get DIFFERENT donorIds — no auto-merge by
+ * hashed name or email. Two donations from the same real donor also get
+ * different donorIds unless an operator manually reconciles them, OR the
+ * second donation reuses a verified Stripe Customer (subscription renewal,
+ * for example — the subscription carries metadata.donor_id across all its
+ * invoices and refunds, so a recurring donor's record chain is linked).
+ *
+ * Why: name-hash merging conflates legally distinct entities (two "Acme
+ * Corp" entities) and email-hash merging conflates individuals who happen
+ * to share an email address with some prior donor. Both are correctness
+ * failures that would misrepresent who gave what. The donor-index GSI is
+ * still useful: it groups all events (payment + refund + renewal) that
+ * belong to the same payment stream via Stripe's verified relationships.
  */
 
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 export const MAJOR_GIFT_THRESHOLD_CENTS = 1_000_000; // $10,000
 export const INDIVIDUAL_MIN_CENTS = 500;
@@ -48,7 +67,6 @@ export function cleanEin(input) {
   if (typeof input !== "string") return "";
   const s = input.trim().replace(/\s+/g, "");
   if (!EIN_RE.test(s)) return "";
-  // Canonicalize to ##-####### so later display + lookups are consistent.
   const digits = s.replace("-", "");
   return `${digits.slice(0, 2)}-${digits.slice(2)}`;
 }
@@ -144,7 +162,7 @@ export function sanitizeAttribution(raw) {
     if (!s) return undefined;
     return s.slice(0, 100);
   };
-  const out = {
+  return {
     utmSource: pick("utmSource"),
     utmMedium: pick("utmMedium"),
     utmCampaign: pick("utmCampaign"),
@@ -152,36 +170,64 @@ export function sanitizeAttribution(raw) {
     utmTerm: pick("utmTerm"),
     gclid: pick("gclid"),
   };
-  return out;
 }
 
 /**
- * Deterministic donor identifier.
+ * Generate a random, persistent donor identifier. NO derivation from PII,
+ * legal name, email, or any other donor-controllable input.
  *
- *   organization → "org:" + sha256(lowercase+collapsed legal name)[0..23]
- *   individual w/ email → "ind:" + sha256(lowercase email)[0..23]
- *   anonymous individual → "anon:" + uuid
- *
- * Two different employees paying for the same company land under the same
- * donorId (legal name is the stable anchor). Email is used for individuals
- * only. donorId is NOT PII — it's a one-way hash — and can safely appear in
- * logs and DDB indexes.
+ * Repeat contributions are linked through verified Stripe relationships
+ * (customer ID on subscriptions / refunds) — not by matching names or
+ * email addresses.
  */
-export function deriveDonorId({ donorType, legalName, email }) {
+export function deriveDonorId() {
+  return `donor_${randomUUID()}`;
+}
+
+/**
+ * Pure helper: given a donor type + cents amount, decide whether to accept
+ * the amount, redirect to the major-gift inquiry, or reject out of range.
+ *
+ * Returns { ok: true } on acceptance or { ok: false, error, min, max, thresholdCents }.
+ */
+export function validateAmountForDonorType({ donorType, cents }) {
+  if (!Number.isFinite(cents)) return { ok: false, error: "amount_invalid" };
+  if (cents % 100 !== 0) return { ok: false, error: "amount_must_be_whole_dollars" };
+
   if (donorType === "organization") {
-    const canonical = (legalName || "").toLowerCase().replace(/\s+/g, " ").trim();
-    if (!canonical) return `anon:${randomUUID()}`;
-    return `org:${createHash("sha256").update(canonical).digest("hex").slice(0, 24)}`;
+    if (cents > MAJOR_GIFT_THRESHOLD_CENTS) {
+      return { ok: false, error: "use_major_gift_flow", thresholdCents: MAJOR_GIFT_THRESHOLD_CENTS };
+    }
+    if (cents < ORGANIZATION_MIN_CENTS || cents > ORGANIZATION_MAX_CENTS) {
+      return { ok: false, error: "amount_out_of_range", min: ORGANIZATION_MIN_CENTS, max: ORGANIZATION_MAX_CENTS };
+    }
+  } else {
+    if (cents < INDIVIDUAL_MIN_CENTS || cents > INDIVIDUAL_MAX_CENTS) {
+      return { ok: false, error: "amount_out_of_range", min: INDIVIDUAL_MIN_CENTS, max: INDIVIDUAL_MAX_CENTS };
+    }
   }
-  const canonicalEmail = (email || "").toLowerCase().trim();
-  if (!canonicalEmail) return `anon:${randomUUID()}`;
-  return `ind:${createHash("sha256").update(canonicalEmail).digest("hex").slice(0, 24)}`;
+  return { ok: true };
+}
+
+/**
+ * Pure helper: given donor + contribution classification, decide which
+ * acknowledgment lane the record enters.
+ *
+ *  - pending_issue : eligible for the automated no-goods-or-services ack (PR B).
+ *  - pending_review: sponsorship involving benefits — staff review required.
+ */
+export function classifyAcknowledgment({ donorType, contributionType }) {
+  if (donorType === "individual") return "pending_issue";
+  if (contributionType === "charitable_donation") return "pending_issue";
+  return "pending_review";
 }
 
 /**
  * Compact Stripe-metadata object. Stripe caps: 50 keys, 500 chars each, keys
  * ≤40 chars. Keep this tight — the donor record lives in DDB, not metadata.
  * Only route-info fields that downstream webhook handlers actually read.
+ *
+ * NO PII fields (no legal name, email, EIN, mailing address).
  */
 export function stripeMetadata({ campaign, source, frequency, donorType, contributionType, donorId, acknowledgmentStatus, attribution }) {
   const m = { project: "bsusa" };

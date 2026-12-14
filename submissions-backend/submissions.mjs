@@ -106,7 +106,24 @@ function cleanIdempotencyKey(v) {
   return s;
 }
 
-function sanitize(payload, type) {
+/**
+ * Pure honeypot check — exported for test.
+ *
+ * `hp` is a hidden-field honeypot on every form. `website` is ALSO a
+ * honeypot on /apply and /volunteer (forms that have no real website field)
+ * but it's a LEGITIMATE user-visible field on /partner — so skip the
+ * website check there (otherwise partners who fill in their organization
+ * URL get silently dropped with no DynamoDB write).
+ */
+export function isHoneypot(payload, type) {
+  const hpHp = typeof payload?.hp === "string" ? payload.hp.trim() : "";
+  const hpWebsite = type === "partner"
+    ? ""
+    : (typeof payload?.website === "string" ? payload.website.trim() : "");
+  return !!(hpHp || hpWebsite);
+}
+
+export function sanitize(payload, type) {
   if (type === "apply") {
     const rawProgs = Array.isArray(payload.programs) ? payload.programs : [];
     const programs = Array.from(
@@ -274,16 +291,7 @@ export async function handler(event) {
   try { payload = JSON.parse(raw); } catch { return reply(400, { error: "invalid_json" }); }
 
   // Honeypot enforcement — if present, silently 200 without storing or notifying.
-  // `hp` is the hidden-field honeypot on every form. `website` is ALSO a
-  // honeypot on /apply and /volunteer (forms that have no real website field),
-  // but it's a LEGITIMATE user-visible field on /partner, so skip the website
-  // check there — otherwise partners who fill in their organization URL get
-  // silently dropped with no DynamoDB write.
-  const hpHp = typeof payload.hp === "string" ? payload.hp.trim() : "";
-  const hpWebsite = type === "partner"
-    ? ""
-    : (typeof payload.website === "string" ? payload.website.trim() : "");
-  if (hpWebsite || hpHp) {
+  if (isHoneypot(payload, type)) {
     return reply(200, { id: "accepted" });
   }
 

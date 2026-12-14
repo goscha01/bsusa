@@ -184,7 +184,13 @@ export default function Donate() {
           <aside className="flex-[1_1_340px] bg-navy text-white rounded-[20px] p-9 flex flex-col gap-4 sticky top-6">
             <h3 className="text-[22px] font-extrabold">Give online</h3>
 
-            <DonationForm initialDonorType={initialDonorType} attribution={attribution} />
+            {/* key remounts the form when ?donor=organization flips the initial type
+                after router hydration — useState(initialDonorType) only reads on mount. */}
+            <DonationForm
+              key={initialDonorType}
+              initialDonorType={initialDonorType}
+              attribution={attribution}
+            />
 
             <div className="pt-3 border-t border-[#2A3F5F] text-[13px] leading-relaxed text-onnavy flex flex-col gap-2">
               <p>Prefer check or bank transfer? Our email:</p>

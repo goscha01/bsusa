@@ -9,7 +9,8 @@
     "start": "next start",
     "export": "next build",
     "lint": "next lint",
-    "setup": "npm install && npm run build"
+    "setup": "npm install && npm run build",
+    "test": "npm --prefix donation-backend test && npm --prefix submissions-backend test"
   },
   "dependencies": {
     "@stripe/react-stripe-js": "^7.1.0",

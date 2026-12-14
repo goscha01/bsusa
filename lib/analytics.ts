@@ -5,6 +5,23 @@
  * organization legal name, EIN, mailing address, selected program slugs,
  * or assessment answers into dataLayer. Program slugs can themselves be
  * sensitive (e.g. Emotional Well-being) so apply events carry no payload.
+ *
+ * ## Conversion-counting policy
+ *
+ * `donation_completed` is the canonical "a donation was confirmed" event
+ * and fires for EVERY verified donation (individual + organization,
+ * one-time + monthly). Google Ads / GA4 primary conversions should be
+ * configured on THIS event only.
+ *
+ * `organization_donation_completed` is a SEGMENTATION event that fires
+ * IN ADDITION for corporate donors — use it for custom audiences,
+ * secondary KPI dashboards, and bid adjustments on the corporate-giving
+ * campaign. DO NOT configure it as a primary conversion or it will
+ * double-count org donations.
+ *
+ * `donation_subscription_started` fires IN ADDITION on the first verified
+ * subscription invoice. Treat it as an onboarding milestone, not a primary
+ * conversion. Renewal invoices do NOT re-fire this event.
  */
 
 import type {
@@ -37,6 +54,52 @@ function push(evt: DataLayerEvent) {
   window.dataLayer.push(evt);
 }
 
+/**
+ * Cross-tab, cross-session dedupe for completion events. localStorage
+ * persists across tabs, browser restarts, and refreshes — so the same
+ * session_id can only ever fire conversion events once per browser.
+ * Entries are tagged with a timestamp and GC'd after 30 days so storage
+ * doesn't grow unbounded for heavy fundraising periods.
+ */
+const DEDUPE_KEY_PREFIX = "bsusa_gtm_completion_";
+const DEDUPE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function hasFiredCompletion(sessionId: string): boolean {
+  if (typeof window === "undefined") return true; // SSR → never fire
+  try {
+    const raw = window.localStorage.getItem(DEDUPE_KEY_PREFIX + sessionId);
+    if (!raw) return false;
+    const ts = Number.parseInt(raw, 10);
+    if (!Number.isFinite(ts)) return true; // treat garbled as "already fired" to avoid double-fire
+    return Date.now() - ts < DEDUPE_TTL_MS;
+  } catch {
+    // If storage is unavailable (private browsing quirks), act as if we've
+    // already fired. Missing a conversion event is less bad than firing it
+    // twice and overstating donation count.
+    return true;
+  }
+}
+
+export function markFiredCompletion(sessionId: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(DEDUPE_KEY_PREFIX + sessionId, String(Date.now()));
+    // Opportunistic GC: scan up to 20 keys, delete any past TTL.
+    let scanned = 0;
+    for (let i = 0; i < window.localStorage.length && scanned < 20; i++) {
+      const k = window.localStorage.key(i);
+      if (!k || !k.startsWith(DEDUPE_KEY_PREFIX)) continue;
+      scanned++;
+      const v = Number.parseInt(window.localStorage.getItem(k) || "0", 10);
+      if (!Number.isFinite(v) || Date.now() - v > DEDUPE_TTL_MS) {
+        window.localStorage.removeItem(k);
+      }
+    }
+  } catch {
+    // ignore
+  }
+}
+
 export function trackDonationCheckoutInitiated(opts: {
   amountCents: number;
   frequency: Frequency;
@@ -54,6 +117,10 @@ export function trackDonationCheckoutInitiated(opts: {
   });
 }
 
+/**
+ * Canonical "donation confirmed" event. Fires for every verified payment.
+ * Google Ads primary conversions should be set on THIS event only.
+ */
 export function trackDonationCompleted(opts: {
   sessionId?: string;
   amountCents?: number;
@@ -72,10 +139,9 @@ export function trackDonationCompleted(opts: {
 }
 
 /**
- * Fired IN ADDITION to donation_completed for organization donors. Keeps the
- * existing conversion count on donation_completed clean while giving the
- * corporate-giving campaign a dedicated event to bid on. Do not count both
- * as conversions in Google Ads — pick one.
+ * SEGMENTATION event — fires IN ADDITION to donation_completed for
+ * organization donors. Use for audiences + secondary KPIs, NOT for
+ * conversion counting. Do not configure as a primary Google Ads conversion.
  */
 export function trackOrganizationDonationCompleted(opts: {
   sessionId?: string;
@@ -94,9 +160,8 @@ export function trackOrganizationDonationCompleted(opts: {
 }
 
 /**
- * Fired on the success page when a recurring subscription's first invoice is
- * confirmed paid. Separate from donation_completed so monthly starts can be
- * compared with one-time starts without double-counting.
+ * Onboarding milestone — fires on the first verified subscription invoice.
+ * Not a primary conversion. Renewal invoices do not re-fire.
  */
 export function trackDonationSubscriptionStarted(opts: {
   sessionId?: string;
@@ -115,7 +180,7 @@ export function trackDonationSubscriptionStarted(opts: {
 }
 
 /**
- * Fired when a major-gift inquiry is submitted via the partner form. No
+ * Fires when a major-gift inquiry is submitted via the partner form. No
  * donor identity or organization details.
  */
 export function trackMajorGiftInquirySubmitted() {

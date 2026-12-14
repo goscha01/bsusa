@@ -1,17 +1,14 @@
 import { stripe } from "./lib/stripe.mjs";
 import { ddb, TABLE, PutCommand } from "./lib/ddb.mjs";
 import {
-  INDIVIDUAL_MAX_CENTS,
-  INDIVIDUAL_MIN_CENTS,
-  MAJOR_GIFT_THRESHOLD_CENTS,
-  ORGANIZATION_MAX_CENTS,
-  ORGANIZATION_MIN_CENTS,
+  classifyAcknowledgment,
   cleanEmail,
   deriveDonorId,
   sanitizeAttribution,
   sanitizeOrganization,
   str,
   stripeMetadata,
+  validateAmountForDonorType,
 } from "./lib/donor.mjs";
 
 const SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
@@ -74,37 +71,10 @@ export async function handler(event) {
   const source = cleanSlug(payload.source, "donate_page");
   const attribution = sanitizeAttribution(payload.attribution);
 
-  // Per-donor-type amount bands. Orgs above the major-gift threshold go
-  // through the partner inquiry flow, not Stripe self-service.
-  if (!Number.isFinite(amount)) {
-    return reply(400, { error: "amount_invalid" });
-  }
-  if (amount % 100 !== 0) {
-    return reply(400, { error: "amount_must_be_whole_dollars" });
-  }
-  if (donorType === "organization") {
-    if (amount > MAJOR_GIFT_THRESHOLD_CENTS) {
-      return reply(400, {
-        error: "use_major_gift_flow",
-        thresholdCents: MAJOR_GIFT_THRESHOLD_CENTS,
-      });
-    }
-    if (amount < ORGANIZATION_MIN_CENTS || amount > ORGANIZATION_MAX_CENTS) {
-      return reply(400, {
-        error: "amount_out_of_range",
-        min: ORGANIZATION_MIN_CENTS,
-        max: ORGANIZATION_MAX_CENTS,
-      });
-    }
-  } else {
-    if (amount < INDIVIDUAL_MIN_CENTS || amount > INDIVIDUAL_MAX_CENTS) {
-      return reply(400, {
-        error: "amount_out_of_range",
-        min: INDIVIDUAL_MIN_CENTS,
-        max: INDIVIDUAL_MAX_CENTS,
-      });
-    }
-  }
+  // Per-donor-type amount bands + major-gift routing — extracted to a pure
+  // helper for test coverage.
+  const amountCheck = validateAmountForDonorType({ donorType, cents: amount });
+  if (!amountCheck.ok) return reply(400, amountCheck);
 
   // Monthly subscriptions always need an email; Stripe uses it to manage the
   // subscription. Orgs always need one too (that's the acknowledgment inbox).
@@ -126,19 +96,15 @@ export async function handler(event) {
     }
   }
 
-  const donorId = deriveDonorId({
-    donorType,
-    legalName: organization?.legalName,
-    email,
-  });
+  // Random UUID — NEVER derived from legal name or email. Repeat donations
+  // from the same real donor remain legally distinct records unless an
+  // operator manually reconciles them, OR they share a Stripe Customer via
+  // a subscription renewal (metadata.donor_id is propagated by the webhook).
+  const donorId = deriveDonorId();
 
-  // Sponsorships involving goods/services must enter a review workflow in
-  // PR B — do NOT auto-issue the standard "no goods or services" ack.
-  const acknowledgmentStatus = (() => {
-    if (donorType === "individual") return "pending_issue";
-    if (contributionType === "charitable_donation") return "pending_issue";
-    return "pending_review";
-  })();
+  // Sponsorships involving goods/services enter a review workflow in PR B —
+  // do NOT auto-issue the standard "no goods or services" ack.
+  const acknowledgmentStatus = classifyAcknowledgment({ donorType, contributionType });
 
   const s = await stripe();
 

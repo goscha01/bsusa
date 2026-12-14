@@ -5,6 +5,8 @@ import { useRouter } from 'next/router';
 import { Heart, Mail, Loader2, AlertCircle } from 'lucide-react';
 import PageHero from '../../components/PageHero';
 import {
+  hasFiredCompletion,
+  markFiredCompletion,
   trackDonationCompleted,
   trackDonationSubscriptionStarted,
   trackOrganizationDonationCompleted,
@@ -68,41 +70,39 @@ export default function DonateSuccess() {
         if (data.contributionType) setContributionType(data.contributionType);
         if (data.acknowledgmentStatus) setAcknowledgmentStatus(data.acknowledgmentStatus);
         if (data.verified) {
-          const firedKey = `bsusa_gtm_donation_completed_${sid}`;
-          try {
-            if (typeof window !== 'undefined' && !window.sessionStorage.getItem(firedKey)) {
-              const freq: Frequency = data.isSubscription ? 'monthly' : 'one_time';
-              const amountCents = typeof data.amountTotal === 'number' ? data.amountTotal : undefined;
-              const dt = data.donorType ?? undefined;
-              const ct = data.contributionType ?? undefined;
-              trackDonationCompleted({
+          // Dedupe is localStorage-backed + 30-day TTL (see
+          // hasFiredCompletion/markFiredCompletion). Same session_id
+          // never fires conversion events twice across tabs, reloads, or
+          // browser restarts — so Google Ads and GA4 cannot double-count.
+          if (!hasFiredCompletion(sid)) {
+            const freq: Frequency = data.isSubscription ? 'monthly' : 'one_time';
+            const amountCents = typeof data.amountTotal === 'number' ? data.amountTotal : undefined;
+            const dt = data.donorType ?? undefined;
+            const ct = data.contributionType ?? undefined;
+            trackDonationCompleted({
+              sessionId: sid,
+              amountCents,
+              frequency: freq,
+              donorType: dt,
+              contributionType: ct,
+            });
+            if (dt === 'organization') {
+              trackOrganizationDonationCompleted({
                 sessionId: sid,
                 amountCents,
                 frequency: freq,
+                contributionType: ct,
+              });
+            }
+            if (data.isSubscription) {
+              trackDonationSubscriptionStarted({
+                sessionId: sid,
+                amountCents,
                 donorType: dt,
                 contributionType: ct,
               });
-              if (dt === 'organization') {
-                trackOrganizationDonationCompleted({
-                  sessionId: sid,
-                  amountCents,
-                  frequency: freq,
-                  contributionType: ct,
-                });
-              }
-              if (data.isSubscription) {
-                trackDonationSubscriptionStarted({
-                  sessionId: sid,
-                  amountCents,
-                  donorType: dt,
-                  contributionType: ct,
-                });
-              }
-              window.sessionStorage.setItem(firedKey, '1');
             }
-          } catch {
-            // If sessionStorage is unavailable (private browsing quirks),
-            // skip the event rather than risk double-firing.
+            markFiredCompletion(sid);
           }
           setState('verified');
         } else {
