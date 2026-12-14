@@ -39,9 +39,16 @@ function isTestMode(): boolean {
   return pk.startsWith("pk_test_");
 }
 
-// v2: bust chunk-hash on build so browsers don't serve a pre-rotation cache.
+/** Build identifier — changing this value forces a new webpack chunk hash
+ *  so browsers that cached a pre-rotation (pk_live) bundle at the same
+ *  filename are retired. Change it any time the Stripe key rotates. */
+export const DONATION_FORM_BUILD = "2026-12-14-pktest-v3" as const;
+
 const stripePromise: Promise<Stripe | null> | null = (() => {
   const pk = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+  if (typeof window !== "undefined") {
+    (window as unknown as Record<string, string>).__BSUSA_DONATION_BUILD = DONATION_FORM_BUILD;
+  }
   return pk ? loadStripe(pk) : null;
 })();
 
