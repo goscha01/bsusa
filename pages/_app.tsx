@@ -1,9 +1,41 @@
+import { useEffect } from 'react';
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
 import Layout from '../components/Layout';
 import '../styles/globals.css';
+import { classifyInboxFromEmail, trackEmailContact } from '../lib/analytics';
+
+/**
+ * Global mailto click listener. Fires an `email_contact` GTM event any
+ * time a user clicks a `mailto:` link anywhere on the site. Captures only
+ * the routing category (donations / help / info / other) and the page
+ * path — never the email address, donor name, or other PII.
+ *
+ * Attached in capture phase so it runs even when a child handler calls
+ * stopPropagation() on the click event.
+ */
+function useMailtoTracking() {
+  useEffect(() => {
+    function onClick(e: MouseEvent) {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const anchor = target.closest?.('a[href^="mailto:"]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      const href = anchor.getAttribute('href') || '';
+      const match = /^mailto:([^?&#]+)/i.exec(href);
+      if (!match) return;
+      trackEmailContact({
+        inbox: classifyInboxFromEmail(match[1]),
+        page: window.location.pathname,
+      });
+    }
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+}
 
 export default function App({ Component, pageProps }: AppProps) {
+  useMailtoTracking();
   return (
     <>
       <Head>

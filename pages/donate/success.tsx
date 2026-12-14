@@ -80,7 +80,7 @@ export default function DonateSuccess() {
             const dt = data.donorType ?? undefined;
             const ct = data.contributionType ?? undefined;
             trackDonationCompleted({
-              sessionId: sid,
+              transactionId: sid,
               amountCents,
               frequency: freq,
               donorType: dt,
@@ -88,7 +88,7 @@ export default function DonateSuccess() {
             });
             if (dt === 'organization') {
               trackOrganizationDonationCompleted({
-                sessionId: sid,
+                transactionId: sid,
                 amountCents,
                 frequency: freq,
                 contributionType: ct,
@@ -96,7 +96,7 @@ export default function DonateSuccess() {
             }
             if (data.isSubscription) {
               trackDonationSubscriptionStarted({
-                sessionId: sid,
+                transactionId: sid,
                 amountCents,
                 donorType: dt,
                 contributionType: ct,
