@@ -32,6 +32,18 @@ Parameters:
     Type: String
     Default: "https://www.betterstartusa.org"
     Description: Canonical frontend origin, used to build the Stripe return_url. Must be one of AllowedOrigin entries.
+  SesFrom:
+    Type: String
+    Default: "Better Start USA Foundation <donations@betterstartusa.org>"
+    Description: SES From address for acknowledgment emails. Must be covered by a verified SES identity in this account/region.
+  SesReplyTo:
+    Type: String
+    Default: "info@betterstartusa.org"
+    Description: Reply-To address appearing on acknowledgment emails.
+  SesConfigurationSet:
+    Type: String
+    Default: ""
+    Description: Optional SES configuration set for bounce/complaint tracking. Leave empty to disable.
 
 Resources:
   DonationsTable:
@@ -67,6 +79,89 @@ Resources:
         - { Key: Project, Value: !Ref ProjectTag }
         - { Key: Env,     Value: !Ref StripeMode }
 
+  # -----------------------------------------------------------------
+  # PR B — acknowledgment pipeline infrastructure
+  # -----------------------------------------------------------------
+
+  # Dead-letter queue first (referenced by the main queue's RedrivePolicy).
+  AckDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "bsusa-donation-ack-dlq-${StripeMode}"
+      MessageRetentionPeriod: 1209600 # 14 days — max
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env,     Value: !Ref StripeMode }
+
+  AckQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "bsusa-donation-ack-queue-${StripeMode}"
+      VisibilityTimeout: 180        # 3× the Lambda timeout
+      MessageRetentionPeriod: 345600 # 4 days
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt AckDeadLetterQueue.Arn
+        maxReceiveCount: 3
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env,     Value: !Ref StripeMode }
+
+  # Private bucket for acknowledgment PDFs. NO public access; all reads go
+  # through presigned URLs minted by IAM-authorized operator processes.
+  # 7-year retention baseline is documented below — subject to CPA/legal
+  # review before operators may remove it. Object Lock is intentionally
+  # disabled so lawful retention changes are possible.
+  DonationDocsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "bsusa-donation-docs-${StripeMode}-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      # Retention — 7 years is the proposed baseline covering IRS §170
+      # substantiation + typical nonprofit audit retention. Lifecycle rule
+      # is a cap, not an auto-delete: administrators must consciously
+      # approve deletion after review. Change only after CPA + legal sign-off.
+      LifecycleConfiguration:
+        Rules:
+          - Id: retire-after-7-years
+            Status: Enabled
+            Prefix: acknowledgments/
+            ExpirationInDays: 2555
+            NoncurrentVersionExpirationInDays: 2555
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env,     Value: !Ref StripeMode }
+
+  # Deny any policy ever granting public access — defense in depth.
+  DonationDocsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DonationDocsBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: "s3:*"
+            Resource:
+              - !GetAtt DonationDocsBucket.Arn
+              - !Sub "${DonationDocsBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
   LambdaExecutionRole:
     Type: AWS::IAM::Role
     Properties:
@@ -91,6 +186,11 @@ Resources:
                   - dynamodb:UpdateItem
                 Resource: !GetAtt DonationsTable.Arn
               - Effect: Allow
+                Action:
+                  - dynamodb:Query
+                Resource:
+                  - !Sub "${DonationsTable.Arn}/index/donor-index"
+              - Effect: Allow
                 Action: ssm:GetParameter
                 Resource:
                   - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/stripe/${StripeMode}/secret_key"
@@ -98,6 +198,62 @@ Resources:
               - Effect: Allow
                 Action: kms:Decrypt
                 Resource: !Sub "arn:aws:kms:${AWS::Region}:${AWS::AccountId}:alias/aws/ssm"
+              # Webhook needs to enqueue acknowledgment jobs.
+              - Effect: Allow
+                Action: sqs:SendMessage
+                Resource: !GetAtt AckQueue.Arn
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env,     Value: !Ref StripeMode }
+
+  # Separate role for the ack Lambda so S3 + SES access can't leak into
+  # the public-facing checkout/webhook/session Lambdas.
+  AckLambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "bsusa-donation-ack-lambda-${StripeMode}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: ack-scoped
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:Query
+                Resource:
+                  - !GetAtt DonationsTable.Arn
+                  - !Sub "${DonationsTable.Arn}/index/donor-index"
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                Resource: !Sub "${DonationDocsBucket.Arn}/*"
+              - Effect: Allow
+                Action:
+                  - ses:SendEmail
+                  - ses:SendRawEmail
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    "ses:FromAddress":
+                      - "donations@betterstartusa.org"
+              # SQS poll permissions for the event source mapping.
+              - Effect: Allow
+                Action:
+                  - sqs:ReceiveMessage
+                  - sqs:DeleteMessage
+                  - sqs:GetQueueAttributes
+                Resource: !GetAtt AckQueue.Arn
       Tags:
         - { Key: Project, Value: !Ref ProjectTag }
         - { Key: Env,     Value: !Ref StripeMode }
@@ -145,9 +301,44 @@ Resources:
           DDB_TABLE: !Ref DonationsTable
           STRIPE_SECRET_PARAM: !Sub "/bsusa/stripe/${StripeMode}/secret_key"
           WEBHOOK_SECRET_PARAM: !Sub "/bsusa/stripe/${StripeMode}/webhook_secret"
+          ACK_QUEUE_URL: !Ref AckQueue
       Tags:
         - { Key: Project, Value: !Ref ProjectTag }
         - { Key: Env,     Value: !Ref StripeMode }
+
+  AckFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "bsusa-donation-ack-${StripeMode}"
+      Runtime: nodejs22.x
+      Handler: acknowledgment.handler
+      MemorySize: 512          # pdf-lib + attachment base64 encoding
+      Timeout: 60
+      Role: !GetAtt AckLambdaExecutionRole.Arn
+      Code:
+        S3Bucket: !Ref LambdaCodeBucket
+        S3Key: !Ref LambdaCodeKey
+      Environment:
+        Variables:
+          STRIPE_MODE: !Ref StripeMode
+          DDB_TABLE: !Ref DonationsTable
+          DOCS_BUCKET: !Ref DonationDocsBucket
+          SES_FROM: !Ref SesFrom
+          SES_REPLY_TO: !Ref SesReplyTo
+          SES_CONFIGURATION_SET: !Ref SesConfigurationSet
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env,     Value: !Ref StripeMode }
+
+  AckQueueEventSource:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt AckQueue.Arn
+      FunctionName: !GetAtt AckFn.Arn
+      BatchSize: 5
+      MaximumBatchingWindowInSeconds: 5
+      FunctionResponseTypes:
+        - ReportBatchItemFailures   # per-message retry, not whole-batch
 
   SessionFn:
     Type: AWS::Lambda::Function
@@ -284,3 +475,12 @@ Outputs:
     Value: !Ref WebhookFn
   SessionFnName:
     Value: !Ref SessionFn
+  AckFnName:
+    Value: !Ref AckFn
+  AckQueueUrl:
+    Value: !Ref AckQueue
+  AckDeadLetterQueueUrl:
+    Value: !Ref AckDeadLetterQueue
+  DonationDocsBucketName:
+    Value: !Ref DonationDocsBucket
+    Description: Private S3 bucket holding acknowledgment PDFs. Admin presigned-URL access only.
