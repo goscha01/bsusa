@@ -33,9 +33,12 @@ interface LockupProps {
   className?: string;
 }
 
-/** Full BSUSA logo: icon + "BSUSA / BETTER START USA / FOUNDATION" wordmark. */
+/** Full Better Start USA Foundation logo: emblem + "BETTER START USA / FOUNDATION" wordmark. */
 export function LogoLockup({ size = 50, tone = 'light', className }: LockupProps) {
-  const src = tone === 'dark' ? '/bsusa-logo-white.svg' : '/bsusa-logo-color.svg';
+  const src =
+    tone === 'dark'
+      ? '/better-start-usa-logo-white.png'
+      : '/better-start-usa-logo-color.png';
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
