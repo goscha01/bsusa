@@ -146,76 +146,86 @@ export default function WaysToHelpPage() {
         donateHref={href('/donate')}
       />
 
-      <section id="donate" className="scroll-mt-4">
-        <div className="container-page py-[88px] flex flex-wrap items-start gap-x-[72px] gap-y-10">
-          <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-[18px]">
-            <div className="flex items-center gap-3.5">
+      <section aria-label="Ways to help" className="bg-mist">
+        <div className="container-page py-[72px] flex flex-col gap-10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Donate — visually primary via navy fill. */}
+            <article
+              id="donate"
+              className="scroll-mt-4 bg-navy text-white rounded-2xl p-8 flex flex-col gap-4"
+            >
               <SectionIcon>
                 <Heart className="w-[26px] h-[26px] text-red" aria-hidden="true" />
               </SectionIcon>
-              <h2 className="text-4xl md:text-[40px] font-extrabold tracking-[-0.02em] text-navy">{t.donateHeading}</h2>
-            </div>
-            <p className="text-lg leading-[1.7]">{t.donateBody}</p>
+              <h2 className="text-[28px] font-extrabold tracking-[-0.02em]">{t.donateHeading}</h2>
+              <p className="text-[15px] leading-[1.65] text-onnavy">{t.donateBody}</p>
+              <Link
+                href={href('/donate')}
+                className="btn-primary text-base py-3.5 mt-auto justify-center"
+              >
+                {t.donateCta}
+                <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
+              </Link>
+            </article>
+
+            {/* Volunteer. */}
+            <article
+              id="volunteer"
+              className="scroll-mt-4 bg-white rounded-2xl p-8 flex flex-col gap-4 border border-line"
+            >
+              <SectionIcon onMist>
+                <Users className="w-[26px] h-[26px] text-red" aria-hidden="true" />
+              </SectionIcon>
+              <h2 className="text-[28px] font-extrabold tracking-[-0.02em] text-navy">{t.volunteerHeading}</h2>
+              <p className="text-[15px] leading-[1.65] text-slate">{t.volunteerBody}</p>
+              <Link
+                href={href('/volunteer')}
+                className="btn-navy text-base py-3.5 mt-auto justify-center"
+              >
+                {t.volunteerCta}
+                <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
+              </Link>
+            </article>
+
+            {/* Partner. */}
+            <article
+              id="partner"
+              className="scroll-mt-4 bg-white rounded-2xl p-8 flex flex-col gap-4 border border-line"
+            >
+              <SectionIcon onMist>
+                <HeartHandshake className="w-[26px] h-[26px] text-red" aria-hidden="true" />
+              </SectionIcon>
+              <h2 className="text-[28px] font-extrabold tracking-[-0.02em] text-navy">{t.partnerHeading}</h2>
+              <p className="text-[15px] leading-[1.65] text-slate">{t.partnerBody}</p>
+              <Link
+                href={href('/partners')}
+                className="btn-outline text-base py-[14px] mt-auto justify-center"
+              >
+                {t.partnerCta}
+                <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
+              </Link>
+            </article>
           </div>
-          <div className="flex-[1_1_340px] bg-navy text-white rounded-[20px] p-9 flex flex-col gap-4">
-            <h3 className="text-[22px] font-extrabold">{t.giveNowHeading}</h3>
-            <p className="leading-relaxed text-onnavy">
+
+          {/* Full "how to give" + tax note moved below the grid so the three
+              ways get equal structural weight; the extra donation detail is
+              still one short scroll away without pulling donors back up. */}
+          <div className="flex flex-wrap items-start gap-x-10 gap-y-4 max-w-[900px] mx-auto text-[13px] leading-relaxed text-slate">
+            <p className="flex-[1_1_320px]">
               {t.giveNowBody}
-              <a href="mailto:donations@betterstartusa.org" className="underline hover:no-underline text-accent">
+              <a href="mailto:donations@betterstartusa.org" className="underline hover:no-underline font-semibold text-navy">
                 donations@betterstartusa.org
               </a>
               .
             </p>
-            <Link href={href('/donate')} className="btn-primary text-base py-4 mt-1.5">
-              {t.donateCta}
-              <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
-            </Link>
-            <div className="mt-2 rounded-xl border border-[#2A3F5F] bg-[#0B1A32] p-4 text-[13px] leading-relaxed text-[#C9D4E5]">
-              <p>{t.taxNote}</p>
-            </div>
+            <p className="flex-[1_1_320px]">{t.taxNote}</p>
           </div>
         </div>
       </section>
 
-      <section id="volunteer" className="bg-mist scroll-mt-4">
-        <div className="container-page py-[88px] flex flex-wrap items-start gap-x-16 gap-y-8">
-          <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-[18px]">
-            <div className="flex items-center gap-3.5">
-              <SectionIcon onMist>
-                <Users className="w-[26px] h-[26px] text-red" aria-hidden="true" />
-              </SectionIcon>
-              <h2 className="text-4xl md:text-[40px] font-extrabold tracking-[-0.02em] text-navy">{t.volunteerHeading}</h2>
-            </div>
-            <p className="text-lg leading-[1.7]">{t.volunteerBody}</p>
-            <div>
-              <Link href={href('/volunteer')} className="btn-navy text-base py-4 inline-flex items-center gap-2">
-                {t.volunteerCta}
-                <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="partner" className="scroll-mt-4">
-        <div className="container-page py-[88px] flex flex-wrap items-start gap-x-16 gap-y-8">
-          <div className="flex-[999_1_520px] min-w-0 flex flex-col gap-[18px]">
-            <div className="flex items-center gap-3.5">
-              <SectionIcon>
-                <HeartHandshake className="w-[26px] h-[26px] text-red" aria-hidden="true" />
-              </SectionIcon>
-              <h2 className="text-4xl md:text-[40px] font-extrabold tracking-[-0.02em] text-navy">{t.partnerHeading}</h2>
-            </div>
-            <p className="text-lg leading-[1.7]">{t.partnerBody}</p>
-            <div>
-              <Link href={href('/partners')} className="btn-outline text-base py-[14px] inline-flex items-center gap-2">
-                {t.partnerCta}
-                <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* Donate / Volunteer / Partner condensed into the single 3-up grid
+          above. Original anchor ids (#donate, #volunteer, #partner) live on
+          the grid <article> elements so the hero's on-page nav still works. */}
     </>
   );
 }
