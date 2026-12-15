@@ -8,20 +8,26 @@
  *
  * ## Conversion-counting policy
  *
- * `donation_completed` is the canonical "a donation was confirmed" event
- * and fires for EVERY verified donation (individual + organization,
- * one-time + monthly). Google Ads / GA4 primary conversions should be
- * configured on THIS event only.
+ * `donation_completed` is the canonical "a verified donation happened"
+ * event. GA4 "key event" + Google Ads conversion imports should be
+ * configured on THIS event only. It carries:
+ *   - `transaction_id`: Stripe Checkout session id — unique per payment
+ *     and stable across page reloads. Used by GA4 for ecommerce dedupe.
+ *   - `value` + `currency`: actual USD value (dollars, not cents).
+ *   - `donor_type`: individual | organization — segmentation only.
  *
- * `organization_donation_completed` is a SEGMENTATION event that fires
- * IN ADDITION for corporate donors — use it for custom audiences,
- * secondary KPI dashboards, and bid adjustments on the corporate-giving
- * campaign. DO NOT configure it as a primary conversion or it will
- * double-count org donations.
+ * `organization_donation_completed` and `donation_subscription_started`
+ * are SEGMENTATION events that also fire on success, but are NOT primary
+ * conversions. Use them for custom audiences + secondary KPI dashboards.
  *
- * `donation_subscription_started` fires IN ADDITION on the first verified
- * subscription invoice. Treat it as an onboarding milestone, not a primary
- * conversion. Renewal invoices do NOT re-fire this event.
+ * ## Test-mode isolation
+ *
+ * When the frontend is built with a `pk_test_` publishable key, donation
+ * events fire with a `_test` suffix (e.g. `donation_completed_test`).
+ * Primary conversions in Google Ads are configured on the un-suffixed
+ * event, so test-mode checkouts cannot produce production conversions.
+ * The Stripe session id itself also starts `cs_test_` in test mode,
+ * giving a second belt-and-braces signal for GA4-side filtering.
  */
 
 import type {
@@ -29,17 +35,34 @@ import type {
   DonorType,
   Frequency,
 } from "./donation";
+// Re-export pure helpers from analytics-core.mjs so there's one source of
+// truth. The .mjs file is importable by node:test without a TS toolchain.
+import {
+  classifyInboxFromEmail,
+  isTestModeFromPk,
+  suffixForMode as suffixForModeCore,
+} from "./analytics-core.mjs";
+
+export { classifyInboxFromEmail };
+
+export type Inbox = "donations" | "help" | "info" | "other";
 
 type DataLayerEvent = {
   event: string;
   // Allowed non-PII fields:
-  amount_usd?: number;
+  amount_usd?: number;      // legacy — same value as `value`, kept for GTM back-compat
+  value?: number;           // GA4 ecommerce convention (USD, dollars)
+  currency?: string;        // GA4 ecommerce convention ("USD")
+  transaction_id?: string;  // GA4 ecommerce convention — stable unique id per payment
   frequency?: Frequency;
   campaign?: string;
   donor_type?: DonorType;
   contribution_type?: ContributionType;
-  // Stripe session id is a stable identifier but not PII.
-  session_id?: string;
+  session_id?: string;      // legacy — same value as transaction_id
+  is_test?: boolean;
+  // Email-contact event only:
+  inbox?: Inbox;
+  page?: string;
 };
 
 declare global {
@@ -52,6 +75,24 @@ function push(evt: DataLayerEvent) {
   if (typeof window === "undefined") return;
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push(evt);
+}
+
+/**
+ * Returns true when the frontend is built with a Stripe TEST publishable
+ * key — meaning any payment that completes here is a test-mode donation
+ * that must NOT reach production conversion reporting.
+ */
+export function isTestModeStripe(): boolean {
+  return isTestModeFromPk(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "");
+}
+
+/**
+ * In test mode, donation events get a `_test` suffix so Google Ads
+ * conversion imports (configured on the un-suffixed events) can never
+ * count test-mode payments.
+ */
+function suffixForMode(base: string): string {
+  return suffixForModeCore(base, { isTest: isTestModeStripe() });
 }
 
 /**
@@ -84,7 +125,6 @@ export function markFiredCompletion(sessionId: string): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(DEDUPE_KEY_PREFIX + sessionId, String(Date.now()));
-    // Opportunistic GC: scan up to 20 keys, delete any past TTL.
     let scanned = 0;
     for (let i = 0; i < window.localStorage.length && scanned < 20; i++) {
       const k = window.localStorage.key(i);
@@ -108,33 +148,43 @@ export function trackDonationCheckoutInitiated(opts: {
   campaign?: string;
 }) {
   push({
-    event: "donation_checkout_initiated",
+    event: suffixForMode("donation_checkout_initiated"),
     amount_usd: opts.amountCents / 100,
+    value: opts.amountCents / 100,
+    currency: "USD",
     frequency: opts.frequency,
     donor_type: opts.donorType,
     contribution_type: opts.contributionType,
     campaign: opts.campaign,
+    is_test: isTestModeStripe(),
   });
 }
 
 /**
- * Canonical "donation confirmed" event. Fires for every verified payment.
- * Google Ads primary conversions should be set on THIS event only.
+ * Canonical "donation confirmed" event. Fires once per verified payment,
+ * after server-side Stripe session verification succeeds (see
+ * pages/donate/success.tsx). Google Ads primary conversions should be
+ * imported from GA4 on THIS event only.
  */
 export function trackDonationCompleted(opts: {
-  sessionId?: string;
+  transactionId: string;
   amountCents?: number;
   frequency?: Frequency;
   donorType?: DonorType;
   contributionType?: ContributionType;
 }) {
+  const value = opts.amountCents !== undefined ? opts.amountCents / 100 : undefined;
   push({
-    event: "donation_completed",
-    session_id: opts.sessionId,
-    amount_usd: opts.amountCents !== undefined ? opts.amountCents / 100 : undefined,
+    event: suffixForMode("donation_completed"),
+    transaction_id: opts.transactionId,
+    session_id: opts.transactionId,
+    value,
+    amount_usd: value,
+    currency: "USD",
     frequency: opts.frequency,
     donor_type: opts.donorType,
     contribution_type: opts.contributionType,
+    is_test: isTestModeStripe(),
   });
 }
 
@@ -144,18 +194,23 @@ export function trackDonationCompleted(opts: {
  * conversion counting. Do not configure as a primary Google Ads conversion.
  */
 export function trackOrganizationDonationCompleted(opts: {
-  sessionId?: string;
+  transactionId: string;
   amountCents?: number;
   frequency?: Frequency;
   contributionType?: ContributionType;
 }) {
+  const value = opts.amountCents !== undefined ? opts.amountCents / 100 : undefined;
   push({
-    event: "organization_donation_completed",
-    session_id: opts.sessionId,
-    amount_usd: opts.amountCents !== undefined ? opts.amountCents / 100 : undefined,
+    event: suffixForMode("organization_donation_completed"),
+    transaction_id: opts.transactionId,
+    session_id: opts.transactionId,
+    value,
+    amount_usd: value,
+    currency: "USD",
     frequency: opts.frequency,
     donor_type: "organization",
     contribution_type: opts.contributionType,
+    is_test: isTestModeStripe(),
   });
 }
 
@@ -164,27 +219,52 @@ export function trackOrganizationDonationCompleted(opts: {
  * Not a primary conversion. Renewal invoices do not re-fire.
  */
 export function trackDonationSubscriptionStarted(opts: {
-  sessionId?: string;
+  transactionId: string;
   amountCents?: number;
   donorType?: DonorType;
   contributionType?: ContributionType;
 }) {
+  const value = opts.amountCents !== undefined ? opts.amountCents / 100 : undefined;
   push({
-    event: "donation_subscription_started",
-    session_id: opts.sessionId,
-    amount_usd: opts.amountCents !== undefined ? opts.amountCents / 100 : undefined,
+    event: suffixForMode("donation_subscription_started"),
+    transaction_id: opts.transactionId,
+    session_id: opts.transactionId,
+    value,
+    amount_usd: value,
+    currency: "USD",
     frequency: "monthly",
     donor_type: opts.donorType,
     contribution_type: opts.contributionType,
+    is_test: isTestModeStripe(),
   });
 }
 
 /**
  * Fires when a major-gift inquiry is submitted via the partner form. No
- * donor identity or organization details.
+ * donor identity or organization details. Secondary — not a primary
+ * donation conversion.
  */
 export function trackMajorGiftInquirySubmitted() {
   push({ event: "major_gift_inquiry_submitted" });
+}
+
+/**
+ * Fires when a user clicks a mailto: link anywhere on the site. Attached
+ * via a global click listener in pages/_app.tsx. SECONDARY only — do
+ * NOT configure as a primary donation conversion or qualified lead.
+ *
+ * NEVER include the email address itself, donor name, or any PII — only
+ * the routing category (donations / help / info / other) and page path.
+ */
+export function trackEmailContact(opts: {
+  inbox: Inbox;
+  page?: string;
+}) {
+  push({
+    event: "email_contact",
+    inbox: opts.inbox,
+    page: opts.page,
+  });
 }
 
 /** Fires when a participant starts an application. Carries no selection or PII. */

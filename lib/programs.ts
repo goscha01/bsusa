@@ -1,11 +1,19 @@
 export type ProgramCategory = 'personal_integration' | 'economic_development';
 export type ProgramAvailability = 'active' | 'accepting' | 'limited' | 'waitlist' | 'coming_soon';
 
+/**
+ * Non-translatable structural metadata for each program.
+ * Translated labels live in `locales/<loc>/common.json` → `programLabels`.
+ * Program slugs, category, and availability are shared config — changing a
+ * threshold or availability here affects all three language versions.
+ */
 export interface ProgramEntry {
   slug: string;
   href: string;
+  /** English fallback label; prefer `dict.common.programLabels[slug]` at render time. */
   label: string;
   category: ProgramCategory;
+  /** English fallback; prefer `dict.common.categories[category]` at render time. */
   categoryLabel: string;
   availability: ProgramAvailability;
 }
@@ -73,6 +81,7 @@ export function getProgramBySlug(slug: string): ProgramEntry | undefined {
   return programs.find((p) => p.slug === slug);
 }
 
+/** English fallback. Pages should prefer `dict.common.availability[a]`. */
 export function availabilityLabel(a: ProgramAvailability): string {
   switch (a) {
     case 'active': return 'Active';

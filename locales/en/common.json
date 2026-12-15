@@ -1,0 +1,79 @@
+{
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "programs": "Programs",
+    "allPrograms": "All programs →",
+    "articles": "Articles",
+    "volunteer": "Volunteer",
+    "partners": "Partners",
+    "apply": "Apply",
+    "donate": "Donate",
+    "contact": "Contact",
+    "personalIntegration": "Personal Integration",
+    "economicDevelopment": "Economic Development",
+    "mobileToggle": "Toggle menu",
+    "homeAriaLabel": "BSUSA home",
+    "languageSwitcher": "Language",
+    "languageSwitcherShort": "Lang"
+  },
+  "footer": {
+    "intro": "Adult education for immigrants and refugees in the United States: workshops on American life and work, career guidance, hands-on trade training, and small business support — so newcomers can become self-sufficient.",
+    "getInvolved": "Get involved",
+    "applyProgram": "Apply for a program",
+    "volunteerWithUs": "Volunteer with us",
+    "partnerWithUs": "Partner with us",
+    "aboutMission": "About & Mission",
+    "articles": "Articles",
+    "contact": "Contact",
+    "organization": "Better Start USA Foundation, Inc. — a nonprofit registered in the State of Florida. EIN: 43-2597508.",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "nonDiscrimination": "Non-discrimination",
+    "flDisclosureHeading": "Florida Charitable Solicitation Disclosure",
+    "flDisclosureEnglish": "A COPY OF THE OFFICIAL REGISTRATION AND FINANCIAL INFORMATION MAY BE OBTAINED FROM THE DIVISION OF CONSUMER SERVICES BY CALLING TOLL-FREE 1-800-HELP-FLA (435-7352) WITHIN THE STATE OR AT www.FloridaConsumerHelp.com. REGISTRATION DOES NOT IMPLY ENDORSEMENT, APPROVAL, OR RECOMMENDATION BY THE STATE. Florida Registration #CH[pending — update before launch].",
+    "flDisclosureNote": "",
+    "copyright": "© {year} Better Start USA Foundation, Inc. All rights reserved."
+  },
+  "buttons": {
+    "findMyPath": "Find my path",
+    "explorePrograms": "Explore programs",
+    "learnMore": "Learn more",
+    "continue": "Continue",
+    "contactUs": "Contact us",
+    "backToHome": "Back to homepage",
+    "supportOurWork": "Support our work",
+    "openEmailDraft": "Open email draft"
+  },
+  "availability": {
+    "active": "Active",
+    "accepting": "Accepting applications",
+    "limited": "Limited availability",
+    "waitlist": "Waitlist only",
+    "waitlistShort": "Waitlist",
+    "coming_soon": "Coming soon"
+  },
+  "categories": {
+    "personal_integration": "Personal Integration",
+    "economic_development": "Economic Development"
+  },
+  "programLabels": {
+    "english": "English Language Learning",
+    "emotional-support": "Emotional Well-being",
+    "life-in-america": "Life in America",
+    "career": "Career Development",
+    "start-business": "Start a Business",
+    "buy-business": "Buy a Business"
+  },
+  "redirect": {
+    "title": "Redirecting… — Better Start USA Foundation, Inc.",
+    "heading": "This program has a new home.",
+    "body": "We've reorganized our programs. You're being taken to {label}."
+  },
+  "lang": {
+    "label": "Change language",
+    "en": "English",
+    "ru": "Русский",
+    "es": "Español"
+  }
+}
