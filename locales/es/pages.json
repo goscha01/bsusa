@@ -149,7 +149,16 @@
     "description": "Done, hágase voluntario o colabore con Better Start USA Foundation, Inc. — una organización benéfica 501(c)(3) que brinda educación para adultos inmigrantes y refugiados.",
     "heroEyebrow": "Formas de ayudar",
     "heroTitle": "Ayude a una persona recién llegada a comenzar",
-    "heroIntro": "Hay tres formas prácticas de ayudar: financiar un taller, dedicar algunas horas de su tiempo o enviarnos a nuevos participantes.",
+    "heroIntro": "Ayude a inmigrantes y refugiados a construir vidas independientes mediante educación gratuita, preparación profesional y capacitación en emprendimiento.",
+    "missionVideo": {
+      "eyebrow": "Por qué importa su apoyo",
+      "heading": "Un mejor comienzo empieza con oportunidad",
+      "body1": "Las personas llegan a Estados Unidos listas para aprender, trabajar y contribuir. Pero entender un sistema nuevo, encontrar oportunidades profesionales y construir independencia financiera puede ser difícil.",
+      "body2": "Better Start USA ayuda a los recién llegados a dar pasos prácticos hacia un futuro más independiente mediante educación, orientación y capacitación.",
+      "primaryCta": "Apoye nuestra misión",
+      "secondaryCta": "Explore nuestros programas",
+      "videoLabel": "Video sobre la misión de Better Start USA (en inglés, 58 segundos)"
+    },
     "donateHeading": "Donar",
     "donateBody": "Cada taller, hora de mentoría, pase de autobús y tarifa de trámite se financia con donaciones. Cualquier monto ayuda.",
     "donateCta": "Donar a BSUSA",

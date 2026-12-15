@@ -63,6 +63,10 @@ type DataLayerEvent = {
   // Email-contact event only:
   inbox?: Inbox;
   page?: string;
+  // Mission-video engagement events only:
+  video_name?: string;
+  video_language?: string;
+  page_path?: string;
 };
 
 declare global {
@@ -264,6 +268,42 @@ export function trackEmailContact(opts: {
     event: "email_contact",
     inbox: opts.inbox,
     page: opts.page,
+  });
+}
+
+/**
+ * Fires once per page visit when the user first plays the mission video.
+ * SECONDARY engagement signal — do NOT mark as a GA4 key event or
+ * Google Ads primary conversion. The donation funnel's primary
+ * conversion remains `donation_completed`.
+ *
+ * `video_language` reflects the audio track that plays, not the UI
+ * locale. The approved mission video exists only in English today.
+ */
+export function trackMissionVideoPlay(opts: {
+  videoName: string;
+  videoLanguage: string;
+  pagePath: string;
+}) {
+  push({
+    event: "mission_video_play",
+    video_name: opts.videoName,
+    video_language: opts.videoLanguage,
+    page_path: opts.pagePath,
+  });
+}
+
+/** Fires when the mission video reaches the end. Secondary — not a conversion. */
+export function trackMissionVideoComplete(opts: {
+  videoName: string;
+  videoLanguage: string;
+  pagePath: string;
+}) {
+  push({
+    event: "mission_video_complete",
+    video_name: opts.videoName,
+    video_language: opts.videoLanguage,
+    page_path: opts.pagePath,
   });
 }
 

@@ -149,7 +149,16 @@
     "description": "Donate, volunteer, or partner with Better Start USA Foundation, Inc. — a 501(c)(3) nonprofit providing adult education to immigrants and refugees.",
     "heroEyebrow": "Ways to help",
     "heroTitle": "Help a newcomer get started",
-    "heroIntro": "There are three practical ways to help: fund a workshop, give a few hours of your time, or send participants our way.",
+    "heroIntro": "Help immigrants and refugees build independent lives through free education, career preparation, and entrepreneurship training.",
+    "missionVideo": {
+      "eyebrow": "Why your support matters",
+      "heading": "A better start begins with opportunity",
+      "body1": "People arrive in America ready to learn, work, and contribute. But understanding a new system, finding career opportunities, and building financial independence can be challenging.",
+      "body2": "Better Start USA helps newcomers take practical steps toward a more independent future through education, guidance, and training.",
+      "primaryCta": "Support our mission",
+      "secondaryCta": "Explore our programs",
+      "videoLabel": "Better Start USA mission video (English, 58 seconds)"
+    },
     "donateHeading": "Donate",
     "donateBody": "Every workshop, mentor hour, bus pass, and filing fee is funded by donors. Any amount helps.",
     "donateCta": "Give to BSUSA",
