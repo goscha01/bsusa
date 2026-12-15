@@ -11,8 +11,11 @@ Dec 14 spec). Offline conversion upload is deferred.
 
 ## 0. Prerequisites
 
-- Google Analytics 4 property attached to the site via GTM container
-  `GTM-KRPBP963`.
+- Google Analytics 4 property attached to the site via the BSUSA-owned
+  GTM container. The container ID is injected into the Next.js build at
+  compile time from the `NEXT_PUBLIC_GTM_ID` environment variable — see
+  [`gtm-migration-checklist.md`](./gtm-migration-checklist.md) for the
+  current cutover status and container ID.
 - Google Ads account with billing active.
 - Admin access to both GA4 and Google Ads dashboards.
 - GTM Preview access.
