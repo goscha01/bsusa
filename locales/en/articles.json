@@ -1,0 +1,150 @@
+{
+  "common": {
+    "allArticles": "All articles",
+    "questionHeading": "Have a question about this program?",
+    "questionBody": "Tell us a little about where you are and what you're trying to figure out.",
+    "contactUs": "Contact us",
+    "moreArticlesHeading": "More articles",
+    "readArticle": "Read article",
+    "siteSuffix": " — Better Start USA Foundation, Inc."
+  },
+  "programNames": {
+    "Newcomer Orientation": "Newcomer Orientation",
+    "Career Pathways": "Career Pathways",
+    "Hands-On Trade Training": "Hands-On Trade Training",
+    "Small Business Support": "Small Business Support"
+  },
+  "meta": {
+    "how-newcomer-orientation-works": {
+      "title": "How Newcomer Orientation works, and who it is for",
+      "metaTitle": "How Newcomer Orientation works — BSUSA",
+      "description": "A walk through what a newcomer orientation session actually covers — workplace culture, local services, and the first thing most people need to work on this month.",
+      "program": "Newcomer Orientation",
+      "date": "2026-11-02"
+    },
+    "how-career-pathways-works": {
+      "title": "How Career Pathways works, and who it is for",
+      "metaTitle": "How Career Pathways works — BSUSA",
+      "description": "How a one-on-one career advising session turns prior work experience and overseas credentials into a plan for a first job in the United States.",
+      "program": "Career Pathways",
+      "date": "2026-11-02"
+    },
+    "how-hands-on-trade-training-works": {
+      "title": "How Hands-On Trade Training works, and who it is for",
+      "metaTitle": "How Hands-On Trade Training works — BSUSA",
+      "description": "What happens in a day-long trade workshop: tools in your hands, a trainer who has done the work for years, and the safety standards that American customers expect.",
+      "program": "Hands-On Trade Training",
+      "date": "2026-11-02"
+    },
+    "how-small-business-support-works": {
+      "title": "How Small Business Support works, and who it is for",
+      "metaTitle": "How Small Business Support works — BSUSA",
+      "description": "From registering a sole proprietorship to setting an hourly rate that actually covers taxes and gas — a look at how we help a one-person business get started legally.",
+      "program": "Small Business Support",
+      "date": "2026-11-02"
+    }
+  },
+  "bodies": {
+    "how-newcomer-orientation-works": [
+      { "type": "p", "text": "If you have arrived in the United States in the last few years, you have probably noticed that the hardest part isn't the language or the paperwork. It's the small, invisible rules that everyone else seems to know. How do you talk to a landlord when something breaks? What is a \"co-pay\" and why does the doctor need one? Is it rude to ask your boss for a raise, or is it rude not to? Why does every form want a Social Security number, and what do you do when you don't have one yet?" },
+      { "type": "p", "text": "Newcomer Orientation is where we work on those questions together. This article explains what the program is, who it is for, and what a first session actually looks like." },
+      { "type": "h2", "text": "Who the program is for" },
+      { "type": "p", "text": "The program is for adults who have arrived in the United States recently as immigrants or refugees. We don't ask what pathway brought you here — resettlement, asylum, humanitarian parole, family reunification, a work visa, anything else — and no English level is required to join. We work with people who speak only their first language and we work with people whose English is already strong but who still feel lost when a form arrives in the mail." },
+      { "type": "p", "text": "You don't need to come in with a specific question. \"I just got here and I don't know where to start\" is one of the most common reasons people reach out, and it is a good one." },
+      { "type": "h2", "text": "What a session covers" },
+      { "type": "p", "text": "Each session is built around one or two specific topics. We cover four areas in rotation, and most people attend a mix:" },
+      { "type": "ul", "items": [
+        "**How American workplaces work.** What an interview looks like here, how pay stubs and taxes are organized, what rights an employee has, how to raise a problem with a supervisor without putting the job at risk. Also, the parts that don't translate well from other countries — like why most jobs don't give you a stamped work booklet.",
+        "**Local services.** How to open a bank account without a long credit history. How health insurance and the clinic system work. How to enroll a child in school and what \"IEP\" and \"ESL\" mean. How to use public transportation and ridesharing. Where to call when something goes wrong at home and the landlord won't answer.",
+        "**Community resources.** Food assistance, legal aid, free English classes, childcare support, and the local organizations that quietly do a lot of the work of getting newcomers on their feet. We help you figure out which ones are relevant to your situation — not all of them are, and some are only open to specific groups.",
+        "**Practical next steps.** By the end of the session, there is one thing you are going to do this week, and one person — a mentor or someone from the group — you can reach out to if you get stuck."
+      ] },
+      { "type": "h2", "text": "How we actually run it" },
+      { "type": "p", "text": "Orientation uses three formats, depending on what works best for you:" },
+      { "type": "p", "text": "**Workshops** are small group sessions, usually 60 to 90 minutes, on one topic at a time. Someone who knows the topic well — often a volunteer who used to work in that system — walks through it, and then there is time for questions and for the specifics of each person's situation." },
+      { "type": "p", "text": "**Peer support groups** are smaller and less structured. People who arrived two years ago sit with people who arrived last month. The conversation is in whatever language the group has in common, and much of what gets shared is the kind of practical advice that isn't written down anywhere — which clinic takes the state insurance, which supermarket has the halal section, which bus to take to the courthouse." },
+      { "type": "p", "text": "**One-on-one mentoring** is for when you have a specific problem that doesn't fit a group — a document you can't fill out, a conversation you need to have with a supervisor, a letter from a landlord you don't understand. A mentor will sit with you and work through it, in person or on the phone, whichever is easier." },
+      { "type": "h2", "text": "What it doesn't cost" },
+      { "type": "p", "text": "Nothing. There is no fee for the workshops, the groups, or the mentoring. The program is funded by donations and run with the help of volunteer mentors." },
+      { "type": "h2", "text": "How to join" },
+      { "type": "p", "text": "Send a note to [our contact page](/contact) or email [help@betterstartusa.org](mailto:help@betterstartusa.org) and tell us a little about where you are and what you're trying to figure out. We'll let you know when the next workshop or group is starting near you, and we'll match you with a mentor if that is what you need." },
+      { "type": "p", "text": "You can also read more about the program on the [Newcomer Orientation page](/programs/newcomer-orientation)." }
+    ],
+    "how-career-pathways-works": [
+      { "type": "p", "text": "One of the hardest conversations we have with newcomers goes like this: \"I was an engineer in my country. Can I work as an engineer here?\" The honest answer is usually \"maybe, and it will take some time — and in the meantime, here are three jobs you could start next month that use what you already know.\" Career Pathways is the program where we have that conversation." },
+      { "type": "h2", "text": "Who the program is for" },
+      { "type": "p", "text": "It is for two kinds of people. The first is someone with real work experience from their home country — as a teacher, nurse, engineer, mechanic, accountant, driver, electrician, cook, bookkeeper, anything at all — who is trying to understand what that experience is worth in the US labor market. The second is someone with no formal work history yet, who is looking for a first job and would benefit from help choosing where to start." },
+      { "type": "p", "text": "You don't need a resume to come in. You don't need to speak English well. You don't need to have decided on a direction. If anything, the earlier you come, the more useful the first session is." },
+      { "type": "h2", "text": "What happens in a first session" },
+      { "type": "p", "text": "A first session is about 60 to 90 minutes with one advisor. The advisor is a volunteer with background in HR, recruiting, or a specific industry — someone who has looked at a lot of resumes and knows what employers in your area are actually hiring. We cover four things, in this order:" },
+      { "type": "ol", "items": [
+        "**What you already know how to do.** Not what your diploma says — what you have actually done. The project you managed. The equipment you operated. The patients you cared for. The books you kept. We write it down, in English, in the vocabulary an American employer uses.",
+        "**What is realistic for the local market right now.** Which jobs in your area match that profile today, which ones pay enough to live on, which have the shortest distance between where you are and a first paycheck. We are honest about tradeoffs — a job that matches your training exactly may be months away; a job that uses most of it may be available next week.",
+        "**What your credentials are worth here.** If you have a diploma or a professional license from your home country, we explain how a US credential evaluation service works, which jobs will accept the evaluation, and what else may be required (an exam, an internship, a short bridge course).",
+        "**A written plan.** You leave with a one-page plan: the next step, the person to contact, what to prepare, and when we check back in."
+      ] },
+      { "type": "h2", "text": "What happens after" },
+      { "type": "p", "text": "One session is almost never enough. Most people come back three or four times over a few weeks, as the plan runs into real life — an interview that didn't go well, a document that turned out to be harder to get than expected, a job offer that needs a decision. Follow-up sessions are shorter and more focused. The same advisor stays with you, so nothing has to be re-explained." },
+      { "type": "p", "text": "We also make warm introductions where we can. We work with a small network of employers who hire from this program and who understand what it takes to onboard someone new to the country — that is a different conversation than cold-applying through a jobs board." },
+      { "type": "h2", "text": "What it costs" },
+      { "type": "p", "text": "Nothing. Advising is free. Credential evaluations, when needed, do have fees that are paid to the evaluation service — we'll tell you exactly what to expect before you commit to one." },
+      { "type": "h2", "text": "How to get an advisor" },
+      { "type": "p", "text": "Email [help@betterstartusa.org](mailto:help@betterstartusa.org?subject=Career%20Pathways) or use [our contact page](/contact) and tell us a little about your background: what kind of work you have done, where you are in the United States now, and roughly what you are hoping to work toward. We'll match you with an advisor whose experience fits and schedule a first session." },
+      { "type": "p", "text": "You can also read more about the program on the [Career Pathways page](/programs/career-pathways)." }
+    ],
+    "how-hands-on-trade-training-works": [
+      { "type": "p", "text": "A lot of the work that newcomers do their first year in the United States is physical work: cleaning, repair, painting, landscaping, moving. There is steady demand for it in almost every town, and it doesn't require a long path through school before earning a first paycheck. What it does require is doing the work the way American customers expect it to be done — with the right tools, the right technique, and the right safety habits. That is what Hands-On Trade Training is for." },
+      { "type": "h2", "text": "Who the program is for" },
+      { "type": "p", "text": "It is for newcomers who want to work with their hands. You do not need prior experience in the trade — our workshops are designed for people starting out. If you do have experience from your home country, we welcome you too: a lot of what you know will carry over, and the workshop is a chance to see where the American way of doing it is different (which tools, which chemicals, which safety rules, which paperwork)." },
+      { "type": "p", "text": "You do not need to decide on a trade before you come. We can walk you through what each one actually looks like day to day, and you can try one or two before committing time to a full workshop series." },
+      { "type": "h2", "text": "Which trades we cover" },
+      { "type": "p", "text": "We focus on trades a person can start earning in without years of upfront schooling, and that have steady local demand:" },
+      { "type": "ul", "items": [
+        "**Residential and commercial cleaning.** Equipment, chemicals and safety, scheduling, pricing, what a professional handoff with a customer looks like.",
+        "**Handyman and small repair work.** Common fixes around a home, basic tools and how to use them safely, measuring, and knowing when a job needs a licensed trade instead (electrical, gas, structural).",
+        "**Painting, drywall, and basic finish work.** Surface prep, materials, and how to get a clean result that holds up.",
+        "**Landscaping and seasonal yard work.** Equipment basics, safe use of gas and electric tools, how recurring customer routes work.",
+        "**Light moving and delivery.** Lifting technique, protecting a customer's property, basics of running a one-person moving service."
+      ] },
+      { "type": "h2", "text": "What a workshop day looks like" },
+      { "type": "p", "text": "A workshop is a small group — usually five to ten people — taught by a volunteer who has done the work professionally for years. The format is mostly hands-on. We give a short introduction at the start, and then the tools are in your hands and there is a real job in front of you. The trainer stops to show the right technique when it comes up, and spends most of the time circulating, watching, and correcting the small things that make the difference between a job the customer loves and a callback." },
+      { "type": "p", "text": "Workshops are held wherever we can run them well — a volunteer's shop, a partner organization's hall, a borrowed yard. We provide materials and tools for the day. You bring work clothes and whatever lunch you want." },
+      { "type": "h2", "text": "Safety and professional standards" },
+      { "type": "p", "text": "Two things are in every workshop, regardless of trade. One is safety: personal protective equipment, correct use of tools, and ladder, electrical and chemical safety. Doing the work is one skill; coming home at the end of the day without an injury is another, and it has to be built in from day one." },
+      { "type": "p", "text": "The other is what we call professional standards — how you show up, how you leave a job site, how you talk to a customer. These are not optional extras. They decide whether a customer calls you back and whether they refer you to a friend. Most of the growth of a one-person trade business happens through referrals, so this part matters." },
+      { "type": "h2", "text": "What it costs" },
+      { "type": "p", "text": "Nothing. Materials and tools are provided for the workshop. You keep the technique." },
+      { "type": "h2", "text": "How to sign up" },
+      { "type": "p", "text": "Email [help@betterstartusa.org](mailto:help@betterstartusa.org?subject=Trade%20Training) or write to us through [the contact page](/contact) and tell us which trade interests you — or that you want to look at a few before deciding. We'll put you on the list for the next session." },
+      { "type": "p", "text": "More detail about the program is on the [Hands-On Trade Training page](/programs/hands-on-trade-training). If you are thinking about turning what you learn into your own small business, read next about [how Small Business Support works](/articles/how-small-business-support-works)." }
+    ],
+    "how-small-business-support-works": [
+      { "type": "p", "text": "Many newcomers end up working for themselves — not because they always planned to, but because it is often the fastest way to a stable income. You find a first customer, do good work, get a second one, and before long you are a business. The question is whether you are a business that is set up correctly or a business that is going to get a letter from the state in six months. Small Business Support is where we help with the first one." },
+      { "type": "h2", "text": "Who the program is for" },
+      { "type": "p", "text": "It is for anyone starting — or seriously thinking about starting — a one-person business. Often this is someone who has finished a trade workshop and is about to take on their first paying jobs. Sometimes it is someone who was already running a business in their home country and now has to figure out how it works here. Sometimes it is someone with a first customer tomorrow who does not know what to charge." },
+      { "type": "p", "text": "People at any stage are welcome. \"I don't know if this is a good idea\" is a fine place to start, and so is \"I just got my first job and I have no idea what to do.\"" },
+      { "type": "h2", "text": "What we actually help with" },
+      { "type": "p", "text": "A small business has about six moving parts in its first year. We help with all of them, starting with the most urgent:" },
+      { "type": "h3", "text": "Registering the business" },
+      { "type": "p", "text": "For a one-person operation, there are usually two options: register as a sole proprietor, or form an LLC. Each has tradeoffs — cost, paperwork, liability protection, how taxes work. We walk through which is right for your situation, how to actually file the paperwork with the state, and how to get an EIN from the IRS. This is usually a one-afternoon job, done correctly once." },
+      { "type": "h3", "text": "Licensing and insurance" },
+      { "type": "p", "text": "Some trades require a state or local license to work legally. Some don't but still require a business license from the city. Insurance works similarly — some jobs require it by law, some by the customer, and some by common sense. We help you figure out which ones apply to your trade and your city, how to get them, and how to find an affordable policy. Doing this before the first job is a lot cheaper than doing it after a problem." },
+      { "type": "h3", "text": "Setting rates" },
+      { "type": "p", "text": "This is where a lot of new businesses lose money without realizing it. The hourly rate that looks like \"a lot of money per hour\" is often less than minimum wage once you take out gas, materials, insurance, taxes, equipment, and the hours you spend scheduling and chasing payment. We work through the real math with you and set a rate that leaves money at the end of the month." },
+      { "type": "h3", "text": "Basic bookkeeping" },
+      { "type": "p", "text": "You don't need accounting software and you don't need an MBA. You do need to know, every month, what came in, what went out, what belongs to the business and what belongs to the household. We help you set up a simple system — usually a spreadsheet or a free app and a business bank account — that is enough to file taxes correctly at the end of the year and to know whether the business is actually making money." },
+      { "type": "h3", "text": "Finding customers" },
+      { "type": "p", "text": "We help you get the first few jobs without spending money on advertising that doesn't pay back. Local listings, word of mouth, simple online profiles, and the specific channels that work in your trade and your area. The goal is a steady flow of customers that comes mostly from referrals — that is how a one-person business becomes sustainable." },
+      { "type": "h3", "text": "Taxes, quietly" },
+      { "type": "p", "text": "Self-employment taxes work differently than being on payroll, and the surprise comes in April if nobody warned you. We'll walk you through what to set aside each month and point you to a tax preparer who understands small businesses." },
+      { "type": "h2", "text": "How a session works" },
+      { "type": "p", "text": "A first session is about 60 to 90 minutes. We take a careful look at where you are now — trade, location, where the first customers will come from, what documents you have — and work out what the next three steps are. Follow-up sessions work through those steps with you, one at a time." },
+      { "type": "p", "text": "The advisors are volunteer small business owners, accountants, and the occasional insurance agent or paralegal. We don't take a share of the business and we don't sell anything. The business is yours." },
+      { "type": "h2", "text": "What it costs" },
+      { "type": "p", "text": "Nothing from us. State registration fees, business license fees, and insurance premiums are paid by the business owner. The amounts depend on your state, your city, and your trade — we'll show you exactly what to expect before you commit." },
+      { "type": "h2", "text": "How to get started" },
+      { "type": "p", "text": "Email [help@betterstartusa.org](mailto:help@betterstartusa.org?subject=Small%20Business%20Support) or write through [our contact page](/contact) and tell us a little about what you are thinking of starting. We'll set up a first meeting with a business advisor whose background fits." },
+      { "type": "p", "text": "You can also read more on the [Small Business Support page](/programs/small-business-support)." }
+    ]
+  }
+}

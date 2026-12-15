@@ -1,0 +1,194 @@
+{
+  "index": {
+    "title": "Programas — Better Start USA Foundation, Inc.",
+    "description": "Seis programas en dos categorías: Integración personal (inglés, bienestar emocional, vida en Estados Unidos) y Desarrollo económico (carrera, iniciar un negocio, comprar un negocio).",
+    "heroEyebrow": "Nuestros programas",
+    "heroTitle": "Seis programas. Dos caminos.",
+    "heroIntro": "Integración personal ayuda a las personas recién llegadas a construir una base estable. Desarrollo económico ayuda a avanzar hacia el empleo, el autoempleo o la propiedad de un negocio. Los participantes pueden tomar más de uno.",
+    "personalEyebrow": "Integración personal",
+    "personalTitle": "Todo lo que necesita para su primer capítulo en Estados Unidos",
+    "personalBody": "Idioma, apoyo emocional y el conocimiento práctico de cómo funciona la vida cotidiana en Estados Unidos.",
+    "economicEyebrow": "Desarrollo económico",
+    "economicTitle": "Cuando esté listo para construir algo duradero",
+    "economicBody": "Preparación laboral, emprendimiento y adquisición de negocios — con mentoría y referencias profesionales neutrales.",
+    "notSureTitle": "¿No está seguro por dónde empezar?",
+    "notSureBody": "Un formulario breve nos ayuda a entender qué necesita. Puede seleccionar más de un programa — le daremos los próximos pasos para cada uno.",
+    "notSureCta": "Encontrar mi camino",
+    "summaries": {
+      "english": "Inglés cotidiano y profesional, práctica de conversación, pronunciación y comunicación para entrevistas, dirigido por instructores voluntarios.",
+      "emotional-support": "Grupos de apoyo entre pares, mentoría individual y conexiones con profesionales con licencia para inmigrantes que se adaptan a la vida en un nuevo país.",
+      "life-in-america": "Integración comunitaria, información migratoria y legal, banca y crédito, educación financiera y orientación práctica cotidiana.",
+      "career": "Preparación laboral: currículum, entrevistas, orientación sobre credenciales extranjeras, capacitación práctica en oficios y presentaciones con empleadores.",
+      "start-business": "Educación en emprendimiento: elegir un modelo, planificar, registrar y licenciar, fijar tarifas, contabilidad y mentoría.",
+      "buy-business": "Educación en adquisición de negocios: evaluación de preparación del comprador, modelos de propiedad, referencias a corredores e información educativa sobre la visa de inversionista E-2."
+    }
+  },
+  "common": {
+    "whoItIsForHeading": "Para quién es",
+    "costEyebrow": "Cuánto cuesta",
+    "ctaMessageLink": "O envíenos un mensaje",
+    "applyNowDefault": "Postularse",
+    "canYouHelpHeading": "¿Puede ayudar a enseñar esto?",
+    "canYouHelpBody": "Este programa funciona con horas de voluntariado. Si puede dirigir talleres o ser mentor uno a uno, nos encantaría saber de usted.",
+    "programCategoryLabel": "Programa · {category}",
+    "allProgramsNav": "Programas"
+  },
+  "english": {
+    "title": "Aprendizaje de inglés",
+    "description": "Inglés cotidiano, inglés profesional, práctica de conversación, pronunciación y comunicación para entrevistas — enseñado por instructores voluntarios en grupos pequeños y sesiones individuales.",
+    "whoItIsFor": "Personas adultas que quieran mejorar su inglés para la vida diaria, el trabajo o una meta específica como una entrevista. Todos los niveles son bienvenidos, desde principiantes que aún aprenden el alfabeto hasta hablantes intermedios y avanzados que quieren sonar más naturales o más profesionales. Las clases se imparten en inglés, con instructores que hablan otros idiomas disponibles para los aprendices nuevos.",
+    "listTitle": "Qué puede aprender",
+    "listStyle": "cards",
+    "items": [
+      { "label": "Inglés cotidiano", "text": "Compras, citas, arrendadores, escuelas, vecinos — el idioma de una semana normal." },
+      { "label": "Inglés profesional", "text": "Vocabulario de trabajo, correos, reuniones, currículums y el tono que esperan los empleadores." },
+      { "label": "Práctica de conversación", "text": "Grupos pequeños de conversación con un facilitador capacitado — la forma más rápida de ganar fluidez." },
+      { "label": "Pronunciación", "text": "Trabajo específico sobre los sonidos y ritmos del inglés americano, para que le entiendan a la primera." },
+      { "label": "Comunicación en entrevistas", "text": "Cómo responder preguntas comunes, explicar la experiencia con claridad y manejar preguntas inesperadas." },
+      { "label": "Aprendizaje con voluntarios", "text": "Hablantes nativos y casi nativos que quieren ayudar a otros a asentarse aquí." }
+    ],
+    "featuresTitle": "Cómo se desarrolla",
+    "features": [
+      { "key": "small-groups", "title": "Grupos pequeños", "text": "Grupos lo bastante pequeños para que cada estudiante hable — no clases magistrales." },
+      { "key": "one-on-one", "title": "Uno a uno", "text": "Sesiones individuales para metas concretas: una entrevista la próxima semana, una certificación, una conversación difícil." },
+      { "key": "bilingual", "title": "Apoyo bilingüe", "text": "Instructores y voluntarios que hablan ruso, español y otros idiomas comunes están disponibles para principiantes." }
+    ],
+    "cost": { "headline": "Nada.", "text": "Las clases y sesiones individuales son gratuitas, dirigidas por instructores voluntarios." },
+    "availabilityNote": "**Actualmente aceptando solicitudes en lista de espera.** La capacidad de instructores es limitada; estamos emparejando a los nuevos estudiantes a medida que los maestros voluntarios están disponibles. Postúlese de todos modos — le contactaremos tan pronto como sea posible.",
+    "volunteerCta": "Enseñar inglés con nosotros",
+    "cta": { "title": "Unirse a la lista de espera", "text": "Cuéntenos su nivel actual y para qué quiere usar el inglés — le avisaremos en cuanto haya una clase o instructor disponible.", "label": "Unirme a la lista de espera" }
+  },
+  "emotional-support": {
+    "title": "Bienestar emocional",
+    "description": "Grupos de apoyo entre pares, mentoría individual y conexiones con profesionales con licencia para personas inmigrantes que se adaptan a la vida en un nuevo país. Confidencial y gratuito.",
+    "whoItIsFor": "Personas adultas que atraviesan el lado emocional del reasentamiento: adaptación cultural, aislamiento social, nostalgia, separación familiar, preocupaciones por el trabajo o los documentos y la lenta carga de empezar de nuevo. Grupos de apoyo entre pares y mentoría individual con personas que pasaron por la misma adaptación, en su idioma cuando sea posible.",
+    "whoItIsForCallout": "**Esto no es un servicio clínico.** BSUSA ofrece apoyo entre pares e información general. No sustituye la atención profesional en salud mental. Cuando corresponda apoyo clínico, ayudamos a conectar a los participantes con proveedores con licencia en la comunidad. **Si está en crisis, llame o envíe un mensaje al 988 (Línea de crisis y prevención del suicidio), envíe HOME al 741741 (Línea de texto de crisis) o llame al 911 en una emergencia.**",
+    "listTitle": "Qué ofrecemos",
+    "items": [
+      { "label": "Grupos de apoyo entre pares:", "text": "grupos pequeños y confidenciales facilitados por voluntarios capacitados que han vivido la misma adaptación, en inglés, ruso, español y otros idiomas según la disponibilidad de voluntarios." },
+      { "label": "Mentoría individual entre pares:", "text": "una conversación regular con alguien que ha pasado por donde usted está — no un terapeuta, sino alguien que escucha, conoce los recursos locales y le ayuda a pensar qué sigue." },
+      { "label": "Información sobre adaptación cultural:", "text": "qué es normal sentir en el primer año, qué ayuda y qué no, y cómo distinguir entre la adaptación y algo que requiera ayuda profesional." },
+      { "label": "Referencias a profesionales con licencia:", "text": "cuando el apoyo entre pares no es suficiente, conectamos a los participantes con proveedores de salud mental con licencia independientes que ofrecen servicios de bajo costo, escala móvil o gratuitos. Las referencias se hacen solo con su permiso explícito." }
+    ],
+    "featuresTitle": "Cómo se desarrolla",
+    "features": [
+      { "key": "peer-groups", "title": "Grupos pequeños entre pares", "text": "Grupos confidenciales de 4 a 8 personas, facilitados por un par capacitado. Lo que se dice se queda en el grupo." },
+      { "key": "one-on-one", "title": "Uno a uno", "text": "Conversación regular con un mentor par capacitado — en persona, por teléfono o video, en el idioma que le resulte más fácil." },
+      { "key": "care", "title": "Conexión al cuidado", "text": "Con su consentimiento, una presentación cálida a un profesional independiente con licencia cuando sea el paso correcto." }
+    ],
+    "cost": { "headline": "Gratis.", "text": "El apoyo entre pares siempre es gratuito. Cualquier referencia a un proveedor con licencia es a un profesional independiente — BSUSA no cobra tarifas ni recibe comisiones por referencias." },
+    "availabilityNote": "**Actualmente aceptando solicitudes en lista de espera.** La capacidad de los coordinadores de apoyo entre pares es limitada; estamos emparejando a los nuevos participantes a medida que los pares capacitados están disponibles. Para necesidades urgentes, utilice los recursos de crisis anteriores.",
+    "volunteerCta": "Capacitarse como par de apoyo",
+    "cta": { "title": "Solicitar apoyo (lista de espera)", "text": "Un formulario breve y confidencial le conectará con un coordinador cuando esté disponible. No preguntamos sobre diagnósticos ni historia clínica en este formulario.", "label": "Unirme a la lista de espera" }
+  },
+  "life-in-america": {
+    "title": "Vida en Estados Unidos",
+    "description": "Talleres, mentoría y apoyo entre pares que ayudan a las personas recién llegadas a entender cómo funciona la vida cotidiana en Estados Unidos: recursos comunitarios, información migratoria y legal, banca y crédito, educación financiera y próximos pasos prácticos.",
+    "whoItIsFor": "Personas adultas que llegaron recientemente a Estados Unidos y aún están entendiendo cómo funcionan las cosas día a día. No se requiere nivel de inglés ni educación previa. Son bienvenidas las personas que llegaron por reasentamiento de refugiados, asilo, parol humanitario, reunificación familiar u otra vía migratoria.",
+    "listTitle": "Qué cubrimos",
+    "items": [
+      { "label": "Integración comunitaria:", "text": "cómo operan los lugares de trabajo estadounidenses, cómo plantear un problema a un supervisor, cómo matricular a los hijos en la escuela y cómo usar el transporte público y el ride-sharing." },
+      { "label": "Recursos migratorios y legales:", "text": "dónde encontrar ayuda legal confiable, de bajo costo o gratuita, cómo reconocer el fraude de los \"notarios\" y cuándo una situación realmente requiere un abogado de inmigración con licencia en lugar de información general." },
+      { "label": "Banca y crédito:", "text": "cómo abrir una cuenta bancaria, cómo funcionan los puntajes de crédito en Estados Unidos, cómo construir crédito de forma segura y cómo evitar prestamistas abusivos y comisiones por cobrar cheques." },
+      { "label": "Educación financiera:", "text": "presupuesto, impuestos, recibos de nómina, qué hacer cuando falta dinero, cómo funcionan el seguro médico y las facturas médicas y cómo planificar el año." },
+      { "label": "Próximos pasos prácticos:", "text": "elegir la primera cosa a trabajar este mes — un documento, una búsqueda de empleo, una cita médica, una conversación con un arrendador — y completarla con la ayuda de un mentor." }
+    ],
+    "featuresTitle": "Cómo se desarrolla",
+    "featuresIntro": "Una mezcla de tres formatos, elegidos según lo que necesite cada participante:",
+    "features": [
+      { "key": "workshops", "title": "Talleres", "text": "Sesiones grupales pequeñas sobre un tema a la vez, con tiempo para preguntas y los detalles de la situación de cada persona." },
+      { "key": "peer-groups", "title": "Grupos entre pares", "text": "Quienes llegaron antes comparten lo que funcionó, lo que no y dónde acudir cuando algo sale mal." },
+      { "key": "mentoring", "title": "Mentoría", "text": "Tiempo individual con un voluntario que lleva más tiempo aquí y puede caminar con usted un problema específico." }
+    ],
+    "cost": { "headline": "Nada.", "text": "El programa se financia con donaciones y se ejecuta con la ayuda de mentores voluntarios." },
+    "cta": { "title": "Unirse a una sesión", "text": "Cuéntenos en qué está trabajando y le avisaremos cuándo comienza el próximo taller o grupo en su área.", "label": "Postularme a Vida en Estados Unidos" }
+  },
+  "career": {
+    "title": "Desarrollo profesional",
+    "description": "Preparación laboral: preparación de currículum, entrenamiento para entrevistas, desarrollo de habilidades profesionales, orientación sobre credenciales extranjeras, capacitación práctica en oficios y presentaciones a empleadores y proveedores de formación.",
+    "whoItIsFor": "Personas recién llegadas con experiencia laboral de su país — maestro, enfermera, ingeniero, mecánico, contador, conductor, electricista, cocinero, cualquier cosa — que intentan entender cuánto vale esa experiencia aquí y qué se necesitaría para usarla en Estados Unidos. También para personas sin historial laboral formal que buscan un primer empleo y necesitan ayuda para elegir por dónde empezar, y para cualquiera que quiera aprender un oficio tal como se practica aquí.",
+    "listTitle": "Qué cubre una sesión",
+    "items": [
+      { "label": "Evaluación de habilidades y experiencia:", "text": "una mirada cuidadosa a lo que la persona ya sabe hacer, qué certificados y documentos tiene y qué parte de todo eso se puede usar directamente aquí." },
+      { "label": "Preparación de currículum y entrevistas:", "text": "un currículum en formato estadounidense que resalta lo que importa a los empleadores, entrevistas simuladas y cómo responder preguntas comunes sobre experiencia, lapsos y reubicación." },
+      { "label": "Direcciones de carrera realistas:", "text": "qué empleos coinciden con ese perfil en el mercado local ahora, cuáles pagan lo suficiente para vivir y la distancia más corta entre dónde está la persona hoy y un primer sueldo." },
+      { "label": "Evaluación de credenciales extranjeras:", "text": "cómo un servicio de evaluación de EE. UU. puede revisar un diploma o licencia profesional del extranjero, qué empleos aceptarán la evaluación y qué pasos adicionales (un examen, una pasantía, cursos puente) pueden requerirse." },
+      { "label": "Referencias a proveedores de formación:", "text": "qué colegios comunitarios, programas de aprendizaje o cursos cortos conducen a la dirección elegida, cuáles son gratuitos o de bajo costo y cómo postularse." },
+      { "label": "Capacitación práctica en oficios:", "text": "talleres en oficios accesibles — limpieza, reparaciones menores, pintura y drywall, jardinería y trabajos estacionales, mudanzas y entregas ligeras — impartidos por practicantes voluntarios con experiencia y enfoque en seguridad y estándares profesionales." },
+      { "label": "Presentaciones a empleadores:", "text": "presentaciones cálidas a empleadores de nuestra red que contratan de este programa y entienden lo que implica incorporar a alguien nuevo en el país." }
+    ],
+    "extraHeading": "Cómo se desarrolla un taller de oficio",
+    "extraBody": "Cada taller de oficio es un grupo pequeño impartido por alguien que ha hecho el trabajo profesionalmente durante años. El formato es sobre todo práctico: herramientas en sus manos, un trabajo real frente a usted y el instructor deteniéndose para mostrar la técnica correcta cuando aparece. El equipo de protección personal, el uso correcto de herramientas y la seguridad con escaleras, electricidad y químicos están integrados en cada taller.\n\nLos talleres se realizan en sitios de socios — el taller de un voluntario, un salón parroquial o una oficina prestada por el día — según lo que requiera la jornada.",
+    "featuresTitle": "Qué esperar",
+    "features": [
+      { "key": "one-advisor", "title": "Un asesor", "text": "Trabaja con la misma persona en todas las sesiones, para no tener que volver a explicar nada." },
+      { "key": "written-plan", "title": "Plan por escrito", "text": "Cada persona se lleva un plan concreto: próximo paso, a quién contactar, qué preparar y cuándo revisar." },
+      { "key": "follow-through", "title": "Seguimiento", "text": "Las sesiones de seguimiento ayudan a trabajar el plan durante semanas — no una sola consulta y listo." },
+      { "key": "trainers", "title": "Instructores con experiencia", "text": "Los talleres de oficio los dirigen practicantes voluntarios que han ganado su vida en el oficio durante años." },
+      { "key": "safety", "title": "Seguridad primero", "text": "Equipo de protección personal, uso seguro de herramientas y seguridad con químicos, electricidad y escaleras están integrados en cada taller." },
+      { "key": "pro-standards", "title": "Estándares profesionales", "text": "Cómo presentarse, cómo dejar un sitio de trabajo, cómo hablar con un cliente: las partes que deciden si le vuelven a llamar." }
+    ],
+    "cost": { "headline": "Nada.", "text": "La asesoría de carrera y los materiales de los talleres se brindan sin costo a los participantes." },
+    "cta": { "title": "Solicitar un asesor", "text": "Cuéntenos un poco sobre su trayectoria y qué busca y le emparejaremos con un asesor para una primera sesión.", "label": "Postularme a Desarrollo profesional" }
+  },
+  "start-business": {
+    "title": "Iniciar un negocio",
+    "description": "Educación en emprendimiento: elegir un modelo de negocio, escribir un plan, registro y licencias, fijar tarifas, contabilidad básica y mentoría de quienes lo han hecho.",
+    "whoItIsFor": "Participantes que consideran el autoempleo — a menudo alguien que terminó un taller de oficio y quiere tomar sus primeros trabajos pagados por su cuenta, o alguien que ya operaba un negocio en su país de origen y ahora tiene que averiguar cómo funciona aquí.",
+    "whoItIsForSecond": "Son bienvenidas las personas en cualquier etapa: desde _«creo que quiero intentarlo»_ hasta _«tengo mi primer cliente mañana y no sé cuánto cobrar»._",
+    "listTitle": "En qué ayudamos",
+    "items": [
+      { "label": "Elegir un modelo de negocio:", "text": "qué tipo de negocio encaja con sus habilidades, capital y horario — servicio, producto, en línea, local — antes de comprometerse con un camino en particular." },
+      { "label": "Planificación empresarial:", "text": "un plan breve y útil (no un documento de 40 páginas) que cubra qué venderá, quién lo comprará, cuánto costará operar y cómo sabrá si está funcionando." },
+      { "label": "Registrar un negocio:", "text": "qué tipo de entidad conviene para una operación de una persona (propietario único, LLC), cómo registrarla en el estado, cómo obtener un EIN y cuáles son las tarifas." },
+      { "label": "Licencias y seguros:", "text": "qué oficios requieren licencia en este estado, cómo obtenerla, qué seguro es obligatorio (y qué cobertura de responsabilidad conviene aunque no sea obligatoria) y cómo encontrar una póliza asequible." },
+      { "label": "Fijar tarifas y contabilidad básica:", "text": "una tarifa por hora o precio por trabajo que realmente cubra materiales, impuestos, gasolina, seguro y un ingreso digno; y los registros mínimos para presentar impuestos correctamente a fin de año." },
+      { "label": "Mentoría:", "text": "una conversación regular con un dueño voluntario de un pequeño negocio que lo ha hecho, no leído sobre ello." }
+    ],
+    "extraHeading": "Cómo trabajamos con usted",
+    "extraBody": "Una primera sesión es una mirada cuidadosa a dónde está hoy y cuáles son los próximos tres pasos. Las sesiones de seguimiento trabajan esos pasos con usted. No tomamos participación en el negocio ni vendemos nada — quienes ayudan son dueños voluntarios de pequeños negocios, contadores y mentores que quieren ver prosperar nuevas empresas.\n\nSi le interesa la **visa de inversionista E-2** como parte de su plan de negocio, ofrecemos información educativa general y le remitimos a un abogado de inmigración independiente — BSUSA no brinda asesoría legal ni determina la elegibilidad de visa.",
+    "featuresTitle": "Qué esperar",
+    "features": [
+      { "key": "paperwork", "title": "Papeleo, bien hecho una vez", "text": "Registro, licencias y seguros bien configurados desde el inicio — no arreglados después de un problema." },
+      { "key": "numbers", "title": "Números que funcionan", "text": "Tarifas y contabilidad que dejan al dueño con un ingreso real a fin de mes, no una suposición agotada." },
+      { "key": "yours", "title": "Su negocio, suyo", "text": "Le ayudamos a montarlo. Usted es dueño. Sin tarifas, sin acciones, sin ataduras ocultas." }
+    ],
+    "cost": { "headline": "Nada de nuestra parte.", "text": "Las tarifas de registro estatal y las primas de seguro las paga el dueño del negocio — le mostraremos exactamente qué esperar antes de comprometerse." },
+    "cta": { "title": "Solicitar una primera sesión", "text": "Cuéntenos qué está pensando iniciar y coordinaremos una primera reunión con un asesor de negocios.", "label": "Postularme a Iniciar un negocio" }
+  },
+  "buy-business": {
+    "title": "Comprar un negocio",
+    "description": "Educación en adquisición de negocios: evaluación de preparación del comprador, modelos de propiedad, cómo trabajar con corredores independientes e información educativa general sobre la visa de inversionista E-2.",
+    "whoItIsFor": "Personas adultas que consideran comprar un negocio existente en Estados Unidos — como ocupación principal, como inversión a largo plazo o como parte de una vía migratoria lícita. La experiencia previa como propietario ayuda, pero no es obligatoria; muchos compradores primerizos encuentran el ajuste correcto combinando experiencia operativa del mundo real con el modelo de negocio adecuado.",
+    "whoItIsForSecond": "BSUSA brinda **educación y referencias neutrales**. No intermediamos transacciones, no recibimos comisiones ni garantizamos resultados. Todas las decisiones legales, financieras y fiscales son suyas, tomadas con profesionales independientes con licencia.",
+    "listTitle": "En qué ayudamos",
+    "items": [
+      { "label": "Evaluación de preparación del comprador:", "text": "una imagen clara de su capital disponible, su experiencia, el tiempo que puede dedicar y qué modelo de propiedad encaja — antes de empezar a ver anuncios." },
+      { "label": "Educación sobre modelos de propiedad:", "text": "cómo se ven realmente semana a semana los modelos \"propietario-operador\", \"propietario-gerente\", \"con apoyo gerencial\" y \"propiedad estratégica\" y cuál encaja con sus metas y recursos." },
+      { "label": "Industria y ubicación:", "text": "qué hace que una industria sea un ajuste razonable para un comprador primerizo, y cómo la geografía afecta precio, personal y operaciones." },
+      { "label": "Trabajo con corredores independientes:", "text": "cómo cobran los corredores de negocios, qué esperar en la debida diligencia y cómo reconocer un anuncio con precio para vender versus uno que se quedará un año." },
+      { "label": "Referencias legales y financieras:", "text": "presentaciones a abogados, contadores y prestamistas independientes. Las referencias son neutrales — no recibimos comisiones y usted elige con quién trabajar." },
+      { "label": "Educación sobre la visa de inversionista E-2:", "text": "información general sobre cómo funciona la visa E-2 para la adquisición de negocios. No determinamos la elegibilidad ni brindamos asesoría legal; un abogado de inmigración con licencia es esencial para cualquier decisión de visa." }
+    ],
+    "priceTiersHeading": "Categorías orientativas de negocios",
+    "priceTiersIntro": "Estos rangos de precios son una **indicación aproximada** de cómo suele verse cada modelo de propiedad en el mercado estadounidense de pequeñas empresas. Los precios reales varían según industria, región, flujo de caja y condiciones del vendedor. El presupuesto de adquisición y la preferencia de propiedad son dos decisiones independientes — un comprador con $300K podría preferir un negocio propietario-operador de $150K, o viceversa.",
+    "priceTiers": [
+      { "range": "$100K–$300K", "label": "Propietario-operador.", "text": "El propietario realiza activamente la mayor parte del trabajo operativo día a día." },
+      { "range": "$300K–$500K", "label": "Propietario-gerente.", "text": "El propietario gestiona un pequeño equipo de empleados, clientes, finanzas y operaciones." },
+      { "range": "$500K–$1M", "label": "Con apoyo gerencial.", "text": "El negocio cuenta con empleados establecidos y posiblemente gerencia; el propietario se concentra en la dirección." },
+      { "range": "$1M+", "label": "Propiedad estratégica.", "text": "El propietario se centra sobre todo en estrategia, crecimiento y supervisión gerencial, con un equipo operativo completo." }
+    ],
+    "e2NoteHeading": "Visa de inversionista E-2 — nota educativa",
+    "e2NoteBody": "La visa E-2 es una visa no inmigrante de inversionista por tratado disponible para nacionales de países con un tratado calificado con Estados Unidos. No existe un **monto mínimo de inversión legal fijo**; la inversión debe ser \"sustancial\" en relación con el costo total de la empresa. BSUSA ofrece solo información general. No determinamos la elegibilidad, no preparamos solicitudes ni garantizamos ningún resultado migratorio.",
+    "e2NoteLink": "Solicitar una consulta",
+    "e2NoteLinkSuffix": " para ser conectado con un abogado de inmigración independiente.",
+    "featuresTitle": "Nuestro rol",
+    "features": [
+      { "key": "education", "title": "Educativo, no transaccional", "text": "Enseñamos, evaluamos la preparación y hacemos referencias neutrales. Nunca recibimos comisiones de transacciones." },
+      { "key": "independent", "title": "Profesionales independientes", "text": "Los servicios legales, fiscales, migratorios y de corretaje los brindan profesionales independientes con licencia que usted elige y contrata directamente." },
+      { "key": "decision", "title": "Su decisión", "text": "Le ayudamos a pensarlo. La decisión de comprar un negocio en particular es siempre suya." }
+    ],
+    "cost": { "headline": "Educación gratuita.", "text": "La evaluación de preparación, la educación y las referencias profesionales son gratuitas. Los costos de abogados, corredores, debida diligencia y el negocio mismo los paga el comprador." },
+    "cta": { "title": "Solicitar una consulta de adquisición de negocios", "text": "Un formulario breve nos ayudará a entender qué busca. Le contactaremos para coordinar una primera conversación educativa.", "label": "Solicitar consulta" }
+  }
+}

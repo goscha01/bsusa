@@ -1,0 +1,79 @@
+{
+  "nav": {
+    "home": "Inicio",
+    "about": "Sobre nosotros",
+    "programs": "Programas",
+    "allPrograms": "Todos los programas →",
+    "articles": "Artículos",
+    "volunteer": "Voluntariado",
+    "partners": "Socios",
+    "apply": "Solicitar",
+    "donate": "Donar",
+    "contact": "Contacto",
+    "personalIntegration": "Integración personal",
+    "economicDevelopment": "Desarrollo económico",
+    "mobileToggle": "Abrir menú",
+    "homeAriaLabel": "Página principal de BSUSA",
+    "languageSwitcher": "Idioma",
+    "languageSwitcherShort": "Idioma"
+  },
+  "footer": {
+    "intro": "Educación para adultos inmigrantes y refugiados en Estados Unidos: talleres sobre la vida y el trabajo en Estados Unidos, orientación laboral, capacitación práctica en oficios y apoyo a pequeñas empresas — para que las personas recién llegadas puedan valerse por sí mismas.",
+    "getInvolved": "Participe",
+    "applyProgram": "Solicitar un programa",
+    "volunteerWithUs": "Hacerse voluntario",
+    "partnerWithUs": "Colaborar como socio",
+    "aboutMission": "Sobre nosotros y nuestra misión",
+    "articles": "Artículos",
+    "contact": "Contacto",
+    "organization": "Better Start USA Foundation, Inc. — organización sin fines de lucro registrada en el Estado de Florida. EIN: 43-2597508.",
+    "privacy": "Política de privacidad",
+    "terms": "Términos de servicio",
+    "nonDiscrimination": "No discriminación",
+    "flDisclosureHeading": "Florida Charitable Solicitation Disclosure (aviso estatal de Florida)",
+    "flDisclosureEnglish": "A COPY OF THE OFFICIAL REGISTRATION AND FINANCIAL INFORMATION MAY BE OBTAINED FROM THE DIVISION OF CONSUMER SERVICES BY CALLING TOLL-FREE 1-800-HELP-FLA (435-7352) WITHIN THE STATE OR AT www.FloridaConsumerHelp.com. REGISTRATION DOES NOT IMPLY ENDORSEMENT, APPROVAL, OR RECOMMENDATION BY THE STATE. Florida Registration #CH[pending — update before launch].",
+    "flDisclosureNote": "Traducción informativa: Una copia de la inscripción oficial y la información financiera puede obtenerse en la División de Servicios al Consumidor del Estado de Florida llamando sin cargo al 1-800-HELP-FLA (435-7352) o en www.FloridaConsumerHelp.com. La inscripción no implica respaldo, aprobación ni recomendación por parte del Estado.",
+    "copyright": "© {year} Better Start USA Foundation, Inc. Todos los derechos reservados."
+  },
+  "buttons": {
+    "findMyPath": "Encontrar mi camino",
+    "explorePrograms": "Ver los programas",
+    "learnMore": "Más información",
+    "continue": "Continuar",
+    "contactUs": "Contáctenos",
+    "backToHome": "Volver al inicio",
+    "supportOurWork": "Apoyar nuestra labor",
+    "openEmailDraft": "Abrir borrador de correo"
+  },
+  "availability": {
+    "active": "Activo",
+    "accepting": "Aceptando solicitudes",
+    "limited": "Cupos limitados",
+    "waitlist": "Solo lista de espera",
+    "waitlistShort": "Lista de espera",
+    "coming_soon": "Próximamente"
+  },
+  "categories": {
+    "personal_integration": "Integración personal",
+    "economic_development": "Desarrollo económico"
+  },
+  "programLabels": {
+    "english": "Aprendizaje de inglés",
+    "emotional-support": "Bienestar emocional",
+    "life-in-america": "Vida en Estados Unidos",
+    "career": "Desarrollo profesional",
+    "start-business": "Iniciar un negocio",
+    "buy-business": "Comprar un negocio"
+  },
+  "redirect": {
+    "title": "Redirigiendo… — Better Start USA Foundation, Inc.",
+    "heading": "Este programa tiene una nueva dirección.",
+    "body": "Hemos reorganizado nuestros programas. Le llevaremos a {label}."
+  },
+  "lang": {
+    "label": "Cambiar idioma",
+    "en": "English",
+    "ru": "Русский",
+    "es": "Español"
+  }
+}

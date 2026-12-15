@@ -1,11 +1,25 @@
-import Document, { Html, Head, Main, NextScript } from 'next/document';
+import Document, { Html, Head, Main, NextScript, DocumentContext } from 'next/document';
+import { detectLocaleFromPath, HTML_LANG } from '../lib/i18n';
 
 const GTM_ID = 'GTM-KRPBP963';
 
-export default class BsusaDocument extends Document {
+interface Props {
+  htmlLang: string;
+}
+
+export default class BsusaDocument extends Document<Props> {
+  static async getInitialProps(ctx: DocumentContext) {
+    const initialProps = await Document.getInitialProps(ctx);
+    // `ctx.pathname` is the compile-time route (`/ru/about`) during SSG —
+    // matches what useLocale reads at runtime, so initial HTML and client
+    // state agree.
+    const locale = detectLocaleFromPath(ctx.pathname || '/');
+    return { ...initialProps, htmlLang: HTML_LANG[locale] };
+  }
+
   render() {
     return (
-      <Html lang="en">
+      <Html lang={this.props.htmlLang}>
         <Head>
           <script
             async

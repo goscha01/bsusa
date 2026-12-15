@@ -1,18 +1,17 @@
 import { useEffect } from 'react';
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
+import { useRouter } from 'next/router';
 import Layout from '../components/Layout';
 import '../styles/globals.css';
 import { classifyInboxFromEmail, trackEmailContact } from '../lib/analytics';
+import { HTML_LANG, detectLocaleFromPath } from '../lib/i18n';
 
 /**
  * Global mailto click listener. Fires an `email_contact` GTM event any
  * time a user clicks a `mailto:` link anywhere on the site. Captures only
  * the routing category (donations / help / info / other) and the page
  * path — never the email address, donor name, or other PII.
- *
- * Attached in capture phase so it runs even when a child handler calls
- * stopPropagation() on the click event.
  */
 function useMailtoTracking() {
   useEffect(() => {
@@ -34,20 +33,31 @@ function useMailtoTracking() {
   }, []);
 }
 
+/**
+ * Keep <html lang="..."> in sync with the active locale. The _document.tsx
+ * SSR default is "en" so the initial response is correct for English pages;
+ * on client-side navigation we flip the attribute so assistive tech and
+ * search tools see the right language without a hard reload.
+ */
+function useLocaleLang() {
+  const router = useRouter();
+  useEffect(() => {
+    const locale = detectLocaleFromPath(router.pathname);
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = HTML_LANG[locale];
+    }
+  }, [router.pathname]);
+}
+
 export default function App({ Component, pageProps }: AppProps) {
   useMailtoTracking();
+  useLocaleLang();
   return (
     <>
       <Head>
-        <title>Better Start USA Foundation, Inc. — Adult education for immigrants and refugees</title>
-        <meta name="description" content="Better Start USA Foundation, Inc. (BSUSA) provides adult education to immigrants and refugees in the U.S.: orientation to American life and work, career guidance, hands-on trade training, and small business support." />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-
-        {/* Favicon */}
         <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=7" />
         <link rel="apple-touch-icon" href="/favicon.svg?v=7" />
-
-        {/* Theme color for mobile browsers */}
         <meta name="theme-color" content="#0C2748" />
       </Head>
 

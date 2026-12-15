@@ -1,0 +1,150 @@
+{
+  "common": {
+    "allArticles": "Todos los artículos",
+    "questionHeading": "¿Tiene una pregunta sobre este programa?",
+    "questionBody": "Cuéntenos un poco sobre dónde está y qué está tratando de resolver.",
+    "contactUs": "Contáctenos",
+    "moreArticlesHeading": "Más artículos",
+    "readArticle": "Leer artículo",
+    "siteSuffix": " — Better Start USA Foundation, Inc."
+  },
+  "programNames": {
+    "Newcomer Orientation": "Orientación para recién llegados",
+    "Career Pathways": "Trayectorias profesionales",
+    "Hands-On Trade Training": "Capacitación práctica en oficios",
+    "Small Business Support": "Apoyo al pequeño negocio"
+  },
+  "meta": {
+    "how-newcomer-orientation-works": {
+      "title": "Cómo funciona «Orientación para recién llegados» y para quién",
+      "metaTitle": "Cómo funciona Orientación para recién llegados — BSUSA",
+      "description": "Un recorrido por lo que realmente cubre una sesión de orientación: cultura laboral, servicios locales y lo primero en lo que la mayoría de las personas necesita trabajar este mes.",
+      "program": "Orientación para recién llegados",
+      "date": "2026-11-02"
+    },
+    "how-career-pathways-works": {
+      "title": "Cómo funcionan las «Trayectorias profesionales» y para quién",
+      "metaTitle": "Cómo funcionan las Trayectorias profesionales — BSUSA",
+      "description": "Cómo una sesión individual de orientación profesional convierte la experiencia laboral previa y las credenciales del extranjero en un plan para un primer empleo en Estados Unidos.",
+      "program": "Trayectorias profesionales",
+      "date": "2026-11-02"
+    },
+    "how-hands-on-trade-training-works": {
+      "title": "Cómo funciona la «Capacitación práctica en oficios» y para quién",
+      "metaTitle": "Cómo funciona la Capacitación práctica en oficios — BSUSA",
+      "description": "Qué ocurre en un taller de oficio de un día: herramientas en sus manos, un instructor con años de experiencia y los estándares de seguridad que esperan los clientes estadounidenses.",
+      "program": "Capacitación práctica en oficios",
+      "date": "2026-11-02"
+    },
+    "how-small-business-support-works": {
+      "title": "Cómo funciona «Apoyo al pequeño negocio» y para quién",
+      "metaTitle": "Cómo funciona Apoyo al pequeño negocio — BSUSA",
+      "description": "Desde registrar una empresa unipersonal hasta fijar una tarifa por hora que realmente cubra impuestos y gasolina — un vistazo a cómo ayudamos a un negocio de una sola persona a comenzar de forma legal.",
+      "program": "Apoyo al pequeño negocio",
+      "date": "2026-11-02"
+    }
+  },
+  "bodies": {
+    "how-newcomer-orientation-works": [
+      { "type": "p", "text": "Si llegó a Estados Unidos en los últimos años, probablemente notó que lo más difícil no es el idioma ni los trámites. Son las reglas pequeñas e invisibles que todo el mundo parece conocer. ¿Cómo hablar con un arrendador cuando algo se rompe? ¿Qué es un «co-pay» y por qué el médico lo pide? ¿Es grosero pedir un aumento a su jefe, o es grosero no pedirlo? ¿Por qué todo formulario pide un número de Seguro Social y qué hace cuando aún no lo tiene?" },
+      { "type": "p", "text": "«Orientación para recién llegados» es donde trabajamos esas preguntas juntos. Este artículo explica qué es el programa, para quién es y cómo luce la primera sesión." },
+      { "type": "h2", "text": "Para quién es el programa" },
+      { "type": "p", "text": "Es para personas adultas que llegaron recientemente a Estados Unidos como inmigrantes o refugiados. No preguntamos por qué vía llegó — reasentamiento, asilo, parol humanitario, reunificación familiar, visa de trabajo u otra — y no se requiere nivel de inglés. Trabajamos con personas que hablan solo su primer idioma y con personas cuyo inglés ya es sólido pero que aún se sienten perdidas cuando llega un formulario por correo." },
+      { "type": "p", "text": "No necesita llegar con una pregunta específica. «Acabo de llegar y no sé por dónde empezar» es uno de los motivos más frecuentes para contactarnos, y es un buen motivo." },
+      { "type": "h2", "text": "Qué cubre una sesión" },
+      { "type": "p", "text": "Cada sesión gira en torno a uno o dos temas específicos. Cubrimos cuatro áreas por rotación, y la mayoría asiste a una mezcla:" },
+      { "type": "ul", "items": [
+        "**Cómo operan los lugares de trabajo en EE. UU.** Cómo luce una entrevista aquí, cómo se organizan los recibos de nómina y los impuestos, qué derechos tiene un empleado, cómo plantear un problema a un supervisor sin poner en riesgo el empleo. Y también las partes que no se traducen bien de otros países — como por qué la mayoría de los empleos no da una libreta de trabajo sellada.",
+        "**Servicios locales.** Cómo abrir una cuenta bancaria sin un historial de crédito largo. Cómo funcionan el seguro médico y el sistema de clínicas. Cómo matricular a un hijo en la escuela y qué significan «IEP» y «ESL». Cómo usar el transporte público y el ride-sharing. A dónde llamar cuando algo falla en casa y el arrendador no responde.",
+        "**Recursos comunitarios.** Ayuda alimentaria, asistencia legal, clases de inglés gratuitas, apoyo al cuidado infantil y las organizaciones locales que, en silencio, hacen gran parte del trabajo de poner a las personas recién llegadas en pie. Le ayudamos a identificar cuáles son relevantes para su situación — no todas lo son, y algunas están abiertas solo a grupos específicos.",
+        "**Próximos pasos prácticos.** Al final de la sesión hay una cosa que hará esta semana, y una persona — un mentor o alguien del grupo — a quien puede recurrir si se traba."
+      ] },
+      { "type": "h2", "text": "Cómo lo hacemos" },
+      { "type": "p", "text": "La orientación utiliza tres formatos, según lo que mejor le funcione:" },
+      { "type": "p", "text": "**Los talleres** son sesiones en grupos pequeños, generalmente de 60 a 90 minutos, sobre un tema a la vez. Alguien que conoce bien el tema — a menudo un voluntario que trabajó en ese sistema — lo explica, y luego hay tiempo para preguntas y los detalles de cada situación." },
+      { "type": "p", "text": "**Los grupos de apoyo entre pares** son más pequeños y menos estructurados. Quienes llegaron hace dos años se sientan con quienes llegaron el mes pasado. La conversación es en el idioma común del grupo, y mucho de lo que se comparte es el tipo de consejo práctico que no está escrito en ningún lado — qué clínica acepta el seguro estatal, qué supermercado tiene la sección halal, qué autobús lleva al juzgado." },
+      { "type": "p", "text": "**La mentoría individual** es para cuando tiene un problema específico que no encaja en un grupo — un documento que no puede llenar, una conversación que necesita tener con un supervisor, una carta de un arrendador que no entiende. Un mentor se sentará con usted y lo resolverán, en persona o por teléfono, lo que sea más fácil." },
+      { "type": "h2", "text": "Lo que no cuesta" },
+      { "type": "p", "text": "Nada. No hay tarifa por los talleres, los grupos ni la mentoría. El programa se financia con donaciones y se ejecuta con la ayuda de mentores voluntarios." },
+      { "type": "h2", "text": "Cómo unirse" },
+      { "type": "p", "text": "Envíenos un mensaje a [nuestra página de contacto](/contact) o escriba a [help@betterstartusa.org](mailto:help@betterstartusa.org) y cuéntenos un poco sobre dónde está y qué intenta resolver. Le avisaremos cuándo comienza el próximo taller o grupo cerca y le emparejaremos con un mentor si eso es lo que necesita." },
+      { "type": "p", "text": "También puede leer más sobre el programa en la [página de Orientación para recién llegados](/programs/newcomer-orientation)." }
+    ],
+    "how-career-pathways-works": [
+      { "type": "p", "text": "Una de las conversaciones más difíciles con las personas recién llegadas va así: «Era ingeniero en mi país. ¿Puedo trabajar como ingeniero aquí?» La respuesta honesta suele ser «tal vez, y tomará tiempo — y mientras tanto, aquí hay tres empleos que podría empezar el mes que viene y que usan lo que ya sabe». Las Trayectorias profesionales son el programa donde tenemos esa conversación." },
+      { "type": "h2", "text": "Para quién es el programa" },
+      { "type": "p", "text": "Es para dos tipos de personas. La primera es alguien con experiencia laboral real de su país de origen — como maestro, enfermera, ingeniero, mecánico, contador, conductor, electricista, cocinero, auxiliar contable, cualquier cosa — que intenta entender cuánto vale esa experiencia en el mercado laboral estadounidense. La segunda es alguien sin historial laboral formal aún, que busca un primer empleo y le vendría bien ayuda para elegir por dónde empezar." },
+      { "type": "p", "text": "No necesita currículum para venir. No necesita hablar bien inglés. No necesita haber decidido una dirección. De hecho, cuanto antes venga, más útil será la primera sesión." },
+      { "type": "h2", "text": "Qué ocurre en una primera sesión" },
+      { "type": "p", "text": "Una primera sesión dura unos 60 a 90 minutos con un asesor. El asesor es un voluntario con experiencia en RR. HH., reclutamiento o una industria específica — alguien que ha mirado muchos currículums y sabe a quién están contratando los empleadores en su zona. Cubrimos cuatro cosas en este orden:" },
+      { "type": "ol", "items": [
+        "**Lo que ya sabe hacer.** No lo que dice su diploma — lo que ha hecho realmente. El proyecto que gestionó. El equipo que operó. Los pacientes que atendió. Los libros que llevó. Lo escribimos en inglés, con el vocabulario que usa un empleador estadounidense.",
+        "**Qué es realista en el mercado local ahora.** Qué empleos en su zona encajan con ese perfil hoy, cuáles pagan lo suficiente para vivir y cuáles tienen la distancia más corta hasta un primer sueldo. Somos honestos con los compromisos — un empleo que coincida exactamente con su formación puede estar a meses; uno que use la mayor parte puede estar disponible la próxima semana.",
+        "**Cuánto valen sus credenciales aquí.** Si tiene un diploma o una licencia profesional de su país, explicamos cómo funciona un servicio de evaluación de credenciales en EE. UU., qué empleos aceptarán la evaluación y qué más puede requerirse (un examen, una pasantía, un curso puente).",
+        "**Un plan por escrito.** Se lleva un plan de una página: el próximo paso, la persona a contactar, qué preparar y cuándo revisamos."
+      ] },
+      { "type": "h2", "text": "Qué pasa después" },
+      { "type": "p", "text": "Una sesión casi nunca basta. La mayoría vuelve tres o cuatro veces en unas semanas, a medida que el plan se encuentra con la vida real — una entrevista que no salió bien, un documento más difícil de obtener de lo esperado, una oferta que requiere una decisión. Las sesiones de seguimiento son más cortas y enfocadas. El mismo asesor sigue con usted, por lo que nada hay que volver a explicar." },
+      { "type": "p", "text": "También hacemos presentaciones cálidas cuando podemos. Trabajamos con una red pequeña de empleadores que contratan de este programa y que entienden lo que implica incorporar a alguien nuevo en el país — es una conversación distinta a postular en frío por una bolsa de empleo." },
+      { "type": "h2", "text": "Cuánto cuesta" },
+      { "type": "p", "text": "Nada. La asesoría es gratuita. Las evaluaciones de credenciales, cuando se necesitan, sí tienen tarifas que se pagan al servicio evaluador — le diremos exactamente qué esperar antes de comprometerse a una." },
+      { "type": "h2", "text": "Cómo obtener un asesor" },
+      { "type": "p", "text": "Escriba a [help@betterstartusa.org](mailto:help@betterstartusa.org?subject=Career%20Pathways) o use [nuestra página de contacto](/contact) y cuéntenos un poco sobre su trayectoria: qué tipo de trabajo ha hecho, dónde está en EE. UU. ahora y a qué espera llegar. Le emparejaremos con un asesor de experiencia afín y programaremos una primera sesión." },
+      { "type": "p", "text": "También puede leer más sobre el programa en la [página de Trayectorias profesionales](/programs/career-pathways)." }
+    ],
+    "how-hands-on-trade-training-works": [
+      { "type": "p", "text": "Mucho del trabajo que hacen las personas recién llegadas en su primer año en EE. UU. es físico: limpieza, reparaciones, pintura, jardinería, mudanzas. Hay demanda estable en casi todos los pueblos y no requiere un camino largo de escuela antes de ganar el primer sueldo. Lo que sí requiere es hacer el trabajo como los clientes estadounidenses esperan — con las herramientas correctas, la técnica correcta y los hábitos de seguridad correctos. Para eso existe la Capacitación práctica en oficios." },
+      { "type": "h2", "text": "Para quién es el programa" },
+      { "type": "p", "text": "Es para personas recién llegadas que quieren trabajar con sus manos. No necesita experiencia previa en el oficio — nuestros talleres están diseñados para quienes recién empiezan. Si tiene experiencia de su país de origen, también es bienvenido: mucho de lo que sabe le servirá, y el taller es la oportunidad de ver en qué el método estadounidense es distinto (qué herramientas, qué químicos, qué reglas de seguridad, qué papeleo)." },
+      { "type": "p", "text": "No necesita decidir un oficio antes de venir. Le explicamos cómo luce cada uno día a día, y puede probar uno o dos antes de comprometerse con una serie completa." },
+      { "type": "h2", "text": "Qué oficios cubrimos" },
+      { "type": "p", "text": "Nos enfocamos en oficios en los que se puede empezar a ganar sin años de escolaridad previa y con demanda local estable:" },
+      { "type": "ul", "items": [
+        "**Limpieza residencial y comercial.** Equipos, químicos y seguridad, agenda, precios y cómo luce una entrega profesional al cliente.",
+        "**Reparaciones menores en el hogar.** Arreglos comunes, herramientas básicas y uso seguro, medidas y cuándo un trabajo requiere un oficio con licencia (electricidad, gas, estructura).",
+        "**Pintura, drywall y acabados básicos.** Preparación de superficies, materiales y cómo lograr un resultado limpio que dure.",
+        "**Jardinería y trabajos estacionales.** Nociones de equipo, uso seguro de herramientas a gas y eléctricas y cómo funcionan las rutas recurrentes de clientes.",
+        "**Mudanzas y entregas ligeras.** Técnica de levantamiento, protección de la propiedad del cliente y nociones de operar un servicio de mudanza de una sola persona."
+      ] },
+      { "type": "h2", "text": "Cómo luce un día de taller" },
+      { "type": "p", "text": "Un taller es un grupo pequeño — generalmente de cinco a diez personas — impartido por un voluntario que ha hecho el trabajo profesionalmente durante años. El formato es sobre todo práctico. Damos una introducción breve al inicio y luego las herramientas están en sus manos con un trabajo real por delante. El instructor se detiene para mostrar la técnica correcta cuando toca, y pasa la mayor parte del tiempo circulando, observando y corrigiendo los detalles que hacen la diferencia entre un trabajo que el cliente adora y una queja." },
+      { "type": "p", "text": "Los talleres se realizan donde podamos hacerlos bien — el taller de un voluntario, el salón de una organización socia, un patio prestado. Proveemos materiales y herramientas del día. Usted trae ropa de trabajo y el almuerzo que quiera." },
+      { "type": "h2", "text": "Seguridad y estándares profesionales" },
+      { "type": "p", "text": "Hay dos cosas en todo taller, sin importar el oficio. Una es la seguridad: equipo de protección personal, uso correcto de herramientas y seguridad con escaleras, electricidad y químicos. Hacer el trabajo es una habilidad; volver a casa al final del día sin lesión es otra, y se construye desde el primer día." },
+      { "type": "p", "text": "La otra son los estándares profesionales — cómo se presenta, cómo deja un sitio de trabajo, cómo habla con un cliente. No son extras opcionales. Deciden si un cliente le vuelve a llamar y si le refiere a un amigo. Gran parte del crecimiento de un negocio de un oficio sucede por referencias, así que esto importa." },
+      { "type": "h2", "text": "Cuánto cuesta" },
+      { "type": "p", "text": "Nada. Materiales y herramientas se proveen para el taller. La técnica queda con usted." },
+      { "type": "h2", "text": "Cómo inscribirse" },
+      { "type": "p", "text": "Escriba a [help@betterstartusa.org](mailto:help@betterstartusa.org?subject=Trade%20Training) o a través de [la página de contacto](/contact) y cuéntenos qué oficio le interesa — o que quiere ver varios antes de decidir. Le pondremos en la lista para la siguiente sesión." },
+      { "type": "p", "text": "Más detalle sobre el programa en la [página de Capacitación práctica en oficios](/programs/hands-on-trade-training). Si piensa convertir lo que aprenda en su propio negocio, lea a continuación [cómo funciona Apoyo al pequeño negocio](/articles/how-small-business-support-works)." }
+    ],
+    "how-small-business-support-works": [
+      { "type": "p", "text": "Muchas personas recién llegadas terminan trabajando por su cuenta — no porque siempre lo planearan, sino porque suele ser la vía más rápida a un ingreso estable. Consigue un primer cliente, hace buen trabajo, llega un segundo, y antes de darse cuenta es un negocio. La pregunta es si es un negocio bien montado o uno al que le llegará una carta del estado en seis meses. Apoyo al pequeño negocio es donde ayudamos con el primero." },
+      { "type": "h2", "text": "Para quién es el programa" },
+      { "type": "p", "text": "Es para cualquiera que inicie — o piense seriamente en iniciar — un negocio de una persona. Suele ser alguien que terminó un taller de oficio y está por tomar sus primeros trabajos pagados. A veces es alguien que ya operaba un negocio en su país y ahora tiene que entender cómo funciona aquí. A veces es alguien con un primer cliente mañana que no sabe cuánto cobrar." },
+      { "type": "p", "text": "Son bienvenidas las personas en cualquier etapa. «No sé si es una buena idea» es un buen punto de partida, y «acabo de conseguir mi primer trabajo y no tengo idea de qué hacer» también." },
+      { "type": "h2", "text": "En qué ayudamos realmente" },
+      { "type": "p", "text": "Un pequeño negocio tiene unas seis piezas en movimiento en su primer año. Ayudamos con todas, empezando por las más urgentes:" },
+      { "type": "h3", "text": "Registrar el negocio" },
+      { "type": "p", "text": "Para una operación de una persona suele haber dos opciones: registrarse como propietario único o formar una LLC. Cada una tiene concesiones — costo, papeleo, protección de responsabilidad, cómo funcionan los impuestos. Repasamos cuál conviene a su situación, cómo presentar realmente el papeleo al estado y cómo obtener un EIN del IRS. Esto suele ser trabajo de una tarde, bien hecho una vez." },
+      { "type": "h3", "text": "Licencias y seguros" },
+      { "type": "p", "text": "Algunos oficios requieren una licencia estatal o local para trabajar legalmente. Otros no, pero aún requieren una licencia comercial de la ciudad. El seguro funciona parecido — algunos trabajos lo exigen por ley, otros por el cliente y otros por sentido común. Le ayudamos a identificar cuáles aplican a su oficio y ciudad, cómo obtenerlos y cómo encontrar una póliza asequible. Hacerlo antes del primer trabajo es mucho más barato que hacerlo tras un problema." },
+      { "type": "h3", "text": "Fijar tarifas" },
+      { "type": "p", "text": "Aquí muchos negocios nuevos pierden dinero sin darse cuenta. La tarifa por hora que parece «mucho dinero por hora» suele estar por debajo del salario mínimo una vez descontados gasolina, materiales, seguro, impuestos, equipo y las horas dedicadas a coordinar y cobrar. Hacemos las cuentas reales con usted y fijamos una tarifa que deje dinero al final del mes." },
+      { "type": "h3", "text": "Contabilidad básica" },
+      { "type": "p", "text": "No necesita software contable ni un MBA. Sí necesita saber, cada mes, qué entró, qué salió, qué pertenece al negocio y qué al hogar. Le ayudamos a montar un sistema simple — por lo general una hoja de cálculo o una app gratuita y una cuenta bancaria del negocio — que basta para presentar impuestos correctamente a fin de año y saber si el negocio está ganando dinero." },
+      { "type": "h3", "text": "Encontrar clientes" },
+      { "type": "p", "text": "Le ayudamos a conseguir los primeros trabajos sin gastar en publicidad que no se recupera. Listados locales, boca a boca, perfiles sencillos en línea y los canales específicos que funcionan en su oficio y zona. La meta es un flujo estable de clientes que venga sobre todo por referencias — así un negocio de una persona se vuelve sostenible." },
+      { "type": "h3", "text": "Impuestos, sin dramas" },
+      { "type": "p", "text": "Los impuestos de autoempleo funcionan distinto a estar en nómina, y la sorpresa llega en abril si nadie le avisó. Le explicaremos cuánto apartar cada mes y le referiremos a un preparador de impuestos que entienda de pequeños negocios." },
+      { "type": "h2", "text": "Cómo funciona una sesión" },
+      { "type": "p", "text": "Una primera sesión dura unos 60 a 90 minutos. Miramos con cuidado dónde está ahora — oficio, ubicación, de dónde vendrán los primeros clientes, qué documentos tiene — y definimos los próximos tres pasos. Las sesiones de seguimiento trabajan esos pasos con usted, uno a la vez." },
+      { "type": "p", "text": "Los asesores son dueños voluntarios de pequeños negocios, contadores y, a veces, un agente de seguros o paralegal. No tomamos participación en el negocio ni vendemos nada. El negocio es suyo." },
+      { "type": "h2", "text": "Cuánto cuesta" },
+      { "type": "p", "text": "Nada de nuestra parte. Las tarifas de registro estatal, de licencia comercial y las primas de seguro las paga el dueño del negocio. Los montos dependen del estado, la ciudad y el oficio — le mostraremos exactamente qué esperar antes de comprometerse." },
+      { "type": "h2", "text": "Cómo empezar" },
+      { "type": "p", "text": "Escriba a [help@betterstartusa.org](mailto:help@betterstartusa.org?subject=Small%20Business%20Support) o a través de [nuestra página de contacto](/contact) y cuéntenos un poco sobre lo que piensa iniciar. Coordinaremos una primera reunión con un asesor de negocios cuya trayectoria encaje." },
+      { "type": "p", "text": "También puede leer más en la [página de Apoyo al pequeño negocio](/programs/small-business-support)." }
+    ]
+  }
+}

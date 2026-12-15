@@ -4,13 +4,16 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "prebuild": "node scripts/validate-translations.mjs && node scripts/generate-sitemap.mjs",
     "build": "next build",
     "build:static": "next build",
     "start": "next start",
     "export": "next build",
     "lint": "next lint",
     "setup": "npm install && npm run build",
-    "test": "npm --prefix donation-backend test && npm --prefix submissions-backend test"
+    "test": "npm --prefix donation-backend test && npm --prefix submissions-backend test",
+    "i18n:validate": "node scripts/validate-translations.mjs",
+    "i18n:sitemap": "node scripts/generate-sitemap.mjs"
   },
   "dependencies": {
     "@stripe/react-stripe-js": "^7.1.0",

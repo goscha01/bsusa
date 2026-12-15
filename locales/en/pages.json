@@ -1,0 +1,544 @@
+{
+  "home": {
+    "title": "Better Start USA Foundation, Inc. — Build your future in America",
+    "description": "BSUSA helps immigrants in the United States find their path forward — from first steps in America to professional success and business ownership. Six programs, two paths.",
+    "heroEyebrow": "A better start for newcomers",
+    "heroTitle": "Build your future in America",
+    "heroIntro": "From your first steps in the United States to professional success and business ownership, Better Start USA helps immigrants find their path forward — with free education, mentorship, and connections to independent professionals.",
+    "missionEyebrow": "Our mission",
+    "missionBody": "We help immigrants and refugees build stable lives in the United States: language, emotional support, practical knowledge of everyday life, and the career, entrepreneurship, and business-acquisition education they need to become self-sufficient.",
+    "personalEyebrow": "Personal Integration",
+    "personalTitle": "Everything you need for your first chapter in America",
+    "personalBody": "Language, emotional support, and the practical knowledge of how daily life works here.",
+    "economicEyebrow": "Economic Development",
+    "economicTitle": "When you're ready to build something that lasts",
+    "economicBody": "Employment, entrepreneurship, and business acquisition — with mentorship and neutral professional referrals.",
+    "stepsEyebrow": "How BSUSA works",
+    "stepsTitle": "Three steps to the next thing you need",
+    "step1Title": "1. Tell us what you need",
+    "step1Body": "One short form covers every program. You can select more than one.",
+    "step2Title": "2. Short assessment",
+    "step2Body": "A few extra questions about your situation so we can propose a sensible first step.",
+    "step3Title": "3. Meet a mentor",
+    "step3Body": "We follow up by email or phone with your next step and introduce you to the right person.",
+    "ctaTitle": "Help a newcomer get started",
+    "ctaBody": "Every workshop, mentor hour, and small business we help launch is paid for by donations and the time of volunteers. There are three ways to help.",
+    "ctaDonate": "Donate",
+    "ctaVolunteer": "Volunteer",
+    "ctaPartner": "Partner",
+    "programSummaries": {
+      "english": "Everyday and professional English, conversation practice, pronunciation, and interview communication.",
+      "emotional-support": "Peer support, one-on-one mentoring, and connections to licensed professionals.",
+      "life-in-america": "Immigration and legal resources, banking and credit, financial literacy, community integration.",
+      "career": "Resume, interview, foreign-credential guidance, hands-on trade training, and employer introductions.",
+      "start-business": "Business planning, registration and licensing, setting rates, bookkeeping, and mentorship.",
+      "buy-business": "Buyer-readiness assessment, ownership models, broker referrals, and E-2 investor-visa education."
+    }
+  },
+  "about": {
+    "title": "About — Better Start USA Foundation, Inc.",
+    "description": "Better Start USA Foundation, Inc. is a Florida-registered nonprofit providing adult education to immigrants and refugees in the United States.",
+    "heroEyebrow": "About us",
+    "heroTitle": "About Better Start USA Foundation, Inc.",
+    "heroIntro": "A nonprofit helping immigrants and refugees get a foothold in American life and work.",
+    "missionHeading": "Our mission",
+    "missionBody": "We provide adult education to immigrants and refugees in the U.S.: workshops on American life and work, career guidance, hands-on training in trades, job readiness and self-employment skills, so they can become self-sufficient.",
+    "serveHeading": "Who we serve",
+    "serveBody1": "We work with adults who have recently arrived in the United States as immigrants or refugees and are trying to build a stable life here. Many have skills and work experience from their home country but face unfamiliar systems: how American workplaces operate, how licensing and credentialing works, where to go for everyday services, how to find a first job, how to start a small business of their own.",
+    "serveBody2Prefix": "Our programs are ",
+    "serveBody2Highlight": "free to participants",
+    "serveBody2Suffix": " and open regardless of language background, immigration pathway, or prior schooling.",
+    "doHeading": "What we do",
+    "doBody": "We run four programs that cover the main stages a newcomer passes through on the way to self-sufficiency:",
+    "steps": [
+      { "title": "Newcomer Orientation", "text": "Understanding how everyday life works here." },
+      { "title": "Career Pathways", "text": "Assessing skills and choosing a realistic direction." },
+      { "title": "Hands-On Trade Training", "text": "Practical workshops in accessible trades." },
+      { "title": "Small Business Support", "text": "Getting a one-person business up and running legally." }
+    ],
+    "registration": {
+      "heading": "Registration",
+      "legalNameLabel": "Legal name",
+      "legalName": "Better Start USA Foundation, Inc.",
+      "stateLabel": "State of registration",
+      "stateValue": "Florida",
+      "einLabel": "EIN",
+      "einValue": "43-2597508",
+      "taxLabel": "Federal tax status",
+      "taxBody": "Recognized as a tax-exempt public charity under IRC Section 501(c)(3), classified under 170(b)(1)(A)(vi). Contributions are deductible under IRC Section 170. IRS determination letter dated November 10, 2026; effective date of exemption October 14, 2026.",
+      "flLabel": "Florida solicitation registration",
+      "flValue": "#CH[pending FDACS registration]",
+      "contactLabel": "Contact",
+      "annualNote": "Annual reports and additional registration documents are available on request from info@betterstartusa.org and will be posted here as they are issued."
+    },
+    "howHeading": "How we work",
+    "values": [
+      { "title": "Practical", "text": "Everything we teach is something a person can use in the next week — not theory, not a certificate for its own sake." },
+      { "title": "Peer-supported", "text": "People who arrived two years ago mentor people who arrived last month. That is how the knowledge actually transfers." },
+      { "title": "Safe and legal", "text": "Trade training is taught by experienced practitioners with a focus on safety. Business support covers licensing and insurance from the start." }
+    ],
+    "video": {
+      "eyebrow": "A note from our president",
+      "heading": "Education creates opportunity.",
+      "body": "Georgiy Sayapin, President and Founder of Better Start USA Foundation, on why the work matters and how donations go directly to the small, concrete things our programs run on.",
+      "ctaLabel": "Support our work"
+    },
+    "leadershipHeading": "Leadership",
+    "leadershipBody": "Our Board of Directors is responsible for the governance, finances, and strategic direction of the Corporation under its Bylaws. Officers are elected annually by the Board.",
+    "officers": [
+      { "name": "Georgiy Sayapin", "role": "President" },
+      { "name": "Ruslan Zaichkou", "role": "Secretary" },
+      { "name": "Tatsiana Astashonak", "role": "Treasurer" }
+    ],
+    "nondiscrimination": {
+      "heading": "Non-discrimination",
+      "p1": "Better Start USA Foundation, Inc. does not discriminate on the basis of race, color, religion, national origin, ancestry, ethnicity, age, sex, gender identity or expression, sexual orientation, marital status, disability, medical condition, veteran status, or any other characteristic protected by law, in its programs, in employment, in volunteer engagement, or in outreach.",
+      "p2Prefix": "We endeavor to make our programs, materials, and services accessible to the people we serve, and to make reasonable accommodation for people with disabilities. To request an accommodation or report a concern, email ",
+      "p2Suffix": "."
+    },
+    "getInvolvedHeading": "Get involved",
+    "getInvolvedBody": "Donate, volunteer, or partner with us to help a newcomer get started.",
+    "donate": "Donate",
+    "contactUs": "Contact us"
+  },
+  "contact": {
+    "title": "Contact — Better Start USA Foundation, Inc.",
+    "description": "Contact Better Start USA Foundation, Inc. — email info@betterstartusa.org, or use the form on this page. Nonprofit registered in the State of Florida.",
+    "heroEyebrow": "Contact",
+    "heroTitle": "Contact us",
+    "heroIntro": "Questions about the programs, requests to volunteer or partner, press, or anything else — we read every message.",
+    "formHeading": "Send a message",
+    "formIntroPrefix": "This form opens an email draft in your mail app, pre-filled with what you entered. If you prefer, you can email ",
+    "formIntroSuffix": " directly.",
+    "nameLabel": "Your name",
+    "emailLabel": "Your email",
+    "reasonLabel": "What's this about?",
+    "messageLabel": "Message",
+    "reasonOptions": {
+      "general": "General question",
+      "join-a-program": "Joining a program",
+      "volunteer": "Volunteering",
+      "donate": "Donating",
+      "partner": "Partnership",
+      "press": "Press"
+    },
+    "submitButton": "Open email draft",
+    "submittedPrefix": "Your email app should have opened. If not, write to ",
+    "submittedSuffix": ".",
+    "directEyebrow": "Direct contact",
+    "emailHeading": "Email",
+    "emailBody": "We read this mailbox and reply within a few business days.",
+    "addressHeading": "Mailing address",
+    "addressBody1": "Better Start USA Foundation, Inc.",
+    "addressBody2": "c/o Georgiy Sayapin, Registered Agent",
+    "addressBody3": "2501 S Ocean Dr, Apt 1104",
+    "addressBody4": "Hollywood, FL 33019",
+    "addressNote": "Program sites are in different places depending on the workshop — email first if you plan to visit in person.",
+    "orgHeading": "Organization details",
+    "orgLegalLabel": "Legal name:",
+    "orgLegalValue": "Better Start USA Foundation, Inc.",
+    "orgStateLabel": "State of registration:",
+    "orgStateValue": "Florida.",
+    "orgEinLabel": "EIN:",
+    "orgEinValue": "43-2597508",
+    "orgTaxLabel": "Federal tax status:",
+    "orgTaxValue": "501(c)(3) public charity under 170(b)(1)(A)(vi) (IRS determination letter dated November 10, 2026; effective October 14, 2026)."
+  },
+  "waysToHelp": {
+    "title": "Ways to help — Better Start USA Foundation, Inc.",
+    "description": "Donate, volunteer, or partner with Better Start USA Foundation, Inc. — a 501(c)(3) nonprofit providing adult education to immigrants and refugees.",
+    "heroEyebrow": "Ways to help",
+    "heroTitle": "Help a newcomer get started",
+    "heroIntro": "There are three practical ways to help: fund a workshop, give a few hours of your time, or send participants our way.",
+    "donateHeading": "Donate",
+    "donateBody": "Every workshop, mentor hour, bus pass, and filing fee is funded by donors. Any amount helps.",
+    "donateCta": "Give to BSUSA",
+    "volunteerHeading": "Volunteer",
+    "volunteerBody": "Mentor a participant, help with a trade workshop, support a career clinic, or offer professional expertise in bookkeeping, immigration law, or small business.",
+    "volunteerCta": "Volunteer with us",
+    "partnerHeading": "Partner",
+    "partnerBody": "Employers, trade schools, legal clinics, licensed professionals, and community organizations who want to collaborate — please reach out.",
+    "partnerCta": "Partner with us",
+    "giveNowHeading": "How to give right now",
+    "giveNowBody": "Online giving is the simplest option. For check, wire, or in-kind contributions, email ",
+    "taxNote": "Better Start USA Foundation, Inc. is a 501(c)(3) public charity (EIN 43-2597508). Contributions are tax-deductible to the extent allowed by law."
+  },
+  "privacy": {
+    "title": "Privacy Policy — Better Start USA Foundation, Inc.",
+    "description": "How Better Start USA Foundation, Inc. collects, uses, and protects the information of program participants, volunteers, donors, and website visitors.",
+    "heroEyebrow": "Privacy",
+    "heroTitle": "Privacy Policy",
+    "heroIntro": "How we collect, use, and protect the information of participants, volunteers, donors, and website visitors.",
+    "translationNote": "This is an informational translation of our English-language Privacy Policy. In case of conflict, the English version controls.",
+    "effective": "Effective date: December 14, 2026",
+    "sections": [
+      {
+        "heading": "What this policy covers",
+        "body": "This policy describes how Better Start USA Foundation, Inc. (\"BSUSA,\" \"we\") collects, uses, and protects information when you visit www.betterstartusa.org, apply to a program, volunteer, inquire about a partnership, or make a donation."
+      },
+      {
+        "heading": "Information we collect",
+        "body": "We collect information you provide to us: name, email, phone, country/state/city, preferred language, English proficiency, program interests, assessment answers (for program applications), volunteer skills and availability, partnership details, and billing information (for donations — handled by Stripe, not stored on our servers). We also collect limited technical data (browser, device, approximate location) through analytics."
+      },
+      {
+        "heading": "How we use it",
+        "body": "We use your information to match you with programs, follow up on your application or inquiry, process donations, send acknowledgment letters, improve the site, and report anonymized program impact. We do not sell or rent your information. We do not send marketing email."
+      },
+      {
+        "heading": "Who sees it",
+        "body": "Program applications are seen by BSUSA staff and volunteer coordinators only. Donation records are handled by Stripe and our accountants. We may share anonymized, aggregated information with funders and in public reports. We do not share names, emails, assessment details, or financial information with advertising or analytics platforms."
+      },
+      {
+        "heading": "Cookies and analytics",
+        "body": "The site uses Google Tag Manager to fire anonymous events (page views, donation funnel milestones, apply/volunteer/partner submissions). No names, emails, financial amounts, or sensitive program categories are placed into the dataLayer. See our analytics file in the public repository for the full list of tracked events."
+      },
+      {
+        "heading": "How long we keep it",
+        "body": "Program applications are retained while the applicant is active in a program and for seven years thereafter for grant and audit purposes. Donation records are retained for seven years for IRS purposes. Volunteer and partnership records are retained while the engagement is active and for three years thereafter."
+      },
+      {
+        "heading": "Your rights",
+        "body": "You may request access to, correction of, or deletion of your records at any time by emailing privacy@betterstartusa.org. We will respond within 30 days. If deletion conflicts with a legal retention obligation (e.g., IRS donation records), we will explain the conflict."
+      },
+      {
+        "heading": "Security",
+        "body": "Data is stored in access-controlled cloud systems (AWS and Stripe). Payment details never touch our servers. Access is limited to staff and volunteers who need it to perform their role."
+      },
+      {
+        "heading": "Children",
+        "body": "Our programs serve adults. We do not knowingly collect information from children under 16. If you believe a minor has submitted information, email privacy@betterstartusa.org and we will delete it."
+      },
+      {
+        "heading": "Contact",
+        "body": "Questions about this policy or your records: privacy@betterstartusa.org. General inquiries: info@betterstartusa.org."
+      }
+    ]
+  },
+  "terms": {
+    "title": "Terms of Service — Better Start USA Foundation, Inc.",
+    "description": "Terms of use for the Better Start USA Foundation, Inc. website, program applications, and online services.",
+    "heroEyebrow": "Terms",
+    "heroTitle": "Terms of Service",
+    "heroIntro": "The ground rules for using the Better Start USA Foundation website, applying to a program, volunteering, and interacting with our services.",
+    "translationNote": "This is an informational translation of our English-language Terms of Service. In case of conflict, the English version controls.",
+    "effective": "Effective date: December 14, 2026",
+    "sections": [
+      {
+        "heading": "Agreement",
+        "body": "By using www.betterstartusa.org or submitting any form, you agree to these Terms. If you do not agree, please do not use the site."
+      },
+      {
+        "heading": "Who we are",
+        "body": "Better Start USA Foundation, Inc. (\"BSUSA\") is a 501(c)(3) nonprofit corporation registered in the State of Florida. EIN: 43-2597508. Contact: info@betterstartusa.org."
+      },
+      {
+        "heading": "Program participation",
+        "body": "Programs are free to eligible adult participants. Enrollment is subject to availability, applicant fit, and program capacity. Acceptance is not guaranteed. We do not provide immigration legal advice, medical care, or clinical mental-health services; we may refer you to independent licensed professionals. Referrals are not endorsements. You remain free to choose any professional you wish."
+      },
+      {
+        "heading": "Volunteers",
+        "body": "Volunteer engagements are at-will on both sides. Volunteers are not employees, agents, or representatives of BSUSA except as specifically authorized in writing. Volunteers agree to follow our participant-safety and non-discrimination policies."
+      },
+      {
+        "heading": "Donations",
+        "body": "Donations to BSUSA are tax-deductible to the extent allowed by law. Payments are processed by Stripe. Refunds for erroneous donations may be requested within 30 days by emailing donations@betterstartusa.org — we confirm refunds in writing and your card statement will show the reversal within 5–10 business days."
+      },
+      {
+        "heading": "No warranty",
+        "body": "The website and program materials are provided \"as is.\" We make no warranty that the site is uninterrupted, error-free, or that information on it is current or complete. Program content, schedules, and availability may change."
+      },
+      {
+        "heading": "Limitation of liability",
+        "body": "To the maximum extent permitted by law, BSUSA, its officers, directors, volunteers, and contractors are not liable for indirect, incidental, consequential, or punitive damages arising from your use of the site, the programs, or any referred professional's services. Our aggregate liability shall not exceed one hundred US dollars ($100)."
+      },
+      {
+        "heading": "Intellectual property",
+        "body": "All content on this site (text, graphics, logo, course materials) is owned by BSUSA or used with permission. You may share links, cite materials with attribution, and print pages for personal or educational use. You may not reproduce or commercially redistribute materials without written permission."
+      },
+      {
+        "heading": "Governing law",
+        "body": "These Terms are governed by the laws of the State of Florida without regard to its conflict-of-law rules. Any dispute shall be brought in the state or federal courts located in Broward County, Florida."
+      },
+      {
+        "heading": "Changes",
+        "body": "We may update these Terms as programs and policies evolve. We will post the effective date of the current version on this page. Material changes will be communicated by email to active participants and volunteers."
+      },
+      {
+        "heading": "Contact",
+        "body": "Questions about these Terms: info@betterstartusa.org."
+      }
+    ]
+  },
+  "volunteer": {
+    "title": "Volunteer — Better Start USA Foundation, Inc.",
+    "description": "Volunteer with BSUSA — mentor newcomers, teach a trade workshop, help with career coaching, or offer professional expertise.",
+    "heroEyebrow": "Volunteer",
+    "heroTitle": "Volunteer with us",
+    "heroIntro": "A few hours a month, concrete skills, and a steady hand go further than most people realize. Here is how we match volunteers to work that fits.",
+    "introHeading": "Who we need",
+    "introBody": "We work with adult immigrants and refugees across six programs. The most useful volunteers are people with lived or professional experience in one of these areas, who are comfortable explaining things clearly, and who can commit a predictable amount of time each month.",
+    "rolesHeading": "What you could do",
+    "roles": [
+      { "title": "Program mentor", "text": "One-on-one with a participant for an hour or two a month — career advice, encouragement, practical introductions." },
+      { "title": "Trade workshop helper", "text": "Assist an experienced trainer at a hands-on workshop (tools, safety, prep)." },
+      { "title": "Conversation partner", "text": "Weekly English conversation practice with a learner." },
+      { "title": "Translator / interpreter", "text": "Russian, Spanish, Ukrainian, Belarusian, Arabic, Dari, Haitian Creole, or other — session-by-session." },
+      { "title": "Professional pro-bono", "text": "Licensed immigration attorneys, CPAs, LCSWs, LPCs, bookkeepers, SBDC advisors — short consultative referrals." },
+      { "title": "Operations / events", "text": "Set-up for an event, data entry, website edits, photography at a workshop." }
+    ],
+    "formHeading": "Volunteer application",
+    "formIntro": "Tell us a bit about yourself and what you'd like to help with. We follow up by email within a few business days.",
+    "nameLabel": "Full name *",
+    "emailLabel": "Email *",
+    "phoneLabel": "Phone",
+    "cityLabel": "City / state",
+    "interestsLabel": "What would you like to help with? (select all that apply)",
+    "skillsLabel": "Relevant skills, certifications, or experience",
+    "skillsPlaceholder": "e.g. 10 years as an electrician; licensed RN; native Spanish speaker; SBDC mentor",
+    "languagesLabel": "Languages you're comfortable using",
+    "availabilityLabel": "How much time can you give?",
+    "availabilityOptions": {
+      "": "Choose one",
+      "monthly-few": "A few hours a month",
+      "weekly-few": "A few hours a week",
+      "event": "Single event or project",
+      "other": "Other / let's talk"
+    },
+    "startLabel": "When could you start?",
+    "startPlaceholder": "e.g. right away, after January, flexible",
+    "aboutLabel": "Anything else we should know?",
+    "aboutPlaceholder": "Why you want to volunteer, who referred you, or questions you have.",
+    "consentHeading": "Consent",
+    "consentPrivacyPrefix": "I have read and agree to the ",
+    "consentPrivacyLink": "Privacy Policy",
+    "consentPrivacyAnd": " and ",
+    "consentTermsLink": "Terms of Service",
+    "consentPrivacySuffix": ". *",
+    "consentContactBody": "I consent to BSUSA contacting me about volunteer opportunities and following up on this application. BSUSA will not share my information with third parties without further consent. *",
+    "submitButton": "Submit volunteer application",
+    "submitting": "Submitting…",
+    "privacyNote": "BSUSA only uses this information to coordinate volunteer engagements. We never send names, emails, or phone numbers to advertising or analytics platforms.",
+    "errorNameEmail": "Please fill in your name and email.",
+    "errorEmailInvalid": "Please enter a valid email address.",
+    "errorConsent": "Please acknowledge the two required consent items.",
+    "errorNetwork": "We couldn't reach our server. Please try again in a moment, or email help@betterstartusa.org.",
+    "errorService": "Our submissions service is temporarily unavailable. Please email help@betterstartusa.org and we will follow up.",
+    "errorGeneric": "Something went wrong on our side. Please try again, or email help@betterstartusa.org.",
+    "successTitle": "Thank you — Better Start USA Foundation, Inc.",
+    "successHeroEyebrow": "Thank you",
+    "successHeroTitle": "We received your application.",
+    "successHeroIntro": "A coordinator will follow up by email within a few business days to talk through next steps.",
+    "successNextStepsHeading": "Your next steps",
+    "successNextStepsBodyPrefix": "If you did not hear back within five business days, please check your spam folder or email ",
+    "successNextStepsBodySuffix": ".",
+    "successPreviewNote": "Preview mode: the submissions backend is not yet configured in this environment. Your entry was not stored.",
+    "successLookPrograms": "Look at the programs",
+    "successBackHome": "Back to homepage"
+  },
+  "partners": {
+    "title": "Partners — Better Start USA Foundation, Inc.",
+    "description": "Partner with BSUSA — employers, educators, legal and clinical professionals, SBDCs, community organizations, and major donors. We refer newcomers to independent professionals.",
+    "heroEyebrow": "Partners",
+    "heroTitle": "Partner with us",
+    "heroIntro": "Employers, trade schools, legal clinics, SBDCs, licensed professionals, and community organizations — this is how we work together on behalf of newcomers.",
+    "introHeading": "Who we partner with",
+    "intro": "Our participants come to us for one or two concrete steps — a training workshop, a first job lead, a licensing conversation, a reliable attorney referral. Partners make those steps possible. We maintain relationships with:",
+    "partnerTypes": [
+      { "title": "Employers", "text": "Companies in construction, trades, hospitality, healthcare support, and technology willing to interview or hire our career participants." },
+      { "title": "Trade schools & SBDCs", "text": "Vocational programs and Small Business Development Centers that can host joint workshops or admit referred participants." },
+      { "title": "Legal clinics & immigration attorneys", "text": "For E-2 investor-visa education, work-authorization questions, or community legal nights." },
+      { "title": "Licensed clinicians & peer-support networks", "text": "LCSWs, LPCs, bilingual therapists, 988 partners, and peer-support groups serving immigrant communities." },
+      { "title": "Business brokers & M&A advisors", "text": "For Buy a Business participants — neutral referrals, buyer-readiness assessments, deal-structure education." },
+      { "title": "Community organizations & faith groups", "text": "ESL groups, mutual aid networks, resettlement agencies, and faith communities serving newcomers." }
+    ],
+    "principlesHeading": "Our referral principles",
+    "principles": [
+      { "title": "Neutral referrals", "text": "We do not sell leads. We refer participants to multiple independent partners and let the participant choose." },
+      { "title": "Transparent conflicts", "text": "If a staff member or board member has any financial interest with a partner, we disclose it to the participant and recuse the staff member from the referral decision." },
+      { "title": "No kickbacks", "text": "We do not accept referral fees, commissions, or revenue shares from partners. Partner donations are accepted and acknowledged separately from referral relationships." },
+      { "title": "Participant confidentiality", "text": "We do not share applicant information with partners without specific consent." }
+    ],
+    "formHeading": "Partner inquiry",
+    "formIntro": "Tell us about your organization and how you'd like to work with us. We'll follow up by email within a few business days.",
+    "orgNameLabel": "Organization name *",
+    "websiteLabel": "Website",
+    "nameLabel": "Your name *",
+    "roleLabel": "Your role",
+    "emailLabel": "Work email *",
+    "phoneLabel": "Phone",
+    "categoryLabel": "What best describes you? *",
+    "categoryOptions": {
+      "": "Choose one",
+      "employer": "Employer",
+      "trade-school-sbdc": "Trade school / SBDC",
+      "legal-clinic": "Legal clinic / immigration attorney",
+      "clinician": "Licensed clinician / peer support",
+      "business-broker": "Business broker / M&A advisor",
+      "community-org": "Community organization",
+      "major-gift": "Major-gift donor / foundation",
+      "other": "Other"
+    },
+    "interestLabel": "What kind of collaboration are you interested in?",
+    "interestPlaceholder": "e.g. hire referred graduates; host a joint workshop; accept referred immigration cases; underwrite a cohort",
+    "relationshipLabel": "Any existing relationship with BSUSA?",
+    "relationshipPlaceholder": "optional — prior conversations, volunteer, donor history, etc.",
+    "jointHeading": "Major-gift inquiry (optional)",
+    "sponsorshipInterestLabel": "Are you inquiring about sponsorship or a major gift?",
+    "sponsorshipInterestHelp": "Check the box if this inquiry is about a corporate sponsorship, multi-year pledge, or foundation grant above the online-giving range.",
+    "sponsorshipInterestText": "Yes, this is about a sponsorship or major gift",
+    "sponsorshipRangeLabel": "Approximate range",
+    "sponsorshipRangeOptions": {
+      "": "Choose one",
+      "under-10k": "Under $10,000",
+      "10k-49k": "$10,000 – $49,999",
+      "50k-99k": "$50,000 – $99,999",
+      "100k-plus": "$100,000 or more",
+      "not-sure": "Not sure"
+    },
+    "sponsorshipTimingLabel": "Target timing",
+    "sponsorshipTimingPlaceholder": "e.g. this quarter, Q1 2027, next fiscal year",
+    "sponsorshipRestrictedLabel": "Any restrictions or program preferences?",
+    "sponsorshipRestrictedPlaceholder": "e.g. restricted to Hands-On Trade Training; sponsorship of a specific cohort",
+    "aboutLabel": "Anything else we should know?",
+    "aboutPlaceholder": "Context, timelines, or questions.",
+    "consentPrivacyPrefix": "I have read and agree to the ",
+    "consentPrivacyLink": "Privacy Policy",
+    "consentPrivacyAnd": " and ",
+    "consentTermsLink": "Terms of Service",
+    "consentPrivacySuffix": ". *",
+    "consentContactBody": "I consent to BSUSA contacting me about this inquiry. BSUSA will not share my information with third parties without further consent. *",
+    "submitButton": "Submit partner inquiry",
+    "submitting": "Submitting…",
+    "privacyNote": "This form is only used to coordinate partnership conversations. No partner details are sent to advertising or analytics platforms.",
+    "errorNameEmail": "Please fill in your name and work email.",
+    "errorEmailInvalid": "Please enter a valid email address.",
+    "errorOrg": "Please provide your organization name.",
+    "errorCategory": "Please choose a category that best describes you.",
+    "errorConsent": "Please acknowledge the two required consent items.",
+    "errorNetwork": "We couldn't reach our server. Please try again in a moment, or email help@betterstartusa.org.",
+    "errorService": "Our submissions service is temporarily unavailable. Please email help@betterstartusa.org and we will follow up.",
+    "errorGeneric": "Something went wrong on our side. Please try again, or email help@betterstartusa.org.",
+    "successTitle": "Thank you — Better Start USA Foundation, Inc.",
+    "successHeroEyebrow": "Thank you",
+    "successHeroTitle": "We received your inquiry.",
+    "successHeroIntro": "A team member will follow up by email within a few business days to arrange next steps.",
+    "successNextStepsHeading": "Your next steps",
+    "successNextStepsBodyPrefix": "If you do not hear back within five business days, please check your spam folder or email ",
+    "successNextStepsBodySuffix": ".",
+    "successPreviewNote": "Preview mode: the submissions backend is not yet configured in this environment. Your inquiry was not stored.",
+    "successBackHome": "Back to homepage",
+    "successExplorePrograms": "Explore programs"
+  },
+  "donate": {
+    "title": "Donate — Better Start USA Foundation, Inc.",
+    "description": "Donate to Better Start USA Foundation, Inc., a 501(c)(3) nonprofit providing adult education to immigrants and refugees in the United States. EIN 43-2597508.",
+    "heroEyebrow": "Support our work",
+    "heroTitle": "Donate",
+    "heroIntro": "Your gift funds the small, concrete things our programs run on — a bus pass to an interview, a translation of a diploma, a filing fee for a first business.",
+    "navAria": "On this page",
+    "navGive": "How to give",
+    "navTax": "Tax-deductibility",
+    "navRights": "Your rights as a donor",
+    "whatHeading": "What your gift funds",
+    "whatBody": "Better Start USA Foundation runs adult education for immigrants and refugees: workshops on American life and work, career guidance, hands-on trade training, and small business support. Donations go directly to program costs — not overhead campaigns.",
+    "uses": [
+      { "title": "Workshop materials", "text": "Tools, safety gear, and consumables for a hands-on trade workshop." },
+      { "title": "Transportation", "text": "Bus passes so a participant can get to an interview, a job site, or a class." },
+      { "title": "Business filing fees", "text": "State registration, licensing, and permit fees to help a newcomer get legal." },
+      { "title": "Document translation", "text": "Certified translation of diplomas, licenses, and other records needed for work." }
+    ],
+    "waysHeading": "Ways to give",
+    "ways": [
+      { "title": "One-time gift", "text": "Any amount helps. Email us for check or bank transfer details." },
+      { "title": "Recurring monthly", "text": "Monthly giving lets us plan workshops and commit to participants." },
+      { "title": "Employer matching & in-kind", "text": "Corporate match programs, donated materials, or pro bono services are welcome." }
+    ],
+    "corpHeading": "Corporate giving & major gifts",
+    "corpBodyPrefix": "Select ",
+    "corpBodyBusiness": "Business",
+    "corpBodyMid": " in the giving form to contribute as a company — we'll collect the organization's legal name, mailing address, and acknowledgment email, and issue an acknowledgment letter in your company's name. Contributions above $10,000, multi-year pledges, sponsorship packages, and wire transfers are handled through a ",
+    "corpBodyLink": "major-gift inquiry",
+    "corpBodySuffix": ".",
+    "giveOnlineHeading": "Give online",
+    "checkPrompt": "Prefer check or bank transfer? Our email:",
+    "donorRightsLink": "Your rights as a donor",
+    "video": {
+      "eyebrow": "Message from our president",
+      "heading": "Education creates opportunity.",
+      "body": "A short note from Georgiy Sayapin, President of Better Start USA Foundation, on what your gift makes possible — bus passes to interviews, translated diplomas, filing fees for a first business.",
+      "ctaLabel": "Support our work"
+    },
+    "taxHeading": "Tax-deductibility",
+    "taxBody": "Better Start USA Foundation, Inc. is recognized by the IRS as a tax-exempt public charity under Section 501(c)(3) of the Internal Revenue Code, classified under 170(b)(1)(A)(vi). Contributions are deductible under IRC Section 170, to the extent allowed by law. For sponsorship arrangements involving advertising, event entry, or other benefits, only the portion exceeding the fair-market value of those benefits is deductible. Donors should consult their own tax advisor for guidance on a specific contribution.",
+    "taxLegalLabel": "Legal name",
+    "taxLegalValue": "Better Start USA Foundation, Inc.",
+    "taxEinLabel": "EIN",
+    "taxEinValue": "43-2597508",
+    "taxStatusLabel": "Federal tax status",
+    "taxStatusValue": "501(c)(3) public charity",
+    "taxStateLabel": "State of incorporation",
+    "taxStateValue": "Florida",
+    "rightsHeading": "Your rights as a donor",
+    "rightsBody": "We follow the Donor Bill of Rights — a standard set of principles developed by the nonprofit sector covering how your gift is used, how your information is kept, and how we communicate with you. Rather than publishing our own version, we point donors to the authoritative reference maintained by 501c3.help:",
+    "rightsLink": "Read the Donor Bill of Rights at 501c3.help",
+    "rightsFootnotePrefix": "Questions about how your gift is used, or to request not to be contacted again, email ",
+    "rightsFootnoteSuffix": ".",
+    "otherWaysHeading": "Other ways to help",
+    "otherWaysBody": "Not in a position to give right now? You can still help a newcomer get started.",
+    "volunteerCta": "Volunteer",
+    "partnerCta": "Partner with us",
+    "cancel": {
+      "title": "Donation canceled — Better Start USA Foundation, Inc.",
+      "heroEyebrow": "Donation canceled",
+      "heroTitle": "No charge was made.",
+      "heroIntro": "You canceled before completing the donation, so your card was not charged.",
+      "heading": "What next?",
+      "body": "You can return to the donation page to try again, choose a different amount, or switch between one-time and monthly. If something on the form didn't work, let us know.",
+      "retry": "Try again",
+      "contact": "Contact support"
+    },
+    "success": {
+      "title": "Thank you — Better Start USA Foundation, Inc.",
+      "heroEyebrow": "Thank you",
+      "heroTitle": "Your donation is on its way to work.",
+      "heroIntro": "A receipt from Stripe is on its way to the email you provided. If it doesn't arrive, check your spam folder or email us.",
+      "verifyingTitle": "Verifying your donation",
+      "verifyingBody": "This usually takes a few seconds.",
+      "failTitle": "We couldn't verify this donation",
+      "failBody": "If your card was charged, a receipt will still arrive by email. Email us if anything looks wrong.",
+      "whatNextHeading": "What your gift does",
+      "whatNextBody": "Donations go directly to program costs — bus passes, filing fees, document translations, workshop materials. We publish anonymized program impact in our annual report.",
+      "shareHeading": "Spread the word",
+      "shareBody": "Tell a friend or colleague about our programs. Word of mouth brings us most of our participants.",
+      "exploreCta": "Explore programs",
+      "donateMore": "Give again",
+      "contactCta": "Contact us"
+    }
+  },
+  "articles": {
+    "title": "Articles — Better Start USA Foundation, Inc.",
+    "description": "Articles and guides on how BSUSA's programs work — newcomer orientation, career pathways, hands-on trade training, and small business support.",
+    "heroEyebrow": "Articles",
+    "heroTitle": "How our programs actually work",
+    "heroIntro": "Plain-language walkthroughs of what happens inside each of our four programs, who they're for, and the first step to getting started.",
+    "listHeading": "Latest",
+    "readMore": "Read article →"
+  },
+  "apply": {
+    "title": "Apply — Better Start USA Foundation, Inc.",
+    "description": "One short form to tell us which BSUSA programs can help you. You can select more than one.",
+    "heroEyebrow": "Apply",
+    "heroTitle": "Tell us what you need",
+    "heroIntro": "One short form covers every program. You can select more than one. We follow up by email or phone within a few business days.",
+    "successTitle": "Thank you — Better Start USA Foundation, Inc.",
+    "successHeroEyebrow": "Thank you",
+    "successHeroTitle": "We received your application.",
+    "successHeroIntro": "A coordinator will follow up by email or phone within a few business days.",
+    "successNextStepsHeading": "Your next steps",
+    "successNextStepsBodyPrefix": "A BSUSA coordinator will review your application and contact you to arrange a first conversation. If you did not hear back within five business days, please check your spam folder or email ",
+    "successNextStepsBodySuffix": ".",
+    "successPreviewNote": "Preview mode: the submissions backend is not yet configured in this environment. Your entry was not stored.",
+    "successBackHome": "Back to homepage",
+    "successExplorePrograms": "Explore programs"
+  }
+}

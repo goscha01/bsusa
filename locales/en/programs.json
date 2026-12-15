@@ -1,0 +1,194 @@
+{
+  "index": {
+    "title": "Programs — Better Start USA Foundation, Inc.",
+    "description": "Six programs across two categories: Personal Integration (English, emotional well-being, life in America) and Economic Development (career, start a business, buy a business).",
+    "heroEyebrow": "Our programs",
+    "heroTitle": "Six programs. Two paths forward.",
+    "heroIntro": "Personal Integration helps newcomers build a stable foundation. Economic Development helps them move toward employment, self-employment, or business ownership. Participants can take part in more than one.",
+    "personalEyebrow": "Personal Integration",
+    "personalTitle": "Everything you need for your first chapter in America",
+    "personalBody": "Language, emotional support, and the practical knowledge of how daily life works in the United States.",
+    "economicEyebrow": "Economic Development",
+    "economicTitle": "When you're ready to build something that lasts",
+    "economicBody": "Employment readiness, entrepreneurship, and business acquisition — with mentorship and neutral professional referrals.",
+    "notSureTitle": "Not sure where to start?",
+    "notSureBody": "One short form helps us understand what you need. You can select more than one program — we'll follow up with the next steps for each.",
+    "notSureCta": "Find my path",
+    "summaries": {
+      "english": "Everyday and professional English, conversation practice, pronunciation, and interview communication, led by volunteer instructors.",
+      "emotional-support": "Peer support groups, one-on-one mentoring, and connections to licensed professionals for immigrants adjusting to life in a new country.",
+      "life-in-america": "Community integration, immigration and legal information, banking and credit, financial literacy, and practical everyday guidance.",
+      "career": "Employment readiness: resume preparation, interviews, foreign-credential guidance, hands-on trade training, and employer introductions.",
+      "start-business": "Entrepreneurship education: choosing a model, planning, registration and licensing, setting rates, bookkeeping, and mentorship.",
+      "buy-business": "Business acquisition education: buyer-readiness assessment, ownership models, broker referrals, and E-2 investor-visa educational information."
+    }
+  },
+  "common": {
+    "whoItIsForHeading": "Who it is for",
+    "costEyebrow": "What it costs",
+    "ctaMessageLink": "Or send us a message",
+    "applyNowDefault": "Apply now",
+    "canYouHelpHeading": "Can you help teach this?",
+    "canYouHelpBody": "This program runs on volunteer hours. If you can lead workshops or mentor one-on-one, we want to hear from you.",
+    "programCategoryLabel": "Program · {category}",
+    "allProgramsNav": "Programs"
+  },
+  "english": {
+    "title": "English Language Learning",
+    "description": "Everyday English, professional English, conversation practice, pronunciation, and interview communication — taught by volunteer instructors in small groups and one-on-one sessions.",
+    "whoItIsFor": "Adults who want to improve their English for daily life, work, or a specific goal such as a job interview. Every level is welcome, from beginners who are still learning the alphabet to intermediate and advanced speakers who want to sound more natural or more professional. Classes are taught in English, with instructors who speak other languages available for new learners.",
+    "listTitle": "What you can learn",
+    "listStyle": "cards",
+    "items": [
+      { "label": "Everyday English", "text": "Shopping, appointments, landlords, schools, neighbors — the language of a normal week." },
+      { "label": "Professional English", "text": "Workplace vocabulary, emails, meetings, resumes, and the tone employers expect." },
+      { "label": "Conversation practice", "text": "Small conversation groups with a trained facilitator — the fastest way to gain fluency." },
+      { "label": "Pronunciation", "text": "Targeted work on the sounds and rhythms of American English, so people understand you the first time." },
+      { "label": "Interview communication", "text": "How to answer common interview questions, how to explain your experience clearly, how to handle questions you did not expect." },
+      { "label": "Volunteer-led learning", "text": "Native and near-native English speakers who want to help someone else get a foothold here." }
+    ],
+    "featuresTitle": "How it runs",
+    "features": [
+      { "key": "small-groups", "title": "Small groups", "text": "Group sizes small enough that every learner gets to speak — not lectures to a room." },
+      { "key": "one-on-one", "title": "One-on-one", "text": "Individual sessions for specific goals: a job interview next week, a professional certification, a difficult conversation." },
+      { "key": "bilingual", "title": "Bilingual support", "text": "Instructors and volunteers who speak Russian, Spanish, and other common languages are available for early-stage learners." }
+    ],
+    "cost": { "headline": "Nothing.", "text": "Classes and one-on-one sessions are free, run by volunteer instructors." },
+    "availabilityNote": "**Currently accepting waitlist applications.** Instructor capacity is limited; we are matching new learners as volunteer teachers become available. Apply anyway — we'll be in touch as soon as we can.",
+    "volunteerCta": "Teach English with us",
+    "cta": { "title": "Join the waitlist", "text": "Tell us your current level and what you want to use English for — we'll let you know as soon as a class or instructor is available.", "label": "Join the waitlist" }
+  },
+  "emotional-support": {
+    "title": "Emotional Well-being",
+    "description": "Peer support groups, one-on-one mentoring, and connections to licensed professionals for immigrants adjusting to life in a new country. Confidential and free.",
+    "whoItIsFor": "Adults who are navigating the emotional side of resettlement: cultural adjustment, social isolation, homesickness, family separation, worries about work or documents, and the slow weight of starting over. Peer support groups and one-on-one mentoring from people who have gone through the same adjustment, in your own language where possible.",
+    "whoItIsForCallout": "**This is not a clinical service.** BSUSA offers peer support and general information. We are not a substitute for professional mental health care. When clinical support is appropriate, we help connect participants with licensed providers in the community. **If you are in crisis, call or text 988 (Suicide & Crisis Lifeline), text HOME to 741741 (Crisis Text Line), or call 911 in an emergency.**",
+    "listTitle": "What we offer",
+    "items": [
+      { "label": "Peer support groups:", "text": "small, confidential groups facilitated by trained volunteers who have lived through the same adjustment, held in English, Russian, Spanish and other languages as volunteers are available." },
+      { "label": "One-on-one peer mentoring:", "text": "a regular conversation with someone who has been where you are — not a therapist, but someone who listens, knows the local resources, and can help you work through what comes next." },
+      { "label": "Cultural adjustment information:", "text": "what is normal to feel in the first year, what helps and what does not, and how to tell the difference between adjustment and something that needs professional help." },
+      { "label": "Referrals to licensed professionals:", "text": "when peer support is not enough, we connect participants with independent licensed mental health providers who offer low-cost, sliding-scale, or no-cost services. Referrals are only made with your explicit permission." }
+    ],
+    "featuresTitle": "How it runs",
+    "features": [
+      { "key": "peer-groups", "title": "Small peer groups", "text": "Confidential groups of 4–8 people, facilitated by a trained peer. Each group keeps what is said inside the group." },
+      { "key": "one-on-one", "title": "One-on-one", "text": "A regular conversation with a trained peer mentor — in person, by phone, or over video, in the language that is easiest for you." },
+      { "key": "care", "title": "Connection to care", "text": "With your consent, a warm introduction to an independent licensed professional when that is the right next step." }
+    ],
+    "cost": { "headline": "Free.", "text": "Peer support is always free. Any referral to a licensed provider is to an independent professional — BSUSA does not charge fees or receive commissions for referrals." },
+    "availabilityNote": "**Currently accepting waitlist applications.** Peer-support coordinator capacity is limited; we are matching new participants as trained peer supporters become available. For urgent needs, please use the crisis resources above.",
+    "volunteerCta": "Train as a peer supporter",
+    "cta": { "title": "Request support (waitlist)", "text": "A short, confidential form connects you to a coordinator when one is available. We don't ask about diagnoses or clinical history in this form.", "label": "Join the waitlist" }
+  },
+  "life-in-america": {
+    "title": "Life in America",
+    "description": "Workshops, mentoring, and peer support that help newcomers understand how everyday life works in the United States: community resources, immigration and legal information, banking and credit, financial literacy, and practical next steps.",
+    "whoItIsFor": "Adults who arrived in the United States recently and are still figuring out how things work day to day. No prior English level or education is required to join. People who arrived under refugee resettlement, asylum, humanitarian parole, family reunification, or any other immigration pathway are all welcome.",
+    "listTitle": "What we cover",
+    "items": [
+      { "label": "Community integration:", "text": "how American workplaces operate, how to raise a problem with a supervisor, how to enroll children in school, how to use public transportation and ridesharing." },
+      { "label": "Immigration and legal resources:", "text": "where to find reputable, low-cost or free legal aid, how to recognize notario fraud, and when a situation truly requires a licensed immigration attorney rather than general information." },
+      { "label": "Banking and credit:", "text": "how to open a bank account, how credit scores work in the United States, how to build credit safely, and how to avoid predatory lenders and check-cashing fees." },
+      { "label": "Financial literacy:", "text": "budgeting, taxes, pay stubs, what to do when money is short, how health insurance and medical bills work, and how to plan for the year ahead." },
+      { "label": "Practical next steps:", "text": "picking the first thing to work on this month — a document, a job search, a medical appointment, a conversation with a landlord — and getting it done with help from a mentor." }
+    ],
+    "featuresTitle": "How it runs",
+    "featuresIntro": "A mix of three formats, chosen based on what a participant needs:",
+    "features": [
+      { "key": "workshops", "title": "Workshops", "text": "Small group sessions on one topic at a time, with time for questions and the specifics of each person's situation." },
+      { "key": "peer-groups", "title": "Peer groups", "text": "People who arrived earlier share what worked, what didn't, and where to go when something goes wrong." },
+      { "key": "mentoring", "title": "Mentoring", "text": "One-on-one time with a volunteer who has lived here longer and can walk through a specific problem together." }
+    ],
+    "cost": { "headline": "Nothing.", "text": "The program is funded by donations and run with the help of volunteer mentors." },
+    "cta": { "title": "Join a session", "text": "Tell us what you're working on and we'll let you know when the next workshop or group is starting in your area.", "label": "Apply for Life in America" }
+  },
+  "career": {
+    "title": "Career Development",
+    "description": "Employment readiness: resume preparation, interview training, professional skills development, foreign-credential guidance, hands-on trade training, and introductions to employers and training providers.",
+    "whoItIsFor": "Newcomers with work experience from their home country — teacher, nurse, engineer, mechanic, accountant, driver, electrician, cook, anything — trying to figure out what that experience is worth here and what it would take to use it in the United States. Also for people with no formal work history who are looking for a first job and need help choosing where to start, and for anyone who wants to learn a trade the way it is actually practiced here.",
+    "listTitle": "What a session covers",
+    "items": [
+      { "label": "Skills and experience assessment:", "text": "a careful look at what a person already knows how to do, what certificates and documents they have, and what parts of that are directly usable here." },
+      { "label": "Resume and interview preparation:", "text": "a US-format resume that highlights what employers care about, mock interviews, and how to answer common questions about experience, gaps, and relocation." },
+      { "label": "Realistic career directions:", "text": "what jobs match that profile in the local market right now, which ones pay enough to live on, and the shortest distance between where the person is today and a first paycheck." },
+      { "label": "Foreign credential evaluation:", "text": "how an overseas diploma or professional license can be reviewed by a US evaluation service, which jobs will accept it, and what additional steps (an exam, a US internship, additional coursework) may be needed." },
+      { "label": "Training provider referrals:", "text": "which community colleges, apprenticeship programs, or short courses lead to the chosen direction, which ones are free or low cost, and how to apply." },
+      { "label": "Hands-on trade training:", "text": "workshops in accessible trades — cleaning, handyman and small repair work, painting and drywall, landscaping and seasonal yard work, light moving and delivery — taught by experienced volunteer practitioners with a focus on safety and professional standards." },
+      { "label": "Employer introductions:", "text": "warm introductions to employers in our network who hire from this program and who understand what it takes to onboard someone new to the country." }
+    ],
+    "extraHeading": "How a trade workshop runs",
+    "extraBody": "Each trade workshop is a small group taught by someone who has done the work professionally for years. The format is mostly hands-on: tools in your hands, a real job in front of you, and the trainer stopping to show the right technique the moment it comes up. Personal protective equipment, correct tool use, and ladder, electrical and chemical safety are built into every workshop.\n\nWorkshops are held at partner sites — a volunteer's shop, a church hall, or an office borrowed for the day — depending on what the day requires.",
+    "featuresTitle": "What to expect",
+    "features": [
+      { "key": "one-advisor", "title": "One advisor", "text": "You work with the same person across sessions, so nothing has to be re-explained." },
+      { "key": "written-plan", "title": "Written plan", "text": "Each person leaves with a concrete plan: next step, who to contact, what to prepare, when to check back." },
+      { "key": "follow-through", "title": "Follow-through", "text": "Follow-up sessions help work the plan over the following weeks — not a single consultation and done." },
+      { "key": "trainers", "title": "Experienced trainers", "text": "Trade workshops are led by volunteer practitioners who have earned a living in the trade for years." },
+      { "key": "safety", "title": "Safety first", "text": "Personal protective equipment, safe tool use, and chemical, electrical and ladder safety are built into every workshop." },
+      { "key": "pro-standards", "title": "Professional standards", "text": "How to show up, how to leave a job site, how to talk to a customer: the parts that decide whether someone calls you back." }
+    ],
+    "cost": { "headline": "Nothing.", "text": "Career advising and trade workshop materials are provided at no cost to participants." },
+    "cta": { "title": "Request an advisor", "text": "Tell us a little about your background and what you're looking for and we'll match you with an advisor for a first session.", "label": "Apply for Career Development" }
+  },
+  "start-business": {
+    "title": "Start a Business",
+    "description": "Entrepreneurship education: choosing a business model, writing a plan, registering and licensing, setting rates, basic bookkeeping, and mentorship from people who have done it.",
+    "whoItIsFor": "Participants who are considering self-employment — often someone who has finished a trade workshop and wants to take on their first paying jobs on their own, or someone who was running their own business in their home country and now has to figure out how it works here.",
+    "whoItIsForSecond": "People at any stage are welcome: from _\"I think I want to try this\"_ to _\"I have my first customer tomorrow and don't know what to charge.\"_",
+    "listTitle": "What we help with",
+    "items": [
+      { "label": "Choosing a business model:", "text": "what kind of business fits your skills, capital and schedule — service, product, online, local — before you commit to a particular path." },
+      { "label": "Business planning:", "text": "a short, useful plan (not a 40-page document) that covers what you will sell, who will buy it, what it will cost to run, and how you will know if it is working." },
+      { "label": "Registering a business:", "text": "what kind of entity makes sense for a one-person operation (sole proprietor, LLC), how to register it with the state, how to get an EIN, and what the fees are." },
+      { "label": "Licensing and insurance:", "text": "which trades require a license in this state, how to get one, what insurance is required (and what liability coverage is a good idea even when it isn't required), and how to find an affordable policy." },
+      { "label": "Setting rates and basic bookkeeping:", "text": "an hourly rate or job price that actually covers materials, taxes, gas, insurance and a living wage; and the basic records needed to file taxes correctly at year-end." },
+      { "label": "Mentorship:", "text": "a regular conversation with a volunteer small-business owner who has done it, not read about it." }
+    ],
+    "extraHeading": "How we work with you",
+    "extraBody": "A first session is a careful look at where you are now and what the next three steps are. Follow-ups work through those steps with you, together. We don't take a share of the business and we don't sell anything — the people helping are volunteer small business owners, accountants and mentors who want to see new businesses succeed.\n\nIf you are interested in the **E-2 investor visa** as part of your business plan, we offer general educational information and will refer you to an independent immigration attorney — BSUSA does not provide legal advice or determine visa eligibility.",
+    "featuresTitle": "What to expect",
+    "features": [
+      { "key": "paperwork", "title": "Paperwork, done once", "text": "Registration, licensing and insurance set up correctly from the start — not fixed up after a problem." },
+      { "key": "numbers", "title": "Numbers that work", "text": "Rates and bookkeeping that leave the business owner with a real income at the end of the month, not an exhausted guess." },
+      { "key": "yours", "title": "Your business, yours", "text": "We help you set it up. You own it. No fees, no equity, no hidden strings." }
+    ],
+    "cost": { "headline": "Nothing from us.", "text": "State registration fees and insurance premiums are paid by the business owner — we'll show you exactly what to expect before you commit." },
+    "cta": { "title": "Request a first session", "text": "Tell us what you're thinking about starting and we'll set up a first meeting with a business advisor.", "label": "Apply for Start a Business" }
+  },
+  "buy-business": {
+    "title": "Buy a Business",
+    "description": "Business acquisition education: buyer-readiness assessment, ownership models, how to work with independent business brokers, and general E-2 investor-visa educational information.",
+    "whoItIsFor": "Adults considering the purchase of an existing business in the United States — either as their main occupation, as a long-term investment, or as part of a lawful immigration pathway. Prior ownership experience is helpful but not required; many first-time buyers find the right fit by combining real-world operating experience with the right business model.",
+    "whoItIsForSecond": "BSUSA provides **education and neutral referrals**. We do not broker transactions, receive commissions, or guarantee outcomes. All legal, financial, and tax decisions are yours, made with independent licensed professionals.",
+    "listTitle": "What we help with",
+    "items": [
+      { "label": "Buyer-readiness assessment:", "text": "a clear picture of your available capital, experience, the time you can commit, and which ownership model fits — before you start looking at listings." },
+      { "label": "Ownership model education:", "text": "what owner-operated, owner-managed, management-supported, and strategic ownership actually look like week to week, and which fits your goals and resources." },
+      { "label": "Industry and location considerations:", "text": "what makes an industry a reasonable fit for a first-time buyer, and how geography affects price, staffing, and operations." },
+      { "label": "Working with independent brokers:", "text": "how business brokers charge, what to expect in due diligence, and how to recognize a listing that is priced to sell versus one that will sit for a year." },
+      { "label": "Legal and financial referrals:", "text": "introductions to independent attorneys, accountants, and lenders. Referrals are neutral — we do not receive commissions, and you choose who to work with." },
+      { "label": "E-2 investor visa education:", "text": "general information about how the E-2 visa works for business acquisition. We do not determine eligibility or provide legal advice; a licensed immigration attorney is essential for any visa decision." }
+    ],
+    "priceTiersHeading": "Indicative business categories",
+    "priceTiersIntro": "These price ranges are a **rough indication** of what each ownership model typically looks like in the US small-business market. Actual prices vary by industry, region, cash flow, and seller terms. Acquisition budget and ownership preference are two independent decisions — a buyer with $300K may prefer a $150K owner-operated business, or vice versa.",
+    "priceTiers": [
+      { "range": "$100K–$300K", "label": "Owner-operated.", "text": "The owner actively performs most of the operational work day to day." },
+      { "range": "$300K–$500K", "label": "Owner-managed.", "text": "The owner manages a small team of employees, customers, finances, and operations." },
+      { "range": "$500K–$1M", "label": "Management-supported.", "text": "The business has established employees and potentially existing management; the owner focuses on direction." },
+      { "range": "$1M+", "label": "Strategic ownership.", "text": "The owner focuses primarily on strategy, growth, and management oversight, with a full operating team in place." }
+    ],
+    "e2NoteHeading": "E-2 investor visa — educational note",
+    "e2NoteBody": "The E-2 visa is a nonimmigrant treaty-investor visa available to nationals of countries that have a qualifying treaty with the United States. There is **no fixed statutory minimum investment amount**; the investment must be \"substantial\" relative to the total cost of the enterprise. BSUSA offers general information only. We do not determine eligibility, prepare applications, or guarantee any immigration outcome.",
+    "e2NoteLink": "Request a consultation",
+    "e2NoteLinkSuffix": " to be connected to an independent immigration attorney.",
+    "featuresTitle": "Our role",
+    "features": [
+      { "key": "education", "title": "Educational, not transactional", "text": "We teach, we assess readiness, and we make neutral referrals. We never receive commissions on transactions." },
+      { "key": "independent", "title": "Independent professionals", "text": "Legal, tax, immigration, and brokerage services are provided by independent licensed professionals you choose and contract with directly." },
+      { "key": "decision", "title": "Your decision", "text": "We help you think it through. The decision to buy any particular business is always yours." }
+    ],
+    "cost": { "headline": "Free education.", "text": "Readiness assessment, education, and professional referrals are free. Costs of attorneys, brokers, due diligence and the business itself are paid by the buyer." },
+    "cta": { "title": "Request a Business Acquisition Consultation", "text": "A short form helps us understand what you are looking for. We will follow up to arrange an initial educational conversation.", "label": "Request consultation" }
+  }
+}
