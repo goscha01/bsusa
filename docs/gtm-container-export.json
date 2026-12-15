@@ -24,7 +24,11 @@
         "name": "GA4 - Config",
         "type": "googtag",
         "parameter": [
-          { "type": "TEMPLATE", "key": "tagId", "value": "G-16MNJQJTSE" }
+          { "type": "TEMPLATE", "key": "tagId", "value": "G-16MNJQJTSE" },
+          { "type": "BOOLEAN", "key": "migratedToV2", "value": "true" },
+          { "type": "BOOLEAN", "key": "enableUserProperties", "value": "true" },
+          { "type": "BOOLEAN", "key": "enableEuid", "value": "true" },
+          { "type": "BOOLEAN", "key": "demoV2", "value": "false" }
         ],
         "fingerprint": "1766102400001",
         "firingTriggerId": ["2147479572"],
