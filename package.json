@@ -13,7 +13,8 @@
     "setup": "npm install && npm run build",
     "test": "npm --prefix donation-backend test && npm --prefix submissions-backend test",
     "i18n:validate": "node scripts/validate-translations.mjs",
-    "i18n:sitemap": "node scripts/generate-sitemap.mjs"
+    "i18n:sitemap": "node scripts/generate-sitemap.mjs",
+    "gtm:validate": "node scripts/validate-gtm-container.mjs"
   },
   "dependencies": {
     "@stripe/react-stripe-js": "^7.1.0",

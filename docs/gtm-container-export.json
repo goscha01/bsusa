@@ -7,12 +7,13 @@
     "containerId": "0",
     "containerVersionId": "0",
     "container": {
+      "path": "accounts/0/containers/0",
       "accountId": "0",
       "containerId": "0",
       "name": "betterstartusa.org",
       "publicId": "GTM-NEW",
       "usageContext": ["WEB"],
-      "fingerprint": "0",
+      "fingerprint": "1766102400000",
       "tagManagerUrl": ""
     },
     "tag": [
@@ -25,8 +26,10 @@
         "parameter": [
           { "type": "TEMPLATE", "key": "tagId", "value": "G-16MNJQJTSE" }
         ],
-        "firingTriggerId": ["2147479553"],
-        "tagFiringOption": "oncePerEvent",
+        "fingerprint": "1766102400001",
+        "firingTriggerId": ["2147479572"],
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "monitoringMetadata": { "type": "MAP" },
         "consentSettings": { "consentStatus": "NOT_SET" }
       },
       {
@@ -36,244 +39,284 @@
         "name": "GA4 - donation_completed",
         "type": "gaawe",
         "parameter": [
-          { "type": "TEMPLATE", "key": "measurementId", "value": "G-16MNJQJTSE" },
+          { "type": "TEMPLATE", "key": "measurementIdOverride", "value": "G-16MNJQJTSE" },
           { "type": "TEMPLATE", "key": "eventName", "value": "donation_completed" },
           { "type": "BOOLEAN", "key": "sendEcommerceData", "value": "false" },
           {
             "type": "LIST",
-            "key": "eventParameters",
+            "key": "eventSettingsTable",
             "list": [
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "transaction_id" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - transaction_id}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "transaction_id" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - transaction_id}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "value" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - value}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "value" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - value}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "currency" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - currency}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "currency" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - currency}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "donor_type" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - donor_type}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "donor_type" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - donor_type}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "contribution_type" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - contribution_type}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "contribution_type" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - contribution_type}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "frequency" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - frequency}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "frequency" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - frequency}}" }
               ] }
             ]
           }
         ],
+        "fingerprint": "1766102400002",
         "firingTriggerId": ["11"],
-        "tagFiringOption": "oncePerEvent",
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "monitoringMetadata": { "type": "MAP" },
         "consentSettings": { "consentStatus": "NOT_SET" }
       },
       {
-        "accountId": "0", "containerId": "0", "tagId": "3",
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "3",
         "name": "GA4 - organization_donation_completed",
         "type": "gaawe",
         "parameter": [
-          { "type": "TEMPLATE", "key": "measurementId", "value": "G-16MNJQJTSE" },
+          { "type": "TEMPLATE", "key": "measurementIdOverride", "value": "G-16MNJQJTSE" },
           { "type": "TEMPLATE", "key": "eventName", "value": "organization_donation_completed" },
           { "type": "BOOLEAN", "key": "sendEcommerceData", "value": "false" },
           {
-            "type": "LIST", "key": "eventParameters",
+            "type": "LIST",
+            "key": "eventSettingsTable",
             "list": [
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "transaction_id" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - transaction_id}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "transaction_id" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - transaction_id}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "value" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - value}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "value" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - value}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "currency" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - currency}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "currency" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - currency}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "contribution_type" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - contribution_type}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "contribution_type" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - contribution_type}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "frequency" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - frequency}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "frequency" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - frequency}}" }
               ] }
             ]
           }
         ],
+        "fingerprint": "1766102400003",
         "firingTriggerId": ["12"],
-        "tagFiringOption": "oncePerEvent",
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "monitoringMetadata": { "type": "MAP" },
         "consentSettings": { "consentStatus": "NOT_SET" }
       },
       {
-        "accountId": "0", "containerId": "0", "tagId": "4",
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "4",
         "name": "GA4 - donation_subscription_started",
         "type": "gaawe",
         "parameter": [
-          { "type": "TEMPLATE", "key": "measurementId", "value": "G-16MNJQJTSE" },
+          { "type": "TEMPLATE", "key": "measurementIdOverride", "value": "G-16MNJQJTSE" },
           { "type": "TEMPLATE", "key": "eventName", "value": "donation_subscription_started" },
           { "type": "BOOLEAN", "key": "sendEcommerceData", "value": "false" },
           {
-            "type": "LIST", "key": "eventParameters",
+            "type": "LIST",
+            "key": "eventSettingsTable",
             "list": [
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "transaction_id" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - transaction_id}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "transaction_id" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - transaction_id}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "value" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - value}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "value" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - value}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "currency" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - currency}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "currency" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - currency}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "donor_type" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - donor_type}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "donor_type" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - donor_type}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "contribution_type" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - contribution_type}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "contribution_type" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - contribution_type}}" }
               ] }
             ]
           }
         ],
+        "fingerprint": "1766102400004",
         "firingTriggerId": ["13"],
-        "tagFiringOption": "oncePerEvent",
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "monitoringMetadata": { "type": "MAP" },
         "consentSettings": { "consentStatus": "NOT_SET" }
       },
       {
-        "accountId": "0", "containerId": "0", "tagId": "5",
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "5",
         "name": "GA4 - donation_checkout_initiated",
         "type": "gaawe",
         "parameter": [
-          { "type": "TEMPLATE", "key": "measurementId", "value": "G-16MNJQJTSE" },
+          { "type": "TEMPLATE", "key": "measurementIdOverride", "value": "G-16MNJQJTSE" },
           { "type": "TEMPLATE", "key": "eventName", "value": "donation_checkout_initiated" },
           { "type": "BOOLEAN", "key": "sendEcommerceData", "value": "false" },
           {
-            "type": "LIST", "key": "eventParameters",
+            "type": "LIST",
+            "key": "eventSettingsTable",
             "list": [
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "value" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - value}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "value" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - value}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "currency" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - currency}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "currency" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - currency}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "donor_type" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - donor_type}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "donor_type" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - donor_type}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "contribution_type" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - contribution_type}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "contribution_type" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - contribution_type}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "frequency" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - frequency}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "frequency" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - frequency}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "campaign" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - campaign}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "campaign" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - campaign}}" }
               ] }
             ]
           }
         ],
+        "fingerprint": "1766102400005",
         "firingTriggerId": ["14"],
-        "tagFiringOption": "oncePerEvent",
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "monitoringMetadata": { "type": "MAP" },
         "consentSettings": { "consentStatus": "NOT_SET" }
       },
       {
-        "accountId": "0", "containerId": "0", "tagId": "6",
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "6",
         "name": "GA4 - email_contact",
         "type": "gaawe",
         "parameter": [
-          { "type": "TEMPLATE", "key": "measurementId", "value": "G-16MNJQJTSE" },
+          { "type": "TEMPLATE", "key": "measurementIdOverride", "value": "G-16MNJQJTSE" },
           { "type": "TEMPLATE", "key": "eventName", "value": "email_contact" },
           { "type": "BOOLEAN", "key": "sendEcommerceData", "value": "false" },
           {
-            "type": "LIST", "key": "eventParameters",
+            "type": "LIST",
+            "key": "eventSettingsTable",
             "list": [
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "inbox" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - inbox}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "inbox" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - inbox}}" }
               ] },
               { "type": "MAP", "map": [
-                { "type": "TEMPLATE", "key": "name", "value": "page" },
-                { "type": "TEMPLATE", "key": "value", "value": "{{DL - page}}" }
+                { "type": "TEMPLATE", "key": "parameter", "value": "page" },
+                { "type": "TEMPLATE", "key": "parameterValue", "value": "{{DL - page}}" }
               ] }
             ]
           }
         ],
+        "fingerprint": "1766102400006",
         "firingTriggerId": ["15"],
-        "tagFiringOption": "oncePerEvent",
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "monitoringMetadata": { "type": "MAP" },
         "consentSettings": { "consentStatus": "NOT_SET" }
       },
       {
-        "accountId": "0", "containerId": "0", "tagId": "7",
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "7",
         "name": "GA4 - apply_submitted",
         "type": "gaawe",
         "parameter": [
-          { "type": "TEMPLATE", "key": "measurementId", "value": "G-16MNJQJTSE" },
+          { "type": "TEMPLATE", "key": "measurementIdOverride", "value": "G-16MNJQJTSE" },
           { "type": "TEMPLATE", "key": "eventName", "value": "apply_submitted" },
           { "type": "BOOLEAN", "key": "sendEcommerceData", "value": "false" }
         ],
+        "fingerprint": "1766102400007",
         "firingTriggerId": ["16"],
-        "tagFiringOption": "oncePerEvent",
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "monitoringMetadata": { "type": "MAP" },
         "consentSettings": { "consentStatus": "NOT_SET" }
       },
       {
-        "accountId": "0", "containerId": "0", "tagId": "8",
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "8",
         "name": "GA4 - volunteer_application_submitted",
         "type": "gaawe",
         "parameter": [
-          { "type": "TEMPLATE", "key": "measurementId", "value": "G-16MNJQJTSE" },
+          { "type": "TEMPLATE", "key": "measurementIdOverride", "value": "G-16MNJQJTSE" },
           { "type": "TEMPLATE", "key": "eventName", "value": "volunteer_application_submitted" },
           { "type": "BOOLEAN", "key": "sendEcommerceData", "value": "false" }
         ],
+        "fingerprint": "1766102400008",
         "firingTriggerId": ["17"],
-        "tagFiringOption": "oncePerEvent",
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "monitoringMetadata": { "type": "MAP" },
         "consentSettings": { "consentStatus": "NOT_SET" }
       },
       {
-        "accountId": "0", "containerId": "0", "tagId": "9",
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "9",
         "name": "GA4 - partner_inquiry_submitted",
         "type": "gaawe",
         "parameter": [
-          { "type": "TEMPLATE", "key": "measurementId", "value": "G-16MNJQJTSE" },
+          { "type": "TEMPLATE", "key": "measurementIdOverride", "value": "G-16MNJQJTSE" },
           { "type": "TEMPLATE", "key": "eventName", "value": "partner_inquiry_submitted" },
           { "type": "BOOLEAN", "key": "sendEcommerceData", "value": "false" }
         ],
+        "fingerprint": "1766102400009",
         "firingTriggerId": ["18"],
-        "tagFiringOption": "oncePerEvent",
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "monitoringMetadata": { "type": "MAP" },
         "consentSettings": { "consentStatus": "NOT_SET" }
       },
       {
-        "accountId": "0", "containerId": "0", "tagId": "10",
+        "accountId": "0",
+        "containerId": "0",
+        "tagId": "10",
         "name": "GA4 - major_gift_inquiry_submitted",
         "type": "gaawe",
         "parameter": [
-          { "type": "TEMPLATE", "key": "measurementId", "value": "G-16MNJQJTSE" },
+          { "type": "TEMPLATE", "key": "measurementIdOverride", "value": "G-16MNJQJTSE" },
           { "type": "TEMPLATE", "key": "eventName", "value": "major_gift_inquiry_submitted" },
           { "type": "BOOLEAN", "key": "sendEcommerceData", "value": "false" }
         ],
+        "fingerprint": "1766102400010",
         "firingTriggerId": ["19"],
-        "tagFiringOption": "oncePerEvent",
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "monitoringMetadata": { "type": "MAP" },
         "consentSettings": { "consentStatus": "NOT_SET" }
       }
     ],
     "trigger": [
       {
-        "accountId": "0", "containerId": "0", "triggerId": "11",
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "11",
         "name": "CE - donation_completed",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -281,10 +324,13 @@
             { "type": "TEMPLATE", "key": "arg0", "value": "{{_event}}" },
             { "type": "TEMPLATE", "key": "arg1", "value": "donation_completed" }
           ] }
-        ]
+        ],
+        "fingerprint": "1766102400011"
       },
       {
-        "accountId": "0", "containerId": "0", "triggerId": "12",
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "12",
         "name": "CE - organization_donation_completed",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -292,10 +338,13 @@
             { "type": "TEMPLATE", "key": "arg0", "value": "{{_event}}" },
             { "type": "TEMPLATE", "key": "arg1", "value": "organization_donation_completed" }
           ] }
-        ]
+        ],
+        "fingerprint": "1766102400012"
       },
       {
-        "accountId": "0", "containerId": "0", "triggerId": "13",
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "13",
         "name": "CE - donation_subscription_started",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -303,10 +352,13 @@
             { "type": "TEMPLATE", "key": "arg0", "value": "{{_event}}" },
             { "type": "TEMPLATE", "key": "arg1", "value": "donation_subscription_started" }
           ] }
-        ]
+        ],
+        "fingerprint": "1766102400013"
       },
       {
-        "accountId": "0", "containerId": "0", "triggerId": "14",
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "14",
         "name": "CE - donation_checkout_initiated",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -314,10 +366,13 @@
             { "type": "TEMPLATE", "key": "arg0", "value": "{{_event}}" },
             { "type": "TEMPLATE", "key": "arg1", "value": "donation_checkout_initiated" }
           ] }
-        ]
+        ],
+        "fingerprint": "1766102400014"
       },
       {
-        "accountId": "0", "containerId": "0", "triggerId": "15",
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "15",
         "name": "CE - email_contact",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -325,10 +380,13 @@
             { "type": "TEMPLATE", "key": "arg0", "value": "{{_event}}" },
             { "type": "TEMPLATE", "key": "arg1", "value": "email_contact" }
           ] }
-        ]
+        ],
+        "fingerprint": "1766102400015"
       },
       {
-        "accountId": "0", "containerId": "0", "triggerId": "16",
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "16",
         "name": "CE - apply_submitted",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -336,10 +394,13 @@
             { "type": "TEMPLATE", "key": "arg0", "value": "{{_event}}" },
             { "type": "TEMPLATE", "key": "arg1", "value": "apply_submitted" }
           ] }
-        ]
+        ],
+        "fingerprint": "1766102400016"
       },
       {
-        "accountId": "0", "containerId": "0", "triggerId": "17",
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "17",
         "name": "CE - volunteer_application_submitted",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -347,10 +408,13 @@
             { "type": "TEMPLATE", "key": "arg0", "value": "{{_event}}" },
             { "type": "TEMPLATE", "key": "arg1", "value": "volunteer_application_submitted" }
           ] }
-        ]
+        ],
+        "fingerprint": "1766102400017"
       },
       {
-        "accountId": "0", "containerId": "0", "triggerId": "18",
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "18",
         "name": "CE - partner_inquiry_submitted",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -358,10 +422,13 @@
             { "type": "TEMPLATE", "key": "arg0", "value": "{{_event}}" },
             { "type": "TEMPLATE", "key": "arg1", "value": "partner_inquiry_submitted" }
           ] }
-        ]
+        ],
+        "fingerprint": "1766102400018"
       },
       {
-        "accountId": "0", "containerId": "0", "triggerId": "19",
+        "accountId": "0",
+        "containerId": "0",
+        "triggerId": "19",
         "name": "CE - major_gift_inquiry_submitted",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
@@ -369,104 +436,152 @@
             { "type": "TEMPLATE", "key": "arg0", "value": "{{_event}}" },
             { "type": "TEMPLATE", "key": "arg1", "value": "major_gift_inquiry_submitted" }
           ] }
-        ]
+        ],
+        "fingerprint": "1766102400019"
       }
     ],
     "variable": [
       {
-        "accountId": "0", "containerId": "0", "variableId": "20",
-        "name": "DL - transaction_id", "type": "v",
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "20",
+        "name": "DL - transaction_id",
+        "type": "v",
         "parameter": [
           { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
           { "type": "BOOLEAN", "key": "setDefaultValue", "value": "false" },
           { "type": "TEMPLATE", "key": "name", "value": "transaction_id" }
-        ]
+        ],
+        "fingerprint": "1766102400020"
       },
       {
-        "accountId": "0", "containerId": "0", "variableId": "21",
-        "name": "DL - value", "type": "v",
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "21",
+        "name": "DL - value",
+        "type": "v",
         "parameter": [
           { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
           { "type": "BOOLEAN", "key": "setDefaultValue", "value": "false" },
           { "type": "TEMPLATE", "key": "name", "value": "value" }
-        ]
+        ],
+        "fingerprint": "1766102400021"
       },
       {
-        "accountId": "0", "containerId": "0", "variableId": "22",
-        "name": "DL - currency", "type": "v",
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "22",
+        "name": "DL - currency",
+        "type": "v",
         "parameter": [
           { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
           { "type": "BOOLEAN", "key": "setDefaultValue", "value": "true" },
           { "type": "TEMPLATE", "key": "defaultValue", "value": "USD" },
           { "type": "TEMPLATE", "key": "name", "value": "currency" }
-        ]
+        ],
+        "fingerprint": "1766102400022"
       },
       {
-        "accountId": "0", "containerId": "0", "variableId": "23",
-        "name": "DL - donor_type", "type": "v",
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "23",
+        "name": "DL - donor_type",
+        "type": "v",
         "parameter": [
           { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
           { "type": "BOOLEAN", "key": "setDefaultValue", "value": "false" },
           { "type": "TEMPLATE", "key": "name", "value": "donor_type" }
-        ]
+        ],
+        "fingerprint": "1766102400023"
       },
       {
-        "accountId": "0", "containerId": "0", "variableId": "24",
-        "name": "DL - contribution_type", "type": "v",
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "24",
+        "name": "DL - contribution_type",
+        "type": "v",
         "parameter": [
           { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
           { "type": "BOOLEAN", "key": "setDefaultValue", "value": "false" },
           { "type": "TEMPLATE", "key": "name", "value": "contribution_type" }
-        ]
+        ],
+        "fingerprint": "1766102400024"
       },
       {
-        "accountId": "0", "containerId": "0", "variableId": "25",
-        "name": "DL - frequency", "type": "v",
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "25",
+        "name": "DL - frequency",
+        "type": "v",
         "parameter": [
           { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
           { "type": "BOOLEAN", "key": "setDefaultValue", "value": "false" },
           { "type": "TEMPLATE", "key": "name", "value": "frequency" }
-        ]
+        ],
+        "fingerprint": "1766102400025"
       },
       {
-        "accountId": "0", "containerId": "0", "variableId": "26",
-        "name": "DL - is_test", "type": "v",
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "26",
+        "name": "DL - is_test",
+        "type": "v",
         "parameter": [
           { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
           { "type": "BOOLEAN", "key": "setDefaultValue", "value": "true" },
           { "type": "TEMPLATE", "key": "defaultValue", "value": "false" },
           { "type": "TEMPLATE", "key": "name", "value": "is_test" }
-        ]
+        ],
+        "fingerprint": "1766102400026"
       },
       {
-        "accountId": "0", "containerId": "0", "variableId": "27",
-        "name": "DL - campaign", "type": "v",
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "27",
+        "name": "DL - campaign",
+        "type": "v",
         "parameter": [
           { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
           { "type": "BOOLEAN", "key": "setDefaultValue", "value": "false" },
           { "type": "TEMPLATE", "key": "name", "value": "campaign" }
-        ]
+        ],
+        "fingerprint": "1766102400027"
       },
       {
-        "accountId": "0", "containerId": "0", "variableId": "28",
-        "name": "DL - inbox", "type": "v",
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "28",
+        "name": "DL - inbox",
+        "type": "v",
         "parameter": [
           { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
           { "type": "BOOLEAN", "key": "setDefaultValue", "value": "false" },
           { "type": "TEMPLATE", "key": "name", "value": "inbox" }
-        ]
+        ],
+        "fingerprint": "1766102400028"
       },
       {
-        "accountId": "0", "containerId": "0", "variableId": "29",
-        "name": "DL - page", "type": "v",
+        "accountId": "0",
+        "containerId": "0",
+        "variableId": "29",
+        "name": "DL - page",
+        "type": "v",
         "parameter": [
           { "type": "INTEGER", "key": "dataLayerVersion", "value": "2" },
           { "type": "BOOLEAN", "key": "setDefaultValue", "value": "false" },
           { "type": "TEMPLATE", "key": "name", "value": "page" }
-        ]
+        ],
+        "fingerprint": "1766102400029"
       }
     ],
-    "fingerprint": "0",
+    "builtInVariable": [
+      { "accountId": "0", "containerId": "0", "type": "EVENT", "name": "Event" },
+      { "accountId": "0", "containerId": "0", "type": "PAGE_URL", "name": "Page URL" },
+      { "accountId": "0", "containerId": "0", "type": "PAGE_HOSTNAME", "name": "Page Hostname" },
+      { "accountId": "0", "containerId": "0", "type": "PAGE_PATH", "name": "Page Path" },
+      { "accountId": "0", "containerId": "0", "type": "REFERRER", "name": "Referrer" }
+    ],
+    "fingerprint": "1766102400000",
     "tagManagerUrl": ""
   }
 }
