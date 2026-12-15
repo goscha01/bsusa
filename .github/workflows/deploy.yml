@@ -1,53 +1,96 @@
 name: Deploy to AWS S3 and CloudFront
 
+# Production deploys fire on push to master (merged PRs + direct maintainer
+# commits) or via manual workflow_dispatch from the Actions tab. Pull-request
+# builds run the `verify` job below — they do NOT touch the production S3
+# bucket.
 on:
   push:
-    branches: [ master, main ]
+    branches: [master]
   pull_request:
-    branches: [ master, main ]
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "deploy" to confirm production deploy'
+        required: true
+        type: string
 
 jobs:
-  deploy:
+  verify:
+    # Runs on every PR event. Builds the site and runs translation
+    # validation + type-check — but produces no deployment artifact
+    # and does not touch AWS.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - run: npm ci
+      - name: i18n validation
+        run: node scripts/validate-translations.mjs
+      - name: TypeScript check
+        run: npx tsc --noEmit
+      - name: Build (no deploy)
+        env:
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_DONATION_API_URL: ${{ secrets.NEXT_PUBLIC_DONATION_API_URL }}
+          NEXT_PUBLIC_SUBMISSIONS_API_URL: ${{ secrets.NEXT_PUBLIC_SUBMISSIONS_API_URL }}
+        run: npm run build
+
+  deploy:
+    # Only on push to master (merged PRs + maintainer commits) OR manual
+    # dispatch with the explicit "deploy" confirmation string.
+    if: |
+      github.event_name == 'push' ||
+      (github.event_name == 'workflow_dispatch' && github.event.inputs.confirm == 'deploy')
+    runs-on: ubuntu-latest
+    environment: production
+
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
-      
+
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
         node-version: '20'
         cache: 'npm'
-        
+
     - name: Install dependencies
       run: npm ci
-      
+
     - name: Setup environment variables
       run: |
-        # Supabase secrets were removed with the legacy admin routes (PR #1).
-        # Donation form activates only when BOTH of these are set — otherwise
-        # the /donate page renders its "coming soon" message unchanged.
+        # Donation form activates only when BOTH Stripe + donation-API vars
+        # are set — otherwise /donate renders its "coming soon" message.
         echo "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}" >> .env.local
         echo "NEXT_PUBLIC_DONATION_API_URL=${{ secrets.NEXT_PUBLIC_DONATION_API_URL }}" >> .env.local
         # Submissions API — optional; when unset, /apply, /volunteer and /partners
         # render a preview-mode success panel without storing submissions.
         echo "NEXT_PUBLIC_SUBMISSIONS_API_URL=${{ secrets.NEXT_PUBLIC_SUBMISSIONS_API_URL }}" >> .env.local
-        
+        # GTM container id — if unset, the loader is silently omitted so
+        # preview/dev builds don't ship analytics pointing at a stale/wrong
+        # container.
+        echo "NEXT_PUBLIC_GTM_ID=${{ secrets.NEXT_PUBLIC_GTM_ID }}" >> .env.local
+
     - name: Build and export
       run: npm run build
-      
+
     - name: Configure AWS credentials
       uses: aws-actions/configure-aws-credentials@v4
       with:
         aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
         aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         aws-region: ${{ secrets.AWS_REGION }}
-        
+
     - name: Deploy to S3
       run: |
         aws s3 sync out/ s3://${{ secrets.S3_BUCKET_NAME }} --delete
-        
+
     - name: Invalidate CloudFront
       run: |
         aws cloudfront create-invalidation --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} --paths "/*"
