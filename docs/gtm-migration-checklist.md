@@ -222,74 +222,145 @@ Triggers → New → Custom Event. Exact match (not regex). Uncheck "Use regex m
 
 ## Phase 6 — validate conversion tracking WITHOUT a real payment
 
-Before asking anyone to make a real donation to confirm the pipeline:
+### Why the earlier guidance was wrong
 
-1. In the new container's workspace (not yet published), click **Preview** → opens Tag Assistant. Enter `https://www.betterstartusa.org/donate/success/` and click **Connect**. Tag Assistant will open a preview session in a new browser tab.
-2. In that tab, open DevTools → Console.
-3. Paste one of these snippets:
+An earlier revision of this doc told the operator to push an **un-suffixed** `donation_completed` event to production from DevTools with `is_test: true` in the payload, and relied on Google Ads filtering by that field.
 
-   **Simulated verified individual donation**
+That is not safe. The payload's `is_test` is a dataLayer field — Google Ads conversion imports are configured by event **name**, not by payload fields. A conversion action imported on `donation_completed` would accept any push of that event name regardless of the `is_test` value, and could count the synthetic push as a real conversion.
+
+### The two-part isolation this container now provides
+
+1. **Dedicated `_test`-suffixed event names** for the four conversion-significant events (`donation_completed`, `organization_donation_completed`, `donation_subscription_started`, `donation_checkout_initiated`). The container exports a matching trigger + GA4 Event tag for each:
+   - `CE - donation_completed_test` → `GA4 - donation_completed_test` (sends event name `donation_completed_test` to GA4)
+   - same shape for the other three
+2. **Google Ads conversion import is configured on the un-suffixed event name only** (Phase 7 §4). `donation_completed_test` is a different event name; Google Ads cannot import it as a conversion no matter how many times it fires.
+
+This aligns with how the site already works: when the production build is rebuilt with a Stripe TEST publishable key (e.g. for staging), `suffixForMode` in `lib/analytics-core.mjs` automatically appends `_test` to the event name. Production (pk_live_) emits the un-suffixed name; staging or local emits the suffixed name. The isolation is end-to-end: the same codepath that fires on a real donation also fires in the console test, just with a different final event name.
+
+### Non-payment validation procedure
+
+This procedure runs against a **local build** of the site configured with the new GTM container ID. It never touches production, and never emits the un-suffixed `donation_completed` event.
+
+#### Step 6.1 — prepare a local build with the new container
+
+```bash
+cd ~/Desktop/Projects/Active/Development/BSUSA
+NEXT_PUBLIC_GTM_ID=GTM-XXXXXXX \
+  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="" \
+  NEXT_PUBLIC_DONATION_API_URL="" \
+  npm run build
+npx next start -p 3100
+```
+
+- `NEXT_PUBLIC_GTM_ID=GTM-XXXXXXX` — your new container ID.
+- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=""` — empty forces `isTestModeFromPk` to return true, so if any in-page code DID fire an auto event, it would be named `_test`-suffixed. Safe default for local.
+- `NEXT_PUBLIC_DONATION_API_URL=""` — empty disables the success page's backend verification call, so visiting `/donate/success/` won't fire anything automatically.
+
+#### Step 6.2 — verify Preview is wired to the NEW container (not GTM-KRPBP963)
+
+A successful Tag Assistant "connected" banner is not proof. The connection check lives in the DOM of the page you're previewing. Three independent checks:
+
+1. In the new container's workspace, click **Preview**. Enter `http://localhost:3100/donate/success/` and Connect.
+2. In the opened Chrome tab (where the localhost site loads), open DevTools → Application → Cookies. You should see a cookie named `gtm_auth` or `gtm_preview` keyed to the new container ID (`GTM-XXXXXXX`). If the cookie is for `GTM-KRPBP963` or absent, preview is pointing at the wrong container — close and re-launch from the new container's workspace.
+3. In DevTools → Console, evaluate:
    ```js
-   window.dataLayer.push({
-     event: 'donation_completed',
-     transaction_id: 'TEST-GTM-CHECK-' + Date.now(),
-     session_id:    'TEST-GTM-CHECK-' + Date.now(),
-     value: 0.01,
-     amount_usd: 0.01,
-     currency: 'USD',
-     frequency: 'one_time',
-     donor_type: 'individual',
-     contribution_type: 'charitable_donation',
-     is_test: true
-   });
+   Object.keys(window.google_tag_manager || {}).filter((k) => k.startsWith('GTM-'))
    ```
+   Must return `["GTM-XXXXXXX"]` — the new container ID. If it returns `["GTM-KRPBP963"]` or includes both, the local build picked up the wrong env var or Preview isn't attached — re-check the `NEXT_PUBLIC_GTM_ID` value used in the build.
+4. In DevTools → Network, filter by `gtm.js`. The request URL must be `https://www.googletagmanager.com/gtm.js?id=GTM-XXXXXXX&gtm_auth=…&gtm_preview=…`. The `gtm_auth` and `gtm_preview` query parameters are what tell gtm.js to serve the Preview workspace instead of the published version.
 
-   **Simulated organization donation** (fires `donation_completed` AND `organization_donation_completed`)
-   ```js
-   window.dataLayer.push({
-     event: 'donation_completed',
-     transaction_id: 'TEST-GTM-ORG-' + Date.now(),
-     value: 500, currency: 'USD',
-     frequency: 'one_time', donor_type: 'organization',
-     contribution_type: 'charitable_donation', is_test: true
-   });
-   window.dataLayer.push({
-     event: 'organization_donation_completed',
-     transaction_id: 'TEST-GTM-ORG-' + Date.now(),
-     value: 500, currency: 'USD',
-     frequency: 'one_time', donor_type: 'organization',
-     contribution_type: 'charitable_donation', is_test: true
-   });
-   ```
+Do not proceed until all four checks confirm the new container.
 
-4. Switch to the Tag Assistant tab and confirm:
-   - **Trigger fired**: `CE - donation_completed` matched. If it says "not triggered", the `{{_event}}` reference is broken — re-check that the **EVENT** built-in variable is enabled (Admin → Built-in Variables → Configure → Event).
-   - **Tag fired**: `GA4 - donation_completed` has a green checkmark. Click it → the parameters table shows `transaction_id`, `value`, `currency`, `donor_type`, `contribution_type`, `frequency` with the values from the snippet.
-   - No other tags fire (the individual-donation snippet must NOT fire `GA4 - organization_donation_completed` or `GA4 - donation_subscription_started`).
+#### Step 6.3 — fire a synthetic test event
 
-5. Open **GA4 → Admin → DebugView**. You should see a `donation_completed` event with the simulated `transaction_id` and `value: 0.01`. If it doesn't arrive within 15 seconds:
-   - Verify the GA4 Config tag's Measurement ID is **`G-16MNJQJTSE`** and that your GTM Preview session is still connected to that tag.
-   - Verify DebugView is looking at the right property (should be the one tied to `G-16MNJQJTSE`).
+In the localhost tab's DevTools → Console:
 
-6. Filter the Google Ads **Conversions** report by `transaction_id` to confirm the test rows are flagged with `is_test: true` and are NOT being imported as conversions. (The Google Ads import criterion should be `event = donation_completed AND is_test = false`.)
+```js
+window.dataLayer.push({
+  event: 'donation_completed_test',
+  transaction_id: 'TEST-GTM-CHECK-' + Date.now(),
+  session_id:    'TEST-GTM-CHECK-' + Date.now(),
+  value: 0.01,
+  amount_usd: 0.01,
+  currency: 'USD',
+  frequency: 'one_time',
+  donor_type: 'individual',
+  contribution_type: 'charitable_donation',
+  is_test: true
+});
+```
 
-7. **Do not publish the container yet.** Preview is enough to confirm the pipeline.
+Switch to the Tag Assistant tab and confirm:
+- **Trigger** `CE - donation_completed_test` matched. If it says "not fired", the EVENT built-in variable isn't enabled — Admin → Built-in Variables → Configure → Event.
+- **Tag** `GA4 - donation_completed_test` fired. Click it → parameters: `transaction_id = TEST-GTM-CHECK-…`, `value = 0.01`, `currency = USD`, `donor_type = individual`, `contribution_type = charitable_donation`, `frequency = one_time`.
+- **No** other GA4 tag fired. Critically: `GA4 - donation_completed` (the un-suffixed production tag) must NOT appear in the fired list. If it does, something is matching the test event name against the un-suffixed trigger — check that your custom-event triggers have "Use regex matching" **off**.
 
-**What this does NOT test**: it validates the GTM container end-to-end but doesn't exercise the success-page JavaScript that computes and pushes the real dataLayer payload. Code-level coverage of that path is `lib/analytics-core.test.mjs` and the server-side verification in `donation-backend/`. Together they cover the whole chain without a real payment.
+#### Step 6.4 — verify delivery in GA4 DebugView (property `G-16MNJQJTSE`)
 
-**Why the un-suffixed name works for a test push**: `suffixForMode` is only used on auto-generated pushes from the site code; it reads the baked-in Stripe key to decide the suffix. A console `dataLayer.push` is manual — the operator controls the event name. Use `donation_completed` (not `donation_completed_test`) to exercise the exact production trigger; mark the push with `is_test: true` in the payload so GA4/Ads filters can ignore it.
+GA4 Admin → DebugView. Within ~15 seconds:
+- Event `donation_completed_test` appears with the full parameter set.
+- Click the event → confirm `transaction_id`, `value: 0.01`, `currency: "USD"`, `donor_type: "individual"`, `contribution_type: "charitable_donation"`, `frequency: "one_time"`.
+- No `donation_completed` (un-suffixed) event arrives from this session.
 
-## Phase 7 — publish the container
+#### Step 6.5 — verify Google Ads cannot import the test event as a conversion
 
-Only after Phase 6 is green:
+In Google Ads → Tools → Conversions → the "Donation (donation_completed)" conversion action:
+- Event source: GA4 property `G-16MNJQJTSE`.
+- Event name: **`donation_completed`** (exact match, un-suffixed).
+- Nothing matches `donation_completed_test`. The Conversions report should NOT show any new entry from this test.
 
-1. GTM → Submit → **Create Version** with a clear description ("Initial import — adopt BSUSA ownership").
+#### Step 6.6 — same pattern for the other three conversion events
+
+Replace the `event` field in the Step 6.3 snippet with:
+- `organization_donation_completed_test` — must fire `GA4 - organization_donation_completed_test` only.
+- `donation_subscription_started_test` — must fire `GA4 - donation_subscription_started_test` only.
+- `donation_checkout_initiated_test` — must fire `GA4 - donation_checkout_initiated_test` only (also add a `campaign: 'console-test'` field).
+
+For the non-conversion events (`email_contact`, `apply_submitted`, `volunteer_application_submitted`, `partner_inquiry_submitted`, `major_gift_inquiry_submitted`), no `_test` tag exists because these are not conversion targets. Push with the normal event name; the un-suffixed GA4 tag will fire as intended. Example:
+
+```js
+window.dataLayer.push({
+  event: 'apply_submitted',
+  is_test: true
+});
+```
+
+This is safe because `apply_submitted` is not a Google Ads conversion.
+
+#### Step 6.7 — what Phase 6 does NOT exercise
+
+The console `dataLayer.push` manual tests confirm the GTM container end-to-end but don't re-exercise `lib/analytics.ts`'s own call to `trackDonationCompleted(...)`. Code-level coverage for the suffixing logic lives in `lib/analytics-core.test.mjs` (14 node:test cases); the backend session-verification path is covered by `donation-backend/test/*`. Together with the console test, this covers the full chain without a real payment.
+
+## Phase 7 — publish the container and swap on production
+
+Only after every step of Phase 6 is green:
+
+1. GTM workspace → **Submit** → **Create Version** with a description, e.g. "Initial import — adopt BSUSA ownership; includes isolated `_test` tags for non-payment validation."
 2. **Publish**.
-3. In the repo: add `NEXT_PUBLIC_GTM_ID=GTM-XXXXXXX` as a GitHub Actions repository secret.
-4. Merge PR #13. The master push triggers a production deploy that swaps `GTM-KRPBP963` → the new container.
-5. Verify production serves the new container ID (`curl -s https://www.betterstartusa.org/ | grep GTM-`) and that a GA4 Realtime event appears when you load `/donate/`.
+3. In the repo: add `NEXT_PUBLIC_GTM_ID=GTM-XXXXXXX` as a GitHub Actions repository secret (Settings → Secrets and variables → Actions → New repository secret). Also mirror it into the `production` environment's secrets so the environment branch-policy gating stays authoritative.
+4. **Configure the Google Ads conversion import**, keyed to the un-suffixed event name:
+   - Google Ads → Tools → Conversions → **+New conversion action**.
+   - Source: Google Analytics 4 (GA4) events.
+   - Property: the one tied to `G-16MNJQJTSE`.
+   - Event: **`donation_completed`** (un-suffixed exact match).
+   - Category: Donation.
+   - Value: use the GA4 event's `value` (don't set a fixed value).
+   - Count: Every.
+   - Attribution model: Data-driven (default).
+   - Save. **Do not create a parallel conversion on `donation_completed_test`.**
+5. Merge PR #13. The master push triggers a production deploy that rebuilds with the new container id and syncs to S3 + CloudFront invalidates.
+6. Verify production:
+   - `curl -s https://www.betterstartusa.org/ | grep -oE "GTM-[A-Z0-9]+"` returns the new ID. The old `GTM-KRPBP963` must be gone from the HTML.
+   - Open `https://www.betterstartusa.org/` in a clean browser profile; DevTools → Network filtered by `gtm.js` shows the new container loading. The old container URL (`?id=GTM-KRPBP963`) must NOT appear.
+   - DevTools → Console: `Object.keys(window.google_tag_manager).filter(k => k.startsWith('GTM-'))` returns exactly `["GTM-XXXXXXX"]`.
+   - GA4 → Realtime: a `page_view` event appears for your test pageload.
+7. **Confirm the old container is no longer referenced**. Grep the deployed bundle:
+   ```bash
+   curl -s https://www.betterstartusa.org/_next/static/chunks/pages/_app-*.js | grep -c 'GTM-KRPBP963'
+   ```
+   Must return `0`.
 
-**Rollback**: set `NEXT_PUBLIC_GTM_ID=GTM-KRPBP963` in the same secret, dispatch the deploy workflow manually (confirm "deploy"). CloudFront invalidation finishes in about 2 minutes. The old container regains control.
+**Rollback**: set `NEXT_PUBLIC_GTM_ID=GTM-KRPBP963` in the same repo secret, then from Actions → Deploy to AWS S3 and CloudFront → **Run workflow** → type `deploy` in the confirm field → Run. CloudFront invalidation finishes in ~2 minutes. The old container regains control.
 
 ## Phase 8 — do NOT replay historical donations
 

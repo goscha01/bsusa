@@ -97,7 +97,7 @@ for (const t of tags) {
 }
 if (mids.size !== 1) fail(`Expected exactly one measurement ID, got: ${[...mids].join(', ')}`);
 
-// Trigger→Tag coverage.
+// Trigger→Tag coverage + duplicate detection.
 const triggerEvents = new Set();
 for (const tr of triggers) {
   for (const cef of tr.customEventFilter || []) {
@@ -106,6 +106,65 @@ for (const tr of triggers) {
     }
   }
 }
+
+// Each trigger must be referenced by exactly one tag — orphan triggers do
+// nothing but add visual noise; multi-tag triggers risk double-fires of the
+// same GA4 event.
+const triggerRefCount = new Map();
+for (const t of tags) {
+  for (const ftid of t.firingTriggerId || []) {
+    triggerRefCount.set(ftid, (triggerRefCount.get(ftid) || 0) + 1);
+  }
+}
+for (const tr of triggers) {
+  const n = triggerRefCount.get(tr.triggerId) || 0;
+  if (n === 0) fail(`Orphan trigger ${tr.triggerId} (${tr.name}) — referenced by 0 tags`);
+  if (n > 1) fail(`Trigger ${tr.triggerId} (${tr.name}) referenced by ${n} tags — would double-fire GA4`);
+}
+
+// Each GA4 event name must be emitted by exactly one tag. Two tags with the
+// same `eventName` targeting the same measurement ID would double-count.
+const eventNameToTags = new Map();
+for (const t of tags) {
+  if (t.type !== 'gaawe') continue;
+  const ev = (t.parameter || []).find((p) => p.key === 'eventName')?.value;
+  if (!ev) {
+    fail(`Tag ${t.tagId} (${t.name}) missing eventName parameter`);
+    continue;
+  }
+  const arr = eventNameToTags.get(ev) || [];
+  arr.push(`${t.tagId} (${t.name})`);
+  eventNameToTags.set(ev, arr);
+}
+for (const [ev, arr] of eventNameToTags) {
+  if (arr.length > 1) fail(`Duplicate GA4 event name "${ev}" across tags: ${arr.join(', ')}`);
+}
+
+// Exactly one Google tag (googtag). More than one would double-fire page_view.
+const googtags = tags.filter((t) => t.type === 'googtag');
+if (googtags.length === 0) fail('No googtag found — GA4 config is missing');
+if (googtags.length > 1) fail(`Multiple googtag entries: ${googtags.map((t) => `${t.tagId} (${t.name})`).join(', ')}`);
+
+// No donor-PII field *names* should appear as parameter-name values in any
+// tag. We only check the "parameter" key inside eventSettingsTable entries
+// — that's the name GA4 will record. Values can reference DL variables
+// (checked separately) and event names like `email_contact` are fine; they
+// describe the user action, not the content.
+const PII_PARAM_NAMES = new Set(['email', 'donor_email', 'donorEmail', 'first_name', 'firstName', 'last_name', 'lastName', 'phone', 'legal_name', 'legalDonorName', 'mailing_address', 'mailingAddress', 'ein']);
+const piiHits = [];
+for (const t of tags) {
+  for (const p of t.parameter || []) {
+    if (p.type === 'LIST' && p.key === 'eventSettingsTable') {
+      for (const entry of p.list || []) {
+        const nameParam = (entry.map || []).find((m) => m.key === 'parameter');
+        if (nameParam && typeof nameParam.value === 'string' && PII_PARAM_NAMES.has(nameParam.value)) {
+          piiHits.push(`tag ${t.tagId} (${t.name}): sends parameter "${nameParam.value}" to GA4`);
+        }
+      }
+    }
+  }
+}
+if (piiHits.length) fail(`Donor-PII would be sent to GA4:\n    ${piiHits.join('\n    ')}`);
 
 if (issues.length) {
   for (const i of issues) console.error('✗', i);
@@ -120,6 +179,10 @@ console.log('✓ All enum values use SCREAMING_SNAKE_CASE');
 console.log('✓ Every firingTriggerId resolves (user-defined + built-in)');
 console.log('✓ Every {{DL - X}} reference resolves');
 console.log('✓ Single measurement ID:', [...mids][0]);
+console.log('✓ Exactly one Google tag (googtag)');
+console.log('✓ Each trigger referenced by exactly one tag (no orphans, no double-fires)');
+console.log('✓ Each GA4 event name emitted by exactly one tag (no duplicates)');
+console.log('✓ No donor-PII field names in any tag parameter');
 console.log('✓ Trigger events:', [...triggerEvents].sort().join(', '));
 console.log('\n=== PASS ===');
 
