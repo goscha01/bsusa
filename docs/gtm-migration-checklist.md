@@ -219,3 +219,80 @@ Triggers → New → Custom Event. Exact match (not regex). Uncheck "Use regex m
 - **Regex trigger match**: Custom Event triggers default to non-regex. **Keep it that way.** If an operator enables regex match and types `donation_completed` without anchors, it would match `donation_completed_test` too → test-mode events would flow into prod → double-count + skewed Smart Bidding.
 - **`gtag('config', 'G-...')` elsewhere on the site**: there must be exactly one GA4 Configuration tag. If someone adds a `gtag.js` script tag elsewhere (e.g. via a marketing tool), it will double-fire page_view. Our `_document.tsx` no longer defines a gtag shim.
 - **Variable name typos**: data layer variable names are case-sensitive and must match the keys emitted from `lib/analytics.ts`. If you rename anything in that file, update the variable here.
+
+## Phase 6 — validate conversion tracking WITHOUT a real payment
+
+Before asking anyone to make a real donation to confirm the pipeline:
+
+1. In the new container's workspace (not yet published), click **Preview** → opens Tag Assistant. Enter `https://www.betterstartusa.org/donate/success/` and click **Connect**. Tag Assistant will open a preview session in a new browser tab.
+2. In that tab, open DevTools → Console.
+3. Paste one of these snippets:
+
+   **Simulated verified individual donation**
+   ```js
+   window.dataLayer.push({
+     event: 'donation_completed',
+     transaction_id: 'TEST-GTM-CHECK-' + Date.now(),
+     session_id:    'TEST-GTM-CHECK-' + Date.now(),
+     value: 0.01,
+     amount_usd: 0.01,
+     currency: 'USD',
+     frequency: 'one_time',
+     donor_type: 'individual',
+     contribution_type: 'charitable_donation',
+     is_test: true
+   });
+   ```
+
+   **Simulated organization donation** (fires `donation_completed` AND `organization_donation_completed`)
+   ```js
+   window.dataLayer.push({
+     event: 'donation_completed',
+     transaction_id: 'TEST-GTM-ORG-' + Date.now(),
+     value: 500, currency: 'USD',
+     frequency: 'one_time', donor_type: 'organization',
+     contribution_type: 'charitable_donation', is_test: true
+   });
+   window.dataLayer.push({
+     event: 'organization_donation_completed',
+     transaction_id: 'TEST-GTM-ORG-' + Date.now(),
+     value: 500, currency: 'USD',
+     frequency: 'one_time', donor_type: 'organization',
+     contribution_type: 'charitable_donation', is_test: true
+   });
+   ```
+
+4. Switch to the Tag Assistant tab and confirm:
+   - **Trigger fired**: `CE - donation_completed` matched. If it says "not triggered", the `{{_event}}` reference is broken — re-check that the **EVENT** built-in variable is enabled (Admin → Built-in Variables → Configure → Event).
+   - **Tag fired**: `GA4 - donation_completed` has a green checkmark. Click it → the parameters table shows `transaction_id`, `value`, `currency`, `donor_type`, `contribution_type`, `frequency` with the values from the snippet.
+   - No other tags fire (the individual-donation snippet must NOT fire `GA4 - organization_donation_completed` or `GA4 - donation_subscription_started`).
+
+5. Open **GA4 → Admin → DebugView**. You should see a `donation_completed` event with the simulated `transaction_id` and `value: 0.01`. If it doesn't arrive within 15 seconds:
+   - Verify the GA4 Config tag's Measurement ID is **`G-16MNJQJTSE`** and that your GTM Preview session is still connected to that tag.
+   - Verify DebugView is looking at the right property (should be the one tied to `G-16MNJQJTSE`).
+
+6. Filter the Google Ads **Conversions** report by `transaction_id` to confirm the test rows are flagged with `is_test: true` and are NOT being imported as conversions. (The Google Ads import criterion should be `event = donation_completed AND is_test = false`.)
+
+7. **Do not publish the container yet.** Preview is enough to confirm the pipeline.
+
+**What this does NOT test**: it validates the GTM container end-to-end but doesn't exercise the success-page JavaScript that computes and pushes the real dataLayer payload. Code-level coverage of that path is `lib/analytics-core.test.mjs` and the server-side verification in `donation-backend/`. Together they cover the whole chain without a real payment.
+
+**Why the un-suffixed name works for a test push**: `suffixForMode` is only used on auto-generated pushes from the site code; it reads the baked-in Stripe key to decide the suffix. A console `dataLayer.push` is manual — the operator controls the event name. Use `donation_completed` (not `donation_completed_test`) to exercise the exact production trigger; mark the push with `is_test: true` in the payload so GA4/Ads filters can ignore it.
+
+## Phase 7 — publish the container
+
+Only after Phase 6 is green:
+
+1. GTM → Submit → **Create Version** with a clear description ("Initial import — adopt BSUSA ownership").
+2. **Publish**.
+3. In the repo: add `NEXT_PUBLIC_GTM_ID=GTM-XXXXXXX` as a GitHub Actions repository secret.
+4. Merge PR #13. The master push triggers a production deploy that swaps `GTM-KRPBP963` → the new container.
+5. Verify production serves the new container ID (`curl -s https://www.betterstartusa.org/ | grep GTM-`) and that a GA4 Realtime event appears when you load `/donate/`.
+
+**Rollback**: set `NEXT_PUBLIC_GTM_ID=GTM-KRPBP963` in the same secret, dispatch the deploy workflow manually (confirm "deploy"). CloudFront invalidation finishes in about 2 minutes. The old container regains control.
+
+## Phase 8 — do NOT replay historical donations
+
+The $10 live donation on **cs_live_a0Q5GdwJ7DGYWrs1VwthUKi7fhJcgnoEOFv6vKrbb4J4vfWw4n4xo1jcA5** (2026-12-15 01:10 UTC) was settled correctly by Stripe and the backend, and the browser DID emit the correct `donation_completed` dataLayer event — but it reached the pre-migration container which had no matching tag, so GA4 didn't record the event or import it to Google Ads.
+
+**Do not retroactively push this `transaction_id` from DevTools after the new container is live.** Google Ads doesn't dedupe by `transaction_id` for events arriving more than ~90 minutes apart, and GA4 timestamps would be wrong. The donation itself is captured in Stripe + the donations DynamoDB table; the analytics attribution is lost for this one.
