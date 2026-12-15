@@ -19,13 +19,10 @@ const valueIcons = [Target, Users, ShieldCheck];
 const officerPhotos: Record<string, string | undefined> = {
   'Georgiy Sayapin': '/leadership/georgiy-sayapin.jpg',
   'Георгий Саяпин': '/leadership/georgiy-sayapin.jpg',
-  // Photo paths swapped — on-disk file names are inverse of the actual
-  // person. Swapping the map keeps URLs (and CloudFront cache) stable
-  // instead of renaming files.
-  'Ruslan Zaichkou': '/leadership/tatsiana-astashonak.jpg',
-  'Руслан Зайчков': '/leadership/tatsiana-astashonak.jpg',
-  'Tatsiana Astashonak': '/leadership/ruslan-zaichkou.jpg',
-  'Татьяна Асташонок': '/leadership/ruslan-zaichkou.jpg',
+  'Ruslan Zaichkou': '/leadership/ruslan-zaichkou.jpg',
+  'Руслан Зайчков': '/leadership/ruslan-zaichkou.jpg',
+  'Tatsiana Astashonak': '/leadership/tatsiana-astashonak.jpg',
+  'Татьяна Асташонок': '/leadership/tatsiana-astashonak.jpg',
 };
 
 export default function AboutPage() {

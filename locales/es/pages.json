@@ -87,8 +87,8 @@
     "leadershipBody": "Nuestra Junta Directiva es responsable del gobierno, las finanzas y la dirección estratégica de la Corporación conforme a sus Estatutos. Los directivos son elegidos anualmente por la Junta.",
     "officers": [
       { "name": "Georgiy Sayapin", "role": "Presidente" },
-      { "name": "Ruslan Zaichkou", "role": "Secretario" },
-      { "name": "Tatsiana Astashonak", "role": "Tesorera" }
+      { "name": "Tatsiana Astashonak", "role": "Secretaria" },
+      { "name": "Ruslan Zaichkou", "role": "Tesorero" }
     ],
     "nondiscrimination": {
       "heading": "No discriminación",

@@ -87,8 +87,8 @@
     "leadershipBody": "Our Board of Directors is responsible for the governance, finances, and strategic direction of the Corporation under its Bylaws. Officers are elected annually by the Board.",
     "officers": [
       { "name": "Georgiy Sayapin", "role": "President" },
-      { "name": "Ruslan Zaichkou", "role": "Secretary" },
-      { "name": "Tatsiana Astashonak", "role": "Treasurer" }
+      { "name": "Tatsiana Astashonak", "role": "Secretary" },
+      { "name": "Ruslan Zaichkou", "role": "Treasurer" }
     ],
     "nondiscrimination": {
       "heading": "Non-discrimination",
