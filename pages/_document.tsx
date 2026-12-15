@@ -7,25 +7,13 @@ import { detectLocaleFromPath, HTML_LANG } from '../lib/i18n';
  * omitted — preview builds, local dev, and any environment where analytics
  * isn't wanted silently skip GTM rather than loading a stale/wrong ID.
  *
- * The dataLayer bootstrap below ALWAYS runs so `lib/analytics.ts`'s
- * `push()` helpers continue to queue events safely even when GTM isn't
- * loaded — events are a no-op in that case.
- *
- * ## Why no gtag() shim
- *
- * Earlier revisions of this file defined `function gtag(){dataLayer.push(arguments);}`
- * and called `gtag('js', new Date())`. That shim is a holdover from the
- * old gtag.js pattern and does NOT cause duplicate events when running
- * under GTM:
- *   - `gtag('js', <date>)` pushes `['js', <date>]` into the array, which
- *     GTM does not recognize as a `{event: ...}` event — so it does not
- *     fire any tag, including the GA4 page_view.
- *   - GA4 page_view fires exactly once per navigation, driven by GTM's
- *     built-in `gtm.js` / `gtm.load` triggers via the GA4 Configuration
- *     tag.
- * So the shim was harmless but pointless. Removed in the GTM-migration PR
- * to prevent a future contributor from upgrading it into a parallel
- * `gtag('config', 'G-...')` call that would double-fire page_view.
+ * The bootstrap below is Google's documented GTM installation snippet,
+ * adapted for Next.js SSG. It MUST push `{ 'gtm.start': ..., event: 'gtm.js' }`
+ * to the data layer BEFORE loading gtm.js. The `gtm.js` event is the
+ * primary trigger that the Google Tag's internal destination (`__dest_ga` +
+ * `__ccd_em_*`) is rule-bound to — without it, those tags wait forever and
+ * no `/g/collect` request is ever emitted. See the reproduction in
+ * `scripts/gtm-snippet-comparison.mjs`.
  */
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
 
@@ -47,18 +35,26 @@ export default class BsusaDocument extends Document<Props> {
     return (
       <Html lang={this.props.htmlLang}>
         <Head>
-          {/* dataLayer must exist before any tag pushes to it. */}
-          <script
-            dangerouslySetInnerHTML={{
-              __html: `window.dataLayer = window.dataLayer || [];`,
-            }}
-          />
           {GTM_ID ? (
             <script
-              async
-              src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`}
+              // Google's official GTM snippet, verbatim except for the ID
+              // substitution. Initializes dataLayer, pushes the required
+              // `gtm.js` event with a start timestamp, then injects the
+              // async gtm.js loader into <head>.
+              dangerouslySetInnerHTML={{
+                __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');`,
+              }}
             />
-          ) : null}
+          ) : (
+            // GTM not configured: still create the dataLayer so
+            // `lib/analytics.ts` `push()` helpers queue events safely.
+            // When GTM is later enabled, the queue flushes.
+            <script
+              dangerouslySetInnerHTML={{
+                __html: `window.dataLayer = window.dataLayer || [];`,
+              }}
+            />
+          )}
         </Head>
         <body>
           <Main />
