@@ -10,6 +10,7 @@ import {
   stripeMetadata,
   validateAmountForDonorType,
 } from "./lib/donor.mjs";
+import { flDisclosureCompact } from "./lib/fl-disclosure.mjs";
 
 const SLUG_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 
@@ -182,9 +183,10 @@ export async function handler(event) {
       },
       after_submit: {
         message:
-          donorType === "organization"
-            ? "Your acknowledgment letter will be emailed to the address you provided. For questions, write donations@betterstartusa.org."
-            : "A receipt will be emailed to you by Stripe. For questions, write donations@betterstartusa.org.",
+          (donorType === "organization"
+            ? "Your acknowledgment letter will be emailed to the address you provided. For questions, write donations@betterstartusa.org. "
+            : "A receipt will be emailed to you by Stripe. For questions, write donations@betterstartusa.org. ") +
+          flDisclosureCompact(),
       },
     },
   };
@@ -193,6 +195,12 @@ export async function handler(event) {
     contributionType === "charitable_donation"
       ? "Tax-deductible donation to Better Start USA Foundation, Inc. (501(c)(3), EIN 43-2597508). No goods or services provided in exchange for this contribution. IRC §170. Keep this receipt for your tax records."
       : "Corporate sponsorship to Better Start USA Foundation, Inc. (501(c)(3), EIN 43-2597508). Only the portion exceeding the fair-market value of any goods or services provided is deductible as a charitable contribution; a staff-reviewed acknowledgment letter will follow by email.";
+
+  // FL §496.411 disclosure appended to every Stripe-rendered receipt
+  // (payment_intent.description for one-time, subscription.description for
+  // every recurring invoice). Compact single-line form stays under the
+  // Stripe 1000-char description cap.
+  const flCompact = flDisclosureCompact();
 
   let session;
   try {
@@ -217,7 +225,7 @@ export async function handler(event) {
           },
         ],
         subscription_data: {
-          description: `${ackLanguage} Questions: donations@betterstartusa.org`,
+          description: `${ackLanguage} ${flCompact} Questions: donations@betterstartusa.org`,
           metadata,
         },
       });
@@ -241,7 +249,7 @@ export async function handler(event) {
           },
         ],
         payment_intent_data: {
-          description: `${ackLanguage} Questions: donations@betterstartusa.org`,
+          description: `${ackLanguage} ${flCompact} Questions: donations@betterstartusa.org`,
           statement_descriptor_suffix: "BSUSA",
           // Prefer the ack-email on orgs so the receipt lands in the inbox we
           // promised; fall back to the donor-typed email for individuals.

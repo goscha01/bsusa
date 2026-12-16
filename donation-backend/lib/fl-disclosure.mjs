@@ -51,3 +51,17 @@ export function flDisclosurePdfLines() {
     `${FL_PHONE_WORDS} (${FL_PHONE_DIGITS}) · ${FL_WEBSITE}`,
   ];
 }
+
+/**
+ * Single-line form for Stripe-controlled surfaces (Checkout custom_text
+ * + payment_intent / subscription description). Stripe's own receipt
+ * emails render the payment_intent / subscription description, so this
+ * is what carries the disclosure to donors whose primary receipt comes
+ * from Stripe rather than the BSUSA acknowledgment pipeline. Kept to
+ * one paragraph (no newlines) so the Stripe UI formats it predictably.
+ */
+export function flDisclosureCompact() {
+  const ch = flRegistrationNumber();
+  const suffix = ch ? ` Florida Registration #${ch}.` : "";
+  return `Florida: ${FL_STATUTORY_EN}${suffix} ${FL_PHONE_WORDS} (${FL_PHONE_DIGITS}) / ${FL_WEBSITE}.`;
+}
