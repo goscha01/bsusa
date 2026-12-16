@@ -15,6 +15,7 @@ import DonationForm from '../DonationForm';
 import EmailCopy from '../EmailCopy';
 import VideoSection from '../VideoSection';
 import SeoHead from '../SeoHead';
+import FloridaSolicitationDisclosure from '../FloridaSolicitationDisclosure';
 import type { Attribution, DonorType } from '../../lib/donation';
 import { useDict, useLocale, useLocaleHref } from '../../lib/i18n';
 
@@ -209,6 +210,9 @@ export default function DonatePage() {
             <TaxField label={t.taxStatusLabel} value={t.taxStatusValue} />
             <TaxField label={t.taxStateLabel} value={t.taxStateValue} />
           </dl>
+        </div>
+        <div className="container-page pb-[32px]">
+          <FloridaSolicitationDisclosure variant="body" className="max-w-[900px] mx-auto" />
         </div>
       </section>
 

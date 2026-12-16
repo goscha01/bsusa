@@ -44,6 +44,10 @@ Parameters:
     Type: String
     Default: ""
     Description: Optional SES configuration set for bounce/complaint tracking. Leave empty to disable.
+  FlChNumber:
+    Type: String
+    Default: ""
+    Description: Florida Charitable Solicitation Registration number (CH#####). Leave empty until FDACS has issued the official number — the Lambda refuses to print pending / placeholder values so there's no risk from redeploying before the number arrives.
 
 Resources:
   DonationsTable:
@@ -326,6 +330,7 @@ Resources:
           SES_FROM: !Ref SesFrom
           SES_REPLY_TO: !Ref SesReplyTo
           SES_CONFIGURATION_SET: !Ref SesConfigurationSet
+          FL_CH_NUMBER: !Ref FlChNumber
       Tags:
         - { Key: Project, Value: !Ref ProjectTag }
         - { Key: Env,     Value: !Ref StripeMode }

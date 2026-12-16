@@ -28,6 +28,7 @@
  */
 
 import { ddb, TABLE, GetCommand, UpdateCommand } from "./lib/ddb.mjs";
+import { flDisclosurePlainText } from "./lib/fl-disclosure.mjs";
 import { buildAcknowledgmentPdf, buildAckReference } from "./lib/pdf.mjs";
 import { putAcknowledgmentPdf } from "./lib/docs-store.mjs";
 import { sendAcknowledgmentEmail } from "./lib/mailer.mjs";
@@ -298,6 +299,9 @@ function buildEmailBody(record, donor, reference) {
     "If you have any questions about your donation, reply to this email or write donations@betterstartusa.org.",
     "",
     "Better Start USA Foundation, Inc. is a 501(c)(3) public charity (EIN 43-2597508).",
+    "",
+    "----",
+    flDisclosurePlainText(),
   ];
   return lines.join("\n");
 }

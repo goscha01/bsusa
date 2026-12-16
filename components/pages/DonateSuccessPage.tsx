@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { Heart, Mail, Loader2, AlertCircle } from 'lucide-react';
 import PageHero from '../PageHero';
 import SeoHead from '../SeoHead';
+import FloridaSolicitationDisclosure from '../FloridaSolicitationDisclosure';
 import {
   hasFiredCompletion,
   markFiredCompletion,
@@ -157,6 +158,8 @@ export default function DonateSuccessPage() {
               {t.contactCta}
             </Link>
           </div>
+
+          <FloridaSolicitationDisclosure variant="body" className="mt-6" />
         </div>
       </section>
     </>

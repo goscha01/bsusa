@@ -2,11 +2,11 @@ import React from 'react';
 import Link from 'next/link';
 import { Mail } from 'lucide-react';
 import { LogoLockup } from './Logo';
-import { useDict, useLocale, useLocaleHref, interpolate } from '../lib/i18n';
+import { useDict, useLocaleHref, interpolate } from '../lib/i18n';
+import FloridaSolicitationDisclosure from './FloridaSolicitationDisclosure';
 
 export default function Footer() {
   const dict = useDict();
-  const locale = useLocale();
   const href = useLocaleHref();
   const t = dict.common.footer;
   const pLabels = dict.common.programLabels;
@@ -68,13 +68,7 @@ export default function Footer() {
             </div>
           </div>
 
-          <div className="rounded border border-[#2A3F5F] bg-[#0B1A32] p-4 text-[12px] leading-relaxed">
-            <p className="font-semibold text-[#C9D4E5] mb-1">{t.flDisclosureHeading}</p>
-            <p>{t.flDisclosureEnglish}</p>
-            {locale !== 'en' && t.flDisclosureNote && (
-              <p className="mt-2 italic text-[#A9B6CA]">{t.flDisclosureNote}</p>
-            )}
-          </div>
+          <FloridaSolicitationDisclosure variant="footer" />
 
           <p className="text-center text-[#A9B6CA]">
             {interpolate(t.copyright, { year })}

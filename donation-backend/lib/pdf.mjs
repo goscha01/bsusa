@@ -12,6 +12,7 @@
  */
 
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { flDisclosurePdfLines } from "./fl-disclosure.mjs";
 
 const NAVY = rgb(0.106, 0.212, 0.361);     // #1B365D
 const RED  = rgb(0.749, 0.126, 0.204);     // #BF2034
@@ -138,7 +139,19 @@ export async function buildAcknowledgmentPdf(ack) {
     PAGE_W - 2 * MARGIN, 14,
   );
 
-  // Footer with status + legal
+  // Florida §496.411 charitable solicitation disclosure — required on every
+  // acknowledgment to a FL donor; we ship it on all acknowledgments since
+  // donors come from any state and we solicit nationwide.
+  y -= 28;
+  page.drawText("Florida Charitable Solicitation Disclosure", {
+    x: MARGIN, y, size: 9, font: bold, color: NAVY,
+  });
+  y -= 12;
+  for (const line of flDisclosurePdfLines()) {
+    y = drawWrapped(page, font, 8, SLATE, MARGIN, y, line, PAGE_W - 2 * MARGIN, 11);
+  }
+
+  // Footer with legal
   page.drawText("Better Start USA Foundation, Inc. — adult education for immigrants and refugees.", {
     x: MARGIN, y: MARGIN + 18, size: 8, font, color: SLATE,
   });
