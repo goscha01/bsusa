@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..', 'locales');
 const LOCALES = ['en', 'ru', 'es'];
-const FILES = ['common.json', 'pages.json', 'programs.json', 'forms.json', 'articles.json', 'legal.json'];
+const FILES = ['common.json', 'pages.json', 'programs.json', 'forms.json', 'articles.json', 'legal.json', 'opportunities.json'];
 
 const strict = process.argv.includes('--strict');
 

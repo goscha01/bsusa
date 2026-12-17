@@ -6,6 +6,7 @@ import enPrograms from '../../locales/en/programs.json';
 import enForms from '../../locales/en/forms.json';
 import enArticles from '../../locales/en/articles.json';
 import enLegal from '../../locales/en/legal.json';
+import enOpportunities from '../../locales/en/opportunities.json';
 
 import ruCommon from '../../locales/ru/common.json';
 import ruPages from '../../locales/ru/pages.json';
@@ -13,6 +14,7 @@ import ruPrograms from '../../locales/ru/programs.json';
 import ruForms from '../../locales/ru/forms.json';
 import ruArticles from '../../locales/ru/articles.json';
 import ruLegal from '../../locales/ru/legal.json';
+import ruOpportunities from '../../locales/ru/opportunities.json';
 
 import esCommon from '../../locales/es/common.json';
 import esPages from '../../locales/es/pages.json';
@@ -20,6 +22,7 @@ import esPrograms from '../../locales/es/programs.json';
 import esForms from '../../locales/es/forms.json';
 import esArticles from '../../locales/es/articles.json';
 import esLegal from '../../locales/es/legal.json';
+import esOpportunities from '../../locales/es/opportunities.json';
 
 export interface Dictionary {
   common: typeof enCommon;
@@ -28,6 +31,7 @@ export interface Dictionary {
   forms: typeof enForms;
   articles: typeof enArticles;
   legal: typeof enLegal;
+  opportunities: typeof enOpportunities;
 }
 
 export const dictionaries: Record<Locale, Dictionary> = {
@@ -38,6 +42,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     forms: enForms,
     articles: enArticles,
     legal: enLegal,
+    opportunities: enOpportunities,
   },
   ru: {
     common: ruCommon as typeof enCommon,
@@ -46,6 +51,7 @@ export const dictionaries: Record<Locale, Dictionary> = {
     forms: ruForms as typeof enForms,
     articles: ruArticles as typeof enArticles,
     legal: ruLegal as typeof enLegal,
+    opportunities: ruOpportunities as typeof enOpportunities,
   },
   es: {
     common: esCommon as typeof enCommon,
@@ -54,5 +60,6 @@ export const dictionaries: Record<Locale, Dictionary> = {
     forms: esForms as typeof enForms,
     articles: esArticles as typeof enArticles,
     legal: esLegal as typeof enLegal,
+    opportunities: esOpportunities as typeof enOpportunities,
   },
 };
