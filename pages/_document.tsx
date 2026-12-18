@@ -19,6 +19,33 @@ const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
 
 interface Props {
   htmlLang: string;
+  /**
+   * True when the current page is in a category where we deliberately
+   * suppress GTM, GA4 auto-collection, enhanced measurement and advertising
+   * tags. See {@link isSensitivePathname}.
+   */
+  isSensitive: boolean;
+}
+
+/**
+ * Routes where analytics must NOT auto-collect page URL / title / referrer /
+ * link destinations / form interactions. Currently just the Community
+ * Opportunities tree, because opportunity titles and slugs can disclose
+ * disability-related conditions (e.g. "Adaptive Swimming Lessons for
+ * Children with Autism") that must not reach GA4, GTM, Google Ads or any
+ * third-party analytics surface.
+ *
+ * The matcher runs at SSG time against `ctx.pathname` — the compile-time
+ * route pattern (e.g. `/opportunities/[slug]`) — so every statically
+ * exported opportunity HTML file is emitted without the GTM loader, and
+ * no runtime check can accidentally flip it back on.
+ *
+ * Donation conversion tracking is explicitly preserved: `/donate/*` is
+ * never classified as sensitive.
+ */
+export function isSensitivePathname(pathname: string | undefined | null): boolean {
+  if (!pathname) return false;
+  return /^\/(ru\/|es\/)?opportunities(\/|$|\[)/.test(pathname);
 }
 
 export default class BsusaDocument extends Document<Props> {
@@ -28,14 +55,27 @@ export default class BsusaDocument extends Document<Props> {
     // matches what useLocale reads at runtime, so initial HTML and client
     // state agree.
     const locale = detectLocaleFromPath(ctx.pathname || '/');
-    return { ...initialProps, htmlLang: HTML_LANG[locale] };
+    const isSensitive = isSensitivePathname(ctx.pathname);
+    return { ...initialProps, htmlLang: HTML_LANG[locale], isSensitive };
   }
 
   render() {
+    const { isSensitive } = this.props;
     return (
       <Html lang={this.props.htmlLang}>
         <Head>
-          {GTM_ID ? (
+          {/*
+            Sensitive routes get a referrer policy that strips the path when
+            the user navigates anywhere else — same-origin or cross-origin.
+            `origin` policy sends only `https://www.betterstartusa.org/` as
+            the HTTP Referer header and populates `document.referrer` with
+            just the origin on the destination page, so GA4's automatic
+            `page_referrer` on the NEXT page cannot reveal that the user was
+            on an opportunity page.
+          */}
+          {isSensitive && <meta name="referrer" content="origin" />}
+
+          {GTM_ID && !isSensitive ? (
             <script
               // Google's official GTM snippet, verbatim except for the ID
               // substitution. Initializes dataLayer, pushes the required
@@ -46,9 +86,11 @@ export default class BsusaDocument extends Document<Props> {
               }}
             />
           ) : (
-            // GTM not configured: still create the dataLayer so
-            // `lib/analytics.ts` `push()` helpers queue events safely.
-            // When GTM is later enabled, the queue flushes.
+            // Sensitive route OR GTM not configured: still create the
+            // dataLayer so `lib/analytics.ts` `push()` helpers don't throw.
+            // On sensitive routes nothing consumes the queue — no gtm.js is
+            // loaded, no network tags fire. The queue is discarded on
+            // navigation to a non-sensitive route (see pages/_app.tsx).
             <script
               dangerouslySetInnerHTML={{
                 __html: `window.dataLayer = window.dataLayer || [];`,

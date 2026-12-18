@@ -1,0 +1,21 @@
+{
+  "name": "bsusa-opportunities-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BSUSA Community Opportunities Lambdas (public read+apply, admin CRUD, Google OIDC authorizer). Packaged into a single zip; three handlers share lib/.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "package": "rm -rf dist && mkdir -p dist && npm ci --omit=dev && cp -r opp-public.mjs opp-admin.mjs admin-authorizer.mjs lib node_modules dist/ && (cd dist && zip -qr ../dist.zip .) && echo 'dist.zip ready'",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.650.0",
+    "@aws-sdk/client-ses": "^3.650.0",
+    "@aws-sdk/client-ssm": "^3.650.0",
+    "@aws-sdk/lib-dynamodb": "^3.650.0",
+    "google-auth-library": "^9.14.0"
+  }
+}

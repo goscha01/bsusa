@@ -1,0 +1,610 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  BSUSA Community Opportunities backend — 4 DynamoDB tables (opportunities,
+  applications, partners, admin audit), 3 Lambdas (public read+apply,
+  admin CRUD, Google-OIDC authorizer), 1 HTTP API with separated
+  /public/* and /admin/* route groups, SES notification policy, scoped
+  IAM. BSUSA-tagged, portable to a dedicated BSUSA AWS account later.
+  Separate `test` and `prod` deployments share no resources.
+  Deploy via scripts/deploy-opportunities-{test,prod}.sh.
+
+Parameters:
+  EnvName:
+    Type: String
+    Default: test
+    AllowedValues: [test, prod]
+    Description: Environment suffix for every resource name.
+
+  ProjectTag:
+    Type: String
+    Default: bsusa
+    Description: Cost-allocation tag applied to every billable resource.
+
+  LambdaCodeBucket:
+    Type: String
+    Description: S3 bucket in the same account holding the packaged Lambda zip.
+
+  LambdaCodeKey:
+    Type: String
+    Default: opportunities-backend/latest.zip
+    Description: S3 key of the packaged Lambda zip (all three handlers in one artifact).
+
+  AllowedOrigin:
+    Type: CommaDelimitedList
+    Default: "https://www.betterstartusa.org,https://www.bsusa.org"
+    Description: Allowed CORS origins. The Lambda echoes back whichever matches the request Origin.
+
+  NotifyTo:
+    Type: String
+    Default: "info@betterstartusa.org"
+    Description: >
+      Default internal notification recipient for new applications.
+      Administrators can override by putting a JSON array into SSM
+      `/bsusa/opp/<env>/notify_to`; the Lambda prefers that value when set.
+      Per the 2026-12-17 amendment, notifications contain only an
+      application reference and an admin-UI link — never the applicant
+      payload.
+
+  NotifyFrom:
+    Type: String
+    Default: "Better Start USA <noreply@betterstartusa.org>"
+    Description: SES-verified From address for notification + confirmation emails.
+
+  IpHashSalt:
+    Type: String
+    NoEcho: true
+    Description: Random string used to hash client IPs before writing to DynamoDB.
+
+  AdminSiteUrl:
+    Type: String
+    Default: "https://www.betterstartusa.org/admin/applications/"
+    Description: >
+      Base URL the notification email will link to. The Lambda appends the
+      application reference. Shipped as parameter so test/prod deploys can
+      point at different review surfaces during development.
+
+Resources:
+  # ─────────────────────────── DynamoDB ────────────────────────────
+
+  OpportunitiesTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "bsusa-opportunities-${EnvName}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+        - { AttributeName: status, AttributeType: S }
+        - { AttributeName: updatedAt, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      # Sparse GSI: only META items project `status` + `updatedAt`.
+      # Enables admin "list all Open / Draft / Archived opportunities, sorted".
+      GlobalSecondaryIndexes:
+        - IndexName: status-updatedAt
+          KeySchema:
+            - { AttributeName: status, KeyType: HASH }
+            - { AttributeName: updatedAt, KeyType: RANGE }
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env, Value: !Ref EnvName }
+        - { Key: Component, Value: opportunities }
+
+  ApplicationsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "bsusa-opp-applications-${EnvName}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: opportunitySlug, AttributeType: S }
+        - { AttributeName: createdAt, AttributeType: S }
+        - { AttributeName: currentStatus, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+      # Admin "show all applications for opportunity X, newest first".
+      GlobalSecondaryIndexes:
+        - IndexName: opportunity-createdAt
+          KeySchema:
+            - { AttributeName: opportunitySlug, KeyType: HASH }
+            - { AttributeName: createdAt, KeyType: RANGE }
+          Projection:
+            ProjectionType: ALL
+        # Admin "show all applications in status=Submitted / Referred / ...".
+        - IndexName: status-createdAt
+          KeySchema:
+            - { AttributeName: currentStatus, KeyType: HASH }
+            - { AttributeName: createdAt, KeyType: RANGE }
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env, Value: !Ref EnvName }
+        - { Key: Component, Value: opp-applications }
+
+  PartnersTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "bsusa-partners-${EnvName}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env, Value: !Ref EnvName }
+        - { Key: Component, Value: partners }
+
+  AdminAuditTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "bsusa-admin-audit-${EnvName}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      # 90-day retention. Lambda sets `ttl` on write.
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env, Value: !Ref EnvName }
+        - { Key: Component, Value: admin-audit }
+
+  # ───────────────────────────── IAM ───────────────────────────────
+
+  PublicLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "bsusa-opp-public-${EnvName}-role"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: ddb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                Resource:
+                  - !GetAtt OpportunitiesTable.Arn
+                  - !Sub "${OpportunitiesTable.Arn}/index/*"
+                  - !GetAtt PartnersTable.Arn
+                  - !Sub "${PartnersTable.Arn}/index/*"
+              - Effect: Allow
+                Action:
+                  - dynamodb:PutItem
+                Resource: !GetAtt ApplicationsTable.Arn
+        - PolicyName: ses
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ses:SendEmail
+                Resource: "*"
+        - PolicyName: ssm
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ssm:GetParameter
+                Resource:
+                  - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/opp/${EnvName}/notify_to"
+                  - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/opp/${EnvName}/ip_hash_salt"
+        - PolicyName: kms
+          # SSM SecureString parameters are encrypted with the aws/ssm
+          # AWS-managed key. Decryption requires KMS Decrypt against that
+          # key. Scoping to the key alias ARN isn't possible for aws/ssm;
+          # scoping by `kms:ViaService: ssm.<region>.amazonaws.com` is.
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: kms:Decrypt
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub "ssm.${AWS::Region}.amazonaws.com"
+
+  AdminLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "bsusa-opp-admin-${EnvName}-role"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: ddb
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:BatchGetItem
+                  - dynamodb:BatchWriteItem
+                Resource:
+                  - !GetAtt OpportunitiesTable.Arn
+                  - !Sub "${OpportunitiesTable.Arn}/index/*"
+                  - !GetAtt ApplicationsTable.Arn
+                  - !Sub "${ApplicationsTable.Arn}/index/*"
+                  - !GetAtt PartnersTable.Arn
+                  - !Sub "${PartnersTable.Arn}/index/*"
+                  - !GetAtt AdminAuditTable.Arn
+              # TransactWriteItems is a separate action and requires *all*
+              # participant tables in the Resource list.
+              - Effect: Allow
+                Action:
+                  - dynamodb:TransactWriteItems
+                Resource:
+                  - !GetAtt OpportunitiesTable.Arn
+                  - !GetAtt ApplicationsTable.Arn
+                  - !GetAtt AdminAuditTable.Arn
+        - PolicyName: ses
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ses:SendEmail
+                Resource: "*"
+        - PolicyName: ssm
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ssm:GetParameter
+                # Admin Lambda needs only opp/<env>/* (ip_hash_salt).
+                # The authorizer reads admin SSM; the admin Lambda itself
+                # should not see admin allowlist / client ID values.
+                Resource:
+                  - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/opp/${EnvName}/*"
+        - PolicyName: kms
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: kms:Decrypt
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub "ssm.${AWS::Region}.amazonaws.com"
+
+  AuthorizerLambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "bsusa-admin-authorizer-${EnvName}-role"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: ssm
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParameter
+                Resource:
+                  # Scoped per environment so the test authorizer cannot
+                  # read the prod allowlist (or vice versa).
+                  - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/admin/${EnvName}/google_client_id"
+                  - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/admin/${EnvName}/allowlist"
+        - PolicyName: kms
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: kms:Decrypt
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub "ssm.${AWS::Region}.amazonaws.com"
+
+  # ──────────────────────────── Lambdas ────────────────────────────
+
+  PublicFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "bsusa-opp-public-${EnvName}"
+      Runtime: nodejs22.x
+      Handler: opp-public.handler
+      Role: !GetAtt PublicLambdaRole.Arn
+      Timeout: 15
+      MemorySize: 512
+      Code:
+        S3Bucket: !Ref LambdaCodeBucket
+        S3Key: !Ref LambdaCodeKey
+      Environment:
+        Variables:
+          OPPORTUNITIES_TABLE: !Ref OpportunitiesTable
+          APPLICATIONS_TABLE: !Ref ApplicationsTable
+          PARTNERS_TABLE: !Ref PartnersTable
+          ALLOWED_ORIGIN: !Join [",", !Ref AllowedOrigin]
+          NOTIFY_TO_DEFAULT: !Ref NotifyTo
+          NOTIFY_TO_SSM_PATH: !Sub "/bsusa/opp/${EnvName}/notify_to"
+          NOTIFY_FROM: !Ref NotifyFrom
+          IP_HASH_SALT_SSM_PATH: !Sub "/bsusa/opp/${EnvName}/ip_hash_salt"
+          ADMIN_SITE_URL: !Ref AdminSiteUrl
+          ENV_NAME: !Ref EnvName
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env, Value: !Ref EnvName }
+        - { Key: Component, Value: opp-public }
+
+  AdminFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "bsusa-opp-admin-${EnvName}"
+      Runtime: nodejs22.x
+      Handler: opp-admin.handler
+      Role: !GetAtt AdminLambdaRole.Arn
+      Timeout: 15
+      MemorySize: 512
+      Code:
+        S3Bucket: !Ref LambdaCodeBucket
+        S3Key: !Ref LambdaCodeKey
+      Environment:
+        Variables:
+          OPPORTUNITIES_TABLE: !Ref OpportunitiesTable
+          APPLICATIONS_TABLE: !Ref ApplicationsTable
+          PARTNERS_TABLE: !Ref PartnersTable
+          ADMIN_AUDIT_TABLE: !Ref AdminAuditTable
+          ALLOWED_ORIGIN: !Join [",", !Ref AllowedOrigin]
+          NOTIFY_FROM: !Ref NotifyFrom
+          IP_HASH_SALT_SSM_PATH: !Sub "/bsusa/opp/${EnvName}/ip_hash_salt"
+          ENV_NAME: !Ref EnvName
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env, Value: !Ref EnvName }
+        - { Key: Component, Value: opp-admin }
+
+  AuthorizerFn:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "bsusa-admin-authorizer-${EnvName}"
+      Runtime: nodejs22.x
+      Handler: admin-authorizer.handler
+      Role: !GetAtt AuthorizerLambdaRole.Arn
+      Timeout: 10
+      MemorySize: 256
+      Code:
+        S3Bucket: !Ref LambdaCodeBucket
+        S3Key: !Ref LambdaCodeKey
+      Environment:
+        Variables:
+          # Env-scoped SSM paths so test and prod have isolated allowlists
+          # per the 2026-12-17 amendment §3 "admin security review".
+          # Operator populates `/bsusa/admin/<env>/google_client_id` and
+          # `/bsusa/admin/<env>/allowlist` separately for each environment.
+          GOOGLE_CLIENT_ID_SSM_PATH: !Sub "/bsusa/admin/${EnvName}/google_client_id"
+          ALLOWLIST_SSM_PATH: !Sub "/bsusa/admin/${EnvName}/allowlist"
+          # Optional: restrict to a specific Google Workspace domain.
+          # Empty string disables the `hd` claim check and relies solely
+          # on the allowlist.
+          EXPECTED_HD: betterstartusa.org
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env, Value: !Ref EnvName }
+        - { Key: Component, Value: admin-authorizer }
+
+  # ─────────────────────── API Gateway (HTTP) ──────────────────────
+
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub "bsusa-opportunities-api-${EnvName}"
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins: !Ref AllowedOrigin
+        AllowMethods: [GET, POST, PATCH, OPTIONS]
+        AllowHeaders: [content-type, authorization]
+        MaxAge: 3600
+      Tags:
+        Project: !Ref ProjectTag
+        Env: !Ref EnvName
+
+  PublicIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt PublicFn.Arn
+      PayloadFormatVersion: "2.0"
+
+  AdminIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt AdminFn.Arn
+      PayloadFormatVersion: "2.0"
+
+  Authorizer:
+    Type: AWS::ApiGatewayV2::Authorizer
+    Properties:
+      ApiId: !Ref Api
+      Name: !Sub "bsusa-admin-google-oidc-${EnvName}"
+      AuthorizerType: REQUEST
+      AuthorizerPayloadFormatVersion: "2.0"
+      EnableSimpleResponses: true
+      IdentitySource:
+        - $request.header.Authorization
+      AuthorizerUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerFn.Arn}/invocations"
+      # ZERO cache: every admin request re-runs the authorizer end-to-end.
+      # Reason (per 2026-12-17 amendment §3 "admin security review"):
+      # API Gateway's REQUEST-authorizer cache stores the auth result
+      # keyed by the Authorization header for AuthorizerResultTtlInSeconds
+      # regardless of the ID token's own `exp` claim. A token that expires
+      # at second N could still grant access via cache until second N+TTL.
+      # With TTL=0 the only expiration window is Google's own JWKS cache
+      # (~1 hour, inside google-auth-library). Admin traffic is low —
+      # the extra ~50-100ms per request is acceptable.
+      #
+      # Allowlist removal propagation window: ≤ 60 seconds (the Lambda's
+      # own `allowlist.mjs` cache TTL). After `aws ssm put-parameter
+      # --overwrite` the authorizer refetches within one minute and the
+      # removed admin's next request is denied.
+      AuthorizerResultTtlInSeconds: 0
+
+  AuthorizerPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref AuthorizerFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/authorizers/${Authorizer}"
+
+  PublicListRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "GET /public/opportunities"
+      Target: !Sub "integrations/${PublicIntegration}"
+
+  PublicDetailRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "GET /public/opportunities/{slug}"
+      Target: !Sub "integrations/${PublicIntegration}"
+
+  PublicApplyRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "POST /public/opportunities/{slug}/apply"
+      Target: !Sub "integrations/${PublicIntegration}"
+
+  # One route key per HTTP method on /admin/{proxy+}. HTTP API doesn't
+  # support ANY so each verb needs its own Route.
+  AdminGetRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "GET /admin/{proxy+}"
+      Target: !Sub "integrations/${AdminIntegration}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref Authorizer
+
+  AdminPostRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "POST /admin/{proxy+}"
+      Target: !Sub "integrations/${AdminIntegration}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref Authorizer
+
+  AdminPatchRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "PATCH /admin/{proxy+}"
+      Target: !Sub "integrations/${AdminIntegration}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref Authorizer
+
+  AdminDeleteRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "DELETE /admin/{proxy+}"
+      Target: !Sub "integrations/${AdminIntegration}"
+      AuthorizationType: CUSTOM
+      AuthorizerId: !Ref Authorizer
+
+  ApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref Api
+      StageName: "$default"
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  PublicLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref PublicFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*"
+
+  AdminLambdaPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref AdminFn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*"
+
+Outputs:
+  ApiEndpoint:
+    Description: >
+      Base URL for the opportunities API. Set
+      NEXT_PUBLIC_OPPORTUNITIES_API_URL to this value for the frontend
+      wire-up in PR-C.
+    Value: !GetAtt Api.ApiEndpoint
+
+  OpportunitiesTableName:
+    Value: !Ref OpportunitiesTable
+
+  ApplicationsTableName:
+    Value: !Ref ApplicationsTable
+
+  PartnersTableName:
+    Value: !Ref PartnersTable
+
+  AdminAuditTableName:
+    Value: !Ref AdminAuditTable
