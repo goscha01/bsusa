@@ -79,12 +79,24 @@ export function AdminSignInPanel() {
       </div>
       <p className="text-[14px] leading-relaxed text-slate">
         Only authorized Better Start USA Foundation staff may access this
-        interface. Sign in with your{' '}
-        <span className="font-bold text-navy">@betterstartusa.org</span>{' '}
-        Workspace account.
+        interface. Sign in with your authorized BSUSA Workspace account
+        (either <span className="font-bold text-navy">@betterstartusa.org</span>{' '}
+        or <span className="font-bold text-navy">@bsusa.org</span>).
       </p>
 
-      {status === 'ready' && <div ref={buttonRef} className="self-start" />}
+      {/*
+        The div below MUST render unconditionally. GIS's renderButton
+        attaches its iframe into it; we can't gate it on `status==='ready'`
+        because the status transition to 'ready' happens AFTER
+        renderButton succeeds, which requires the ref to already be
+        attached — classic chicken-and-egg. Hide it with CSS while
+        loading instead of unmounting.
+      */}
+      <div
+        ref={buttonRef}
+        className="self-start"
+        style={status === 'ready' ? undefined : { display: 'none' }}
+      />
 
       {status === 'loading' && (
         <p className="text-[13px] text-slate italic">Loading sign-in…</p>
