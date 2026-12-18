@@ -182,7 +182,15 @@ function NewOpportunity() {
 
   useEffect(() => {
     if (!authed.getIdToken()) return;
-    listPartners(authed).then((r) => setPartners(r.items || [])).catch(() => undefined);
+    listPartners(authed)
+      .then((r) =>
+        setPartners(
+          ((r.items || []) as Array<Record<string, unknown>>).filter(
+            (it) => it.sk === 'META',
+          ) as unknown as AdminPartner[],
+        ),
+      )
+      .catch(() => undefined);
   }, [authed]);
 
   function updateI18n<K extends keyof I18nFields>(loc: Locale, key: K, value: I18nFields[K]) {

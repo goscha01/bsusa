@@ -33,7 +33,12 @@ export default function AdminOverviewPage() {
         if (cancelled) return;
         setOpportunities(o.items || []);
         setApplications(a.items || []);
-        setPartners(p.items || []);
+        // Filter down to META rows — listPartners now returns META + I18N rows for admin editing.
+        setPartners(
+          ((p.items || []) as Array<Record<string, unknown>>).filter(
+            (it) => it.sk === 'META',
+          ) as unknown as AdminPartner[],
+        );
       } catch (err) {
         if (cancelled) return;
         setError((err as { error?: string }).error || 'load_failed');

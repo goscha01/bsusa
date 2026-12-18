@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import PageHero from '../PageHero';
+import PartnersDirectory from '../PartnersDirectory';
 import SeoHead from '../SeoHead';
 import { submitForm } from '../../lib/submissions';
 import { trackMajorGiftInquirySubmitted, trackPartnerInquiry } from '../../lib/analytics';
@@ -184,6 +185,20 @@ export default function PartnersPage() {
 
       <section>
         <div className="container-page py-12 md:py-16 max-w-[880px] flex flex-col gap-8">
+          <PartnersDirectory
+            labels={{
+              directoryHeading: t.directoryHeading,
+              partnersSectionLabel: t.partnersSectionLabel,
+              resourcesSectionLabel: t.resourcesSectionLabel,
+              emptyStateBody: t.directoryEmptyBody,
+              visitWebsiteLabel: t.visitWebsiteLabel,
+              categoriesLabel: t.categoriesLabel,
+              countiesLabel: t.countiesLabel,
+              languagesLabel: t.languagesLabel,
+            }}
+            locale={locale as 'en' | 'ru' | 'es'}
+          />
+
           <div className={sectionCls}>
             <div className="eyebrow text-red">{t.introHeading}</div>
             <p className="text-[17px] leading-[1.7]">{t.intro}</p>

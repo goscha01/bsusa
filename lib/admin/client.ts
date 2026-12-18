@@ -453,26 +453,86 @@ export interface AdminPartner {
   primaryContactEmail?: string;
   primaryContactName?: string;
   website?: string;
+  logoUrl?: string;
   partnershipStatus?: string;
+  resourceType?: 'partner' | 'resource';
   categories?: string[];
   counties?: string[];
   languages?: string[];
   published?: boolean;
   displayOrder?: number;
+  internalNotes?: string;
   createdAt?: string;
   updatedAt?: string;
 }
 
-export function listPartners(a: Authed) {
-  return request<{ items: AdminPartner[] }>(a, 'GET', '/admin/partners');
+export interface AdminPartnerI18n {
+  shortDescription?: string;
 }
 
-export function patchPartner(a: Authed, id: string, body: Partial<AdminPartner>) {
+export function listPartners(a: Authed) {
+  // Returns BOTH META + I18N rows for all partners. UI groups by pk.
+  return request<{ items: Array<AdminPartner | Record<string, unknown>> }>(
+    a,
+    'GET',
+    '/admin/partners',
+  );
+}
+
+export function getPartner(a: Authed, id: string) {
+  return request<{ items: Array<AdminPartner | Record<string, unknown>> }>(
+    a,
+    'GET',
+    `/admin/partners/${encodeURIComponent(id)}`,
+  );
+}
+
+export function createPartner(
+  a: Authed,
+  body: {
+    id: string;
+    legalName: string;
+    resourceType: 'partner' | 'resource';
+    website?: string;
+    logoUrl?: string;
+    categories?: string[];
+    counties?: string[];
+    languages?: string[];
+    published?: boolean;
+    displayOrder?: number;
+    i18n?: Partial<Record<'en' | 'ru' | 'es', AdminPartnerI18n>>;
+  },
+) {
+  return request<{ id: string; item: AdminPartner }>(
+    a,
+    'POST',
+    '/admin/partners',
+    body,
+  );
+}
+
+export function patchPartner(
+  a: Authed,
+  id: string,
+  body: {
+    meta?: Partial<AdminPartner>;
+    i18n?: Partial<Record<'en' | 'ru' | 'es', AdminPartnerI18n>>;
+  },
+) {
   return request<{ ok: true }>(
     a,
     'PATCH',
     `/admin/partners/${encodeURIComponent(id)}`,
     body,
+  );
+}
+
+export function deletePartner(a: Authed, id: string) {
+  return request<{ ok: true; deletedRowCount: number }>(
+    a,
+    'DELETE',
+    `/admin/partners/${encodeURIComponent(id)}`,
+    { confirm: 'delete' },
   );
 }
 

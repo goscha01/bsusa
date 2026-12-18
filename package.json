@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/validate-translations.mjs && node scripts/fetch-opportunities-build.mjs && node scripts/generate-sitemap.mjs",
+    "prebuild": "node scripts/validate-translations.mjs && node scripts/fetch-opportunities-build.mjs && node scripts/fetch-partners-build.mjs && node scripts/generate-sitemap.mjs",
     "build": "next build",
     "build:static": "next build",
     "start": "next start",

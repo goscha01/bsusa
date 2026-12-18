@@ -22,7 +22,7 @@
  */
 
 import { createHash, randomUUID } from 'node:crypto';
-import { GetCommand, QueryCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, QueryCommand, PutCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
 import { SSMClient, GetParameterCommand } from '@aws-sdk/client-ssm';
 
 import { ddb, TABLES, OPP_SK, oppPk, appPk } from './lib/ddb.mjs';
@@ -102,6 +102,11 @@ export async function handler(event) {
     // /public/opportunities
     if (method === 'GET' && /^\/public\/opportunities\/?$/.test(rawPath)) {
       return handleList(corsHeaders);
+    }
+
+    // /public/partners  → published partners + community resources
+    if (method === 'GET' && /^\/public\/partners\/?$/.test(rawPath)) {
+      return handlePublicPartners(corsHeaders);
     }
 
     return reply(404, { error: 'unknown_endpoint' }, corsHeaders);
@@ -213,6 +218,69 @@ function toNumberOrNull(v) {
   if (v === null || v === undefined || v === '') return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
+}
+
+// ───────────────────────── GET /public/partners ─────────────────────
+
+/**
+ * Public Partners + Community Resources directory. Returns every
+ * published record from the partners table, grouped by `resourceType`:
+ *   { partners: [...], resources: [...] }
+ *
+ * Strips admin-only fields (primaryContactEmail, primaryContactName,
+ * internalNotes) and includes the localized shortDescription per
+ * locale so the client can render in the active language without a
+ * second round-trip.
+ */
+async function handlePublicPartners(corsHeaders) {
+  const res = await ddb.send(new ScanCommand({ TableName: TABLES.partners }));
+  const items = res.Items || [];
+  const bySlug = new Map();
+  for (const it of items) {
+    const pk = typeof it.pk === 'string' ? it.pk : '';
+    const sk = typeof it.sk === 'string' ? it.sk : '';
+    if (!pk.startsWith('PARTNER#')) continue;
+    const slug = pk.slice('PARTNER#'.length);
+    if (!bySlug.has(slug)) bySlug.set(slug, { meta: null, i18n: {} });
+    const bucket = bySlug.get(slug);
+    if (sk === 'META') bucket.meta = it;
+    else if (sk.startsWith('I18N#')) {
+      const loc = sk.slice('I18N#'.length);
+      if (loc === 'en' || loc === 'ru' || loc === 'es') {
+        bucket.i18n[loc] = { shortDescription: it.shortDescription || '' };
+      }
+    }
+  }
+
+  const partners = [];
+  const resources = [];
+  for (const [slug, bucket] of bySlug) {
+    const m = bucket.meta;
+    if (!m) continue;
+    if (!m.published) continue; // admin-only until explicitly published
+    const publicShape = {
+      id: slug,
+      legalName: m.legalName || '',
+      resourceType: m.resourceType === 'resource' ? 'resource' : 'partner',
+      website: m.website || '',
+      logoUrl: m.logoUrl || '',
+      categories: Array.isArray(m.categories) ? m.categories : [],
+      counties: Array.isArray(m.counties) ? m.counties : [],
+      languages: Array.isArray(m.languages) ? m.languages : [],
+      displayOrder: typeof m.displayOrder === 'number' ? m.displayOrder : 0,
+      i18n: bucket.i18n,
+    };
+    if (publicShape.resourceType === 'resource') resources.push(publicShape);
+    else partners.push(publicShape);
+  }
+
+  // Deterministic order so prebuild manifest + public API agree.
+  const sort = (a, b) =>
+    (a.displayOrder - b.displayOrder) || a.legalName.localeCompare(b.legalName);
+  partners.sort(sort);
+  resources.sort(sort);
+
+  return reply(200, { partners, resources }, corsHeaders);
 }
 
 // ─────────────────────────── POST /apply ────────────────────────────

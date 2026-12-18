@@ -205,6 +205,14 @@ Resources:
                   - !Sub "${OpportunitiesTable.Arn}/index/*"
                   - !GetAtt PartnersTable.Arn
                   - !Sub "${PartnersTable.Arn}/index/*"
+              # Scan is used by the public /public/partners endpoint —
+              # the partners table is small (dozens of rows) so Scan is
+              # cheaper than provisioning a GSI for the published filter.
+              - Effect: Allow
+                Action:
+                  - dynamodb:Scan
+                Resource:
+                  - !GetAtt PartnersTable.Arn
               - Effect: Allow
                 Action:
                   - dynamodb:PutItem
@@ -527,6 +535,13 @@ Resources:
     Properties:
       ApiId: !Ref Api
       RouteKey: "POST /public/opportunities/{slug}/apply"
+      Target: !Sub "integrations/${PublicIntegration}"
+
+  PublicPartnersRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "GET /public/partners"
       Target: !Sub "integrations/${PublicIntegration}"
 
   # One route key per HTTP method on /admin/{proxy+}. HTTP API doesn't

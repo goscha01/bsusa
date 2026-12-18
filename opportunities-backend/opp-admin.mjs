@@ -171,8 +171,12 @@ async function route(method, path, body, ctx) {
   m = path.match(/^\/admin\/partners\/([^/]+)\/?$/);
   if (method === 'PATCH' && m) return handlePartnerPatch(m[1], body, ctx);
   if (method === 'GET' && m) return handlePartnerGet(m[1], ctx);
+  if (method === 'DELETE' && m) return handlePartnerDelete(m[1], body, ctx);
   if (method === 'GET' && /^\/admin\/partners\/?$/.test(path)) {
     return handlePartnersList(ctx);
+  }
+  if (method === 'POST' && /^\/admin\/partners\/?$/.test(path)) {
+    return handlePartnerCreate(body, ctx);
   }
 
   // /admin/audit
@@ -1672,14 +1676,43 @@ async function handleRefer(id, body, ctx) {
 
 // ────────────────────────── partners handlers ──────────────────────
 
+/**
+ * Partners table hosts BOTH Partners (bidirectional collaborators like
+ * SwimRight Academy Miami) and Community Resources (informational
+ * references like local libraries, JCC centers). The distinction is a
+ * `resourceType` field on the META row:
+ *   - 'partner'  — formal collaboration; may have active opportunities
+ *   - 'resource' — informational; BSUSA points families to it but has
+ *                  no formal arrangement
+ *
+ * Both share schema, routing, and admin UI. The public /partners page
+ * sorts them into separate sections.
+ *
+ * i18n rows (sk = `I18N#<loc>`) carry a short description that the
+ * public directory renders in the user's locale. Other visible fields
+ * (name, website, categories) are language-agnostic.
+ */
+const PARTNER_META_FIELDS = new Set([
+  'legalName',
+  'primaryContactEmail',
+  'primaryContactName',
+  'website',
+  'logoUrl',
+  'partnershipStatus',
+  'resourceType',
+  'categories',
+  'counties',
+  'languages',
+  'published',
+  'displayOrder',
+  'internalNotes',
+]);
+
+const PARTNER_I18N_FIELDS = new Set(['shortDescription']);
+
 async function handlePartnersList(ctx) {
-  const res = await ddb.send(
-    new ScanCommand({
-      TableName: TABLES.partners,
-      FilterExpression: 'sk = :meta',
-      ExpressionAttributeValues: { ':meta': OPP_SK.META },
-    }),
-  );
+  // Full scan so admin can see META + i18n rows; grouped client-side.
+  const res = await ddb.send(new ScanCommand({ TableName: TABLES.partners }));
   return reply(200, { items: res.Items || [] }, ctx.corsHeaders);
 }
 
@@ -1697,46 +1730,185 @@ async function handlePartnerGet(id, ctx) {
   return reply(200, { items: res.Items }, ctx.corsHeaders);
 }
 
-async function handlePartnerPatch(id, body, ctx) {
+/**
+ * POST /admin/partners
+ *
+ * Creates a new partner OR community resource. Body:
+ *   {
+ *     id: 'swimright-academy-miami',           // kebab-case slug
+ *     legalName: 'SwimRight Academy Miami',
+ *     resourceType: 'partner' | 'resource',
+ *     website?: string,
+ *     categories?: string[],
+ *     counties?: string[],
+ *     languages?: string[],
+ *     logoUrl?: string,
+ *     published?: boolean,                     // default false (draft)
+ *     displayOrder?: number,
+ *     i18n?: { en?: {...}, ru?: {...}, es?: {...} }
+ *   }
+ *
+ * Idempotent: duplicate id returns 409 `already_exists`. Creates META
+ * row immediately + any provided i18n rows in a single batch.
+ */
+async function handlePartnerCreate(body, ctx) {
   if (!body) return reply(400, { error: 'invalid_json' }, ctx.corsHeaders);
-  const sets = ['updatedAt = :now'];
-  const values = { ':now': new Date().toISOString() };
-  const names = {};
-  const allowedFields = new Set([
-    'legalName',
-    'primaryContactEmail',
-    'primaryContactName',
-    'website',
-    'partnershipStatus',
-    'categories',
-    'counties',
-    'languages',
-    'published',
-    'displayOrder',
-  ]);
-  for (const [k, v] of Object.entries(body)) {
-    if (!allowedFields.has(k)) continue;
-    sets.push(`#${k} = :${k}`);
-    names[`#${k}`] = k;
-    values[`:${k}`] = v;
-  }
+  const id = cleanSlug(body.id);
+  if (!id) return reply(400, { error: 'invalid_id' }, ctx.corsHeaders);
+  const legalName = str(body.legalName, 200);
+  if (!legalName) return reply(400, { error: 'missing_legal_name' }, ctx.corsHeaders);
+  const resourceType = body.resourceType === 'resource' ? 'resource' : 'partner';
+  const now = new Date().toISOString();
+
+  const meta = {
+    pk: partnerPk(id),
+    sk: OPP_SK.META,
+    legalName,
+    resourceType,
+    website: str(body.website, 500),
+    logoUrl: str(body.logoUrl, 500),
+    categories: Array.isArray(body.categories) ? body.categories.slice(0, 20).map((c) => str(c, 40)) : [],
+    counties: Array.isArray(body.counties) ? body.counties.slice(0, 20).map((c) => str(c, 40)) : [],
+    languages: Array.isArray(body.languages) ? body.languages.slice(0, 10).map((l) => str(l, 10)) : [],
+    published: bool(body.published),
+    partnershipStatus: str(body.partnershipStatus, 40) || resourceType,
+    displayOrder: Number.isFinite(Number(body.displayOrder)) ? Number(body.displayOrder) : 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+
   try {
     await ddb.send(
-      new UpdateCommand({
+      new PutCommand({
         TableName: TABLES.partners,
-        Key: { pk: partnerPk(id), sk: OPP_SK.META },
-        UpdateExpression: `SET ${sets.join(', ')}`,
-        ExpressionAttributeNames: Object.keys(names).length ? names : undefined,
-        ExpressionAttributeValues: values,
-        ConditionExpression: 'attribute_exists(pk)',
+        Item: meta,
+        ConditionExpression: 'attribute_not_exists(pk)',
       }),
     );
   } catch (e) {
     if (e?.name === 'ConditionalCheckFailedException') {
-      return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+      return reply(409, { error: 'already_exists' }, ctx.corsHeaders);
     }
-    throw e;
+    console.error('partner_create_failed', e?.message || e);
+    return reply(500, { error: 'create_failed' }, ctx.corsHeaders);
   }
+
+  // Seed per-locale i18n rows from body.i18n[en|ru|es].shortDescription
+  // (empty allowed). Falling back silently keeps the admin UI's initial
+  // save optional — operator can fill in translations later.
+  const locales = ['en', 'ru', 'es'];
+  for (const loc of locales) {
+    const raw = body?.i18n?.[loc] || {};
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLES.partners,
+        Item: {
+          pk: partnerPk(id),
+          sk: OPP_SK.i18n(loc),
+          shortDescription: str(raw.shortDescription, 500),
+          updatedAt: now,
+        },
+      }),
+    );
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'partner_create',
+    resourceType: 'partner',
+    resourceId: id,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+
+  // Fire rebuild so the new published record (if any) appears on the
+  // public directory HTML. Non-published partners are harmless to
+  // rebuild too — the public API filter drops them.
+  if (meta.published) {
+    fireRebuildDispatch(id, ctx, 'partner:create').catch(() => undefined);
+  }
+
+  return reply(201, { id, item: meta }, ctx.corsHeaders);
+}
+
+/**
+ * PATCH /admin/partners/{id}
+ *
+ * Body accepts `meta` (any of PARTNER_META_FIELDS) and/or
+ * `i18n: { en?: { shortDescription? }, ru?: ..., es?: ... }`. Unknown
+ * fields are silently dropped. Writes a rebuild dispatch IF
+ * `published` is true after the update (admin edited a visible
+ * record).
+ */
+async function handlePartnerPatch(id, body, ctx) {
+  if (!body) return reply(400, { error: 'invalid_json' }, ctx.corsHeaders);
+
+  // Legacy shape: top-level fields map to META. New shape: { meta, i18n }.
+  // Normalize into one path.
+  const metaPatch = body.meta && typeof body.meta === 'object' ? body.meta : body;
+  const i18nPatch = body.i18n && typeof body.i18n === 'object' ? body.i18n : null;
+
+  const sets = ['updatedAt = :now'];
+  const values = { ':now': new Date().toISOString() };
+  const names = {};
+  let changed = 0;
+
+  for (const [k, v] of Object.entries(metaPatch)) {
+    if (!PARTNER_META_FIELDS.has(k)) continue;
+    sets.push(`#${k} = :${k}`);
+    names[`#${k}`] = k;
+    values[`:${k}`] = v;
+    changed += 1;
+  }
+
+  if (changed > 0) {
+    try {
+      await ddb.send(
+        new UpdateCommand({
+          TableName: TABLES.partners,
+          Key: { pk: partnerPk(id), sk: OPP_SK.META },
+          UpdateExpression: `SET ${sets.join(', ')}`,
+          ExpressionAttributeNames: Object.keys(names).length ? names : undefined,
+          ExpressionAttributeValues: values,
+          ConditionExpression: 'attribute_exists(pk)',
+        }),
+      );
+    } catch (e) {
+      if (e?.name === 'ConditionalCheckFailedException') {
+        return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+      }
+      throw e;
+    }
+  }
+
+  if (i18nPatch) {
+    for (const [loc, record] of Object.entries(i18nPatch)) {
+      if (loc !== 'en' && loc !== 'ru' && loc !== 'es') continue;
+      if (!record || typeof record !== 'object') continue;
+      const i18nSets = ['updatedAt = :now'];
+      const i18nValues = { ':now': new Date().toISOString() };
+      const i18nNames = {};
+      let i18nChanged = 0;
+      for (const [k, v] of Object.entries(record)) {
+        if (!PARTNER_I18N_FIELDS.has(k)) continue;
+        i18nSets.push(`#${k} = :${k}`);
+        i18nNames[`#${k}`] = k;
+        i18nValues[`:${k}`] = str(v, 500);
+        i18nChanged += 1;
+      }
+      if (i18nChanged === 0) continue;
+      await ddb.send(
+        new UpdateCommand({
+          TableName: TABLES.partners,
+          Key: { pk: partnerPk(id), sk: OPP_SK.i18n(loc) },
+          UpdateExpression: `SET ${i18nSets.join(', ')}`,
+          ExpressionAttributeNames: i18nNames,
+          ExpressionAttributeValues: i18nValues,
+        }),
+      );
+    }
+  }
+
   await writeAudit({
     actorEmail: ctx.actorEmail,
     action: 'partner_patch',
@@ -1745,7 +1917,99 @@ async function handlePartnerPatch(id, body, ctx) {
     outcome: 'success',
     sourceIp: ctx.sourceIp,
   });
+
+  // Only fire a rebuild when the META was actually touched — i18n-only
+  // edits also matter (description changed), so include those too.
+  fireRebuildDispatch(id, ctx, 'partner:patch').catch(() => undefined);
+
   return reply(200, { ok: true }, ctx.corsHeaders);
+}
+
+/**
+ * DELETE /admin/partners/{id}
+ *
+ * Hard-delete a partner / resource. Safeguards:
+ *  - `{ confirm: 'delete' }` required in body.
+ *  - If any opportunity has `providerId === id`, delete is blocked
+ *    with 409 `in_use` + the count.
+ *
+ * Removes META + all I18N rows via BatchWrite. Fires a rebuild so the
+ * public HTML prunes the directory entry on next deploy.
+ */
+async function handlePartnerDelete(id, body, ctx) {
+  const i = cleanSlug(id);
+  if (!i) return reply(400, { error: 'invalid_id' }, ctx.corsHeaders);
+  if (body?.confirm !== 'delete') {
+    return reply(400, { error: 'confirmation_required' }, ctx.corsHeaders);
+  }
+
+  // Associated-opportunities guard. Scan is cheap at phase-1 scale
+  // (handful of rows) and doesn't need a new GSI.
+  const scan = await ddb.send(
+    new ScanCommand({
+      TableName: TABLES.opportunities,
+      FilterExpression: 'sk = :meta AND providerId = :id',
+      ExpressionAttributeValues: { ':meta': OPP_SK.META, ':id': i },
+      ProjectionExpression: 'pk',
+    }),
+  );
+  if ((scan.Items || []).length > 0) {
+    return reply(
+      409,
+      { error: 'in_use', opportunityCount: scan.Items.length },
+      ctx.corsHeaders,
+    );
+  }
+
+  // Collect all rows under this pk (META + any I18N) and batch-delete.
+  let keys = [];
+  let lastKey;
+  do {
+    const page = await ddb.send(
+      new QueryCommand({
+        TableName: TABLES.partners,
+        KeyConditionExpression: 'pk = :pk',
+        ExpressionAttributeValues: { ':pk': partnerPk(i) },
+        ProjectionExpression: 'pk, sk',
+        ExclusiveStartKey: lastKey,
+      }),
+    );
+    for (const it of page.Items || []) keys.push({ pk: it.pk, sk: it.sk });
+    lastKey = page.LastEvaluatedKey;
+  } while (lastKey);
+
+  if (keys.length === 0) return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+
+  try {
+    for (let n = 0; n < keys.length; n += 25) {
+      const chunk = keys.slice(n, n + 25);
+      await ddb.send(
+        new BatchWriteCommand({
+          RequestItems: {
+            [TABLES.partners]: chunk.map((k) => ({
+              DeleteRequest: { Key: { pk: k.pk, sk: k.sk } },
+            })),
+          },
+        }),
+      );
+    }
+  } catch (e) {
+    console.error('partner_delete_failed', e?.message || e);
+    return reply(500, { error: 'delete_failed' }, ctx.corsHeaders);
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'partner_delete',
+    resourceType: 'partner',
+    resourceId: i,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+
+  fireRebuildDispatch(i, ctx, 'partner:delete').catch(() => undefined);
+
+  return reply(200, { ok: true, deletedRowCount: keys.length }, ctx.corsHeaders);
 }
 
 // ────────────────────────── audit handler ──────────────────────────

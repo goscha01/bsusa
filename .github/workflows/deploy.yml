@@ -114,6 +114,7 @@ jobs:
     - name: Build and export
       env:
         OPPORTUNITIES_TABLE: bsusa-opportunities-prod
+        PARTNERS_TABLE: bsusa-partners-prod
       run: npm run build
 
     - name: Deploy to S3
