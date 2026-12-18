@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { ChevronRight, Loader2, AlertCircle, CheckCircle2, Plus, RefreshCw } from 'lucide-react';
+import { ChevronRight, Loader2, AlertCircle, CheckCircle2, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { useAuthed } from '../../lib/admin/auth';
 import {
@@ -13,6 +13,7 @@ import {
   rebuildOpportunity,
   getPublicationStatus,
   createOpportunity,
+  deleteOpportunity,
   type AdminOpportunityMeta,
   type AdminPartner,
   type PublicationState,
@@ -70,9 +71,12 @@ export default function AdminOpportunitiesPage() {
 
 function OpportunityList() {
   const authed = useAuthed();
+  const router = useRouter();
   const [items, setItems] = useState<AdminOpportunityMeta[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const deletedSlug = typeof router.query.deleted === 'string' ? router.query.deleted : null;
 
   useEffect(() => {
     if (!authed.getIdToken()) return;
@@ -92,6 +96,14 @@ function OpportunityList() {
 
   return (
     <div className="flex flex-col gap-4">
+      {deletedSlug && (
+        <div className="rounded-lg px-3 py-2 text-[13px] flex items-start gap-2 bg-[#E6F4EA] text-[#1F6F3F] border border-[#1F6F3F]/20">
+          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            Opportunity <code>{deletedSlug}</code> deleted. A rebuild is in progress — the public URL will stop resolving within ~2 minutes.
+          </span>
+        </div>
+      )}
       <div className="flex justify-end">
         <Link href={{ pathname: '/admin/opportunities', query: { new: '1' } }} className="btn-primary inline-flex items-center gap-2">
           <Plus className="w-4 h-4" aria-hidden="true" /> New opportunity
@@ -705,7 +717,161 @@ function OpportunityEditor({ slug }: { slug: string }) {
           {saving ? (<><Loader2 className="w-4 h-4 animate-spin" />Saving…</>) : 'Save changes'}
         </button>
       </div>
+
+      <DangerZone slug={slug} status={status} />
     </form>
+  );
+}
+
+/**
+ * Permanent-delete affordance. Only renders for draft / archived
+ * opportunities. Published statuses (open, limited, waitlist, closed,
+ * expired, coming_soon) are deliberately excluded here so the operator
+ * is forced through Unpublish → Archive first — an archived opportunity
+ * is already pruned from the public catalog, so delete is safe.
+ *
+ * Confirmation requires the operator to type the slug verbatim into an
+ * input — matching GitHub's "type the repo name to delete" pattern.
+ * This defends against muscle-memory misclicks on a record that cannot
+ * be restored.
+ */
+function DangerZone({ slug, status }: { slug: string; status: string }) {
+  const authed = useAuthed();
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [appCount, setAppCount] = useState<number | null>(null);
+
+  const eligible = status === 'draft' || status === 'archived';
+  if (!eligible) {
+    return (
+      <section className="bg-white border border-line rounded-2xl p-5 flex flex-col gap-2">
+        <h3 className="text-sm font-extrabold text-slate">Danger zone</h3>
+        <p className="text-[12px] text-slate">
+          Permanent deletion is available only for <code>draft</code> or <code>archived</code> opportunities.
+          Unpublish and archive this opportunity first to enable deletion.
+        </p>
+      </section>
+    );
+  }
+
+  async function doDelete() {
+    setBusy(true);
+    setErr(null);
+    setAppCount(null);
+    try {
+      await deleteOpportunity(authed, slug);
+      router.push({ pathname: '/admin/opportunities', query: { deleted: slug } });
+    } catch (e) {
+      const payload = e as { error?: string; applicationCount?: number };
+      setErr(payload.error || 'failed');
+      if (typeof payload.applicationCount === 'number') {
+        setAppCount(payload.applicationCount);
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="bg-white border border-red/30 rounded-2xl p-5 flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div>
+          <h3 className="text-sm font-extrabold text-red">Danger zone</h3>
+          <p className="text-[12px] text-slate mt-1">
+            Permanently remove this opportunity. All localized content, the application
+            form configuration, and the opportunity record itself are deleted from DynamoDB.
+            The site rebuilds so <code>/opportunities/{slug}/</code> is pruned from S3.
+            Associated applications must be deleted or anonymized first.
+          </p>
+        </div>
+        {!open && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="inline-flex items-center gap-2 text-[13px] font-bold text-red hover:underline shrink-0"
+          >
+            <Trash2 className="w-4 h-4" /> Delete permanently…
+          </button>
+        )}
+      </div>
+
+      {open && (
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-6" role="dialog" aria-modal="true">
+          <div className="bg-white rounded-2xl p-6 max-w-[560px] w-full flex flex-col gap-4">
+            <h3 className="text-lg font-extrabold text-red">Delete opportunity permanently</h3>
+            <p className="text-[14px] text-ink">
+              You are about to <strong>permanently delete</strong> the opportunity{' '}
+              <code className="bg-mist px-1.5 py-0.5 rounded">{slug}</code>.
+            </p>
+            <ul className="text-[13px] text-slate list-disc pl-6 space-y-1">
+              <li>META, all three localized bodies (EN / RU / ES), and the form configuration are removed from DynamoDB.</li>
+              <li>A rebuild is triggered so the detail page and the index entry disappear from the public site within ~2 minutes.</li>
+              <li>The deletion is recorded in the administrative audit log (365-day retention).</li>
+              <li>This cannot be undone. There is no backup or soft-delete tier.</li>
+            </ul>
+
+            {err === 'applications_exist' && (
+              <div className="text-[13px] text-red bg-[#fdecec] border border-red/30 rounded p-3">
+                Cannot delete: <strong>{appCount ?? 'at least 1'}</strong> application(s) still reference this
+                opportunity. Open the Applications page, then delete or anonymize each one first, or keep the
+                opportunity archived.
+              </div>
+            )}
+            {err === 'invalid_status' && (
+              <div className="text-[13px] text-red bg-[#fdecec] border border-red/30 rounded p-3">
+                Status changed to a non-deletable state since this page loaded. Reload the page and try again.
+              </div>
+            )}
+            {err === 'confirmation_required' && (
+              <div className="text-[13px] text-red bg-[#fdecec] border border-red/30 rounded p-3">
+                Backend confirmation guard tripped — reload and try again.
+              </div>
+            )}
+            {err && !['applications_exist', 'invalid_status', 'confirmation_required'].includes(err) && (
+              <div className="text-[13px] text-red bg-[#fdecec] border border-red/30 rounded p-3">
+                Delete failed: {err}
+              </div>
+            )}
+
+            <label className="flex flex-col gap-1">
+              <span className="text-[12px] uppercase tracking-wider font-bold text-slate/80">
+                Type <code className="normal-case bg-mist px-1 py-0.5 rounded">{slug}</code> to confirm
+              </span>
+              <input
+                type="text"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+                className="input-field"
+                autoFocus
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </label>
+
+            <div className="flex gap-3 justify-end">
+              <button
+                type="button"
+                onClick={() => { setOpen(false); setTyped(''); setErr(null); setAppCount(null); }}
+                className="btn-outline"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={doDelete}
+                disabled={busy || typed !== slug}
+                className="btn-primary bg-red hover:bg-red/90 disabled:opacity-60"
+              >
+                {busy ? (<><Loader2 className="w-4 h-4 animate-spin" /> Deleting…</>) : 'Delete permanently'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 

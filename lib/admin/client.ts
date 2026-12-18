@@ -340,6 +340,21 @@ export function rebuildOpportunity(a: Authed, slug: string) {
   );
 }
 
+export function deleteOpportunity(a: Authed, slug: string) {
+  return request<{
+    ok: true;
+    deletedRowCount: number;
+    rebuildTriggered: boolean;
+    rebuildError?: string;
+    rebuildRetryable?: boolean;
+  }>(
+    a,
+    'DELETE',
+    `/admin/opportunities/${encodeURIComponent(slug)}`,
+    { confirm: 'delete' },
+  );
+}
+
 export function createOpportunity(
   a: Authed,
   body: {

@@ -32,6 +32,7 @@ import {
   DeleteCommand,
   ScanCommand,
   TransactWriteCommand,
+  BatchWriteCommand,
 } from '@aws-sdk/lib-dynamodb';
 import { SSMClient, GetParameterCommand } from '@aws-sdk/client-ssm';
 
@@ -152,6 +153,7 @@ async function route(method, path, body, ctx) {
   m = path.match(/^\/admin\/opportunities\/([^/]+)\/?$/);
   if (method === 'GET' && m) return handleOpportunityGet(m[1], ctx);
   if (method === 'PATCH' && m) return handleOpportunityPatch(m[1], body, ctx);
+  if (method === 'DELETE' && m) return handleOpportunityDelete(m[1], body, ctx);
 
   if (method === 'GET' && /^\/admin\/opportunities\/?$/.test(path)) {
     return handleOpportunitiesList(ctx);
@@ -661,6 +663,205 @@ async function handleOpportunityStatus(slug, verb, body, ctx) {
     {
       ok: true,
       status: targetStatus,
+      rebuildTriggered: dispatch.ok === true,
+      rebuildError: dispatch.ok ? undefined : dispatch.error,
+      rebuildRetryable: dispatch.ok ? undefined : dispatch.retryable,
+    },
+    ctx.corsHeaders,
+  );
+}
+
+/**
+ * DELETE /admin/opportunities/{slug}
+ *
+ * Permanent, hard delete of an opportunity. Removes META, every I18N#*
+ * row, the FORM row, and any other rows under `pk = OPP#<slug>`. Fires
+ * a rebuild so the public static HTML is pruned (`out/opportunities/
+ * <slug>/*` falls off via `aws s3 sync --delete`).
+ *
+ * Safeguards (in order, cheapest check first):
+ *  1. Confirmation token in request body: `{ confirm: 'delete' }`.
+ *  2. Status must be `draft` or `archived` — never a published state.
+ *     Operator is expected to Unpublish → Archive (or at minimum
+ *     Unpublish) before invoking delete. This avoids a race where a
+ *     visitor loads the detail page in the fraction of a second
+ *     between DDB delete and CDN invalidation.
+ *  3. No applications may reference this slug. We query the
+ *     `opportunity-createdAt` GSI with Limit=1 as a cheap existence
+ *     check — any application at all blocks delete. The operator must
+ *     delete / anonymize applications first (per retention policy),
+ *     or archive the opportunity indefinitely instead.
+ *
+ * The delete itself is a two-step scan+batch-delete rather than a
+ * transactional write. Reason: TransactWriteItems caps at 100 items
+ * and a single opportunity could carry an arbitrary number of
+ * `I18N#*` / FORM / supplementary rows as the schema evolves. BatchWrite
+ * handles up to 25 at a time and we loop until the Query returns no
+ * more items. The window between batches is small enough that a
+ * reader hitting the detail page would see a partially-deleted
+ * opportunity for at most ~100 ms — the status guard (draft/archived)
+ * means the public frontend wouldn't render it anyway.
+ */
+async function handleOpportunityDelete(slug, body, ctx) {
+  const s = cleanSlug(slug);
+  if (!s) return reply(400, { error: 'invalid_slug' }, ctx.corsHeaders);
+  if (body?.confirm !== 'delete') {
+    return reply(400, { error: 'confirmation_required' }, ctx.corsHeaders);
+  }
+
+  const metaRes = await ddb.send(
+    new GetCommand({
+      TableName: TABLES.opportunities,
+      Key: { pk: oppPk(s), sk: OPP_SK.META },
+    }),
+  );
+  if (!metaRes.Item) return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+  const metaStatus = metaRes.Item.status;
+  if (metaStatus !== 'draft' && metaStatus !== 'archived') {
+    return reply(
+      409,
+      { error: 'invalid_status', currentStatus: metaStatus, requires: 'draft_or_archived' },
+      ctx.corsHeaders,
+    );
+  }
+
+  // Associated-applications guard. The GSI partition key is
+  // `opportunitySlug`, so a Limit=1 Query is O(1) in DDB terms.
+  const appRefs = await ddb.send(
+    new QueryCommand({
+      TableName: TABLES.applications,
+      IndexName: 'opportunity-createdAt',
+      KeyConditionExpression: 'opportunitySlug = :slug',
+      ExpressionAttributeValues: { ':slug': s },
+      ProjectionExpression: 'pk',
+      Limit: 1,
+    }),
+  );
+  if ((appRefs.Items || []).length > 0) {
+    // Count all applications with a Select=COUNT query so the UI can
+    // show the operator how many must be dealt with first.
+    const countRes = await ddb.send(
+      new QueryCommand({
+        TableName: TABLES.applications,
+        IndexName: 'opportunity-createdAt',
+        KeyConditionExpression: 'opportunitySlug = :slug',
+        ExpressionAttributeValues: { ':slug': s },
+        Select: 'COUNT',
+      }),
+    );
+    return reply(
+      409,
+      {
+        error: 'applications_exist',
+        applicationCount: countRes.Count ?? 1,
+      },
+      ctx.corsHeaders,
+    );
+  }
+
+  // Gather all rows under this pk. For the current schema that's
+  // META, I18N#en/ru/es, FORM — but we Query broadly in case future
+  // schema additions add more row kinds.
+  let allKeys = [];
+  let lastKey;
+  do {
+    const page = await ddb.send(
+      new QueryCommand({
+        TableName: TABLES.opportunities,
+        KeyConditionExpression: 'pk = :pk',
+        ExpressionAttributeValues: { ':pk': oppPk(s) },
+        ProjectionExpression: 'pk, sk',
+        ExclusiveStartKey: lastKey,
+      }),
+    );
+    for (const it of page.Items || []) allKeys.push({ pk: it.pk, sk: it.sk });
+    lastKey = page.LastEvaluatedKey;
+  } while (lastKey);
+
+  if (allKeys.length === 0) {
+    // Race: META disappeared between our Get and our Query. Treat as
+    // not_found rather than silently succeeding.
+    return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+  }
+
+  // BatchWrite in chunks of 25.
+  try {
+    for (let i = 0; i < allKeys.length; i += 25) {
+      const chunk = allKeys.slice(i, i + 25);
+      const requestItems = {
+        [TABLES.opportunities]: chunk.map((k) => ({
+          DeleteRequest: { Key: { pk: k.pk, sk: k.sk } },
+        })),
+      };
+      // BatchWriteCommand returns UnprocessedItems on throttling; retry
+      // those with a small backoff. In practice at Phase 1 scale this
+      // never trips.
+      let pending = requestItems;
+      let attempts = 0;
+      while (pending && attempts < 5) {
+        const res = await ddb.send(
+          new BatchWriteCommand({ RequestItems: pending }),
+        );
+        const unprocessed = res.UnprocessedItems || {};
+        if (!unprocessed[TABLES.opportunities] || unprocessed[TABLES.opportunities].length === 0) {
+          pending = null;
+        } else {
+          pending = unprocessed;
+          attempts += 1;
+          await new Promise((r) => setTimeout(r, 100 * 2 ** attempts));
+        }
+      }
+      if (pending) {
+        throw new Error('batch_delete_unprocessed_after_retries');
+      }
+    }
+  } catch (e) {
+    console.error('opportunity_delete_failed', e?.message || e);
+    await writeAudit({
+      actorEmail: ctx.actorEmail,
+      action: 'opportunity_delete',
+      resourceType: 'opportunity',
+      resourceId: s,
+      outcome: 'failure',
+      errorCode: 'delete_failed',
+      sourceIp: ctx.sourceIp,
+    });
+    return reply(500, { error: 'delete_failed' }, ctx.corsHeaders);
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'opportunity_delete',
+    resourceType: 'opportunity',
+    resourceId: s,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+
+  // Fire a rebuild so the static HTML (`out/opportunities/<slug>/`) is
+  // pruned by the deploy workflow's `aws s3 sync --delete` step. Same
+  // pattern as unpublish/archive — a non-OK dispatch is logged but
+  // doesn't fail the delete (the DDB rows are already gone; operator
+  // can retry rebuild from any other opportunity's admin page or the
+  // Rebuild endpoint).
+  const dispatch = await fireRebuildDispatch(s, ctx, 'status:delete');
+  if (!dispatch.ok) {
+    await writeAudit({
+      actorEmail: ctx.actorEmail,
+      action: 'opportunity_rebuild_auto',
+      resourceType: 'opportunity',
+      resourceId: s,
+      outcome: 'failure',
+      errorCode: dispatch.error,
+      sourceIp: ctx.sourceIp,
+    });
+  }
+
+  return reply(
+    200,
+    {
+      ok: true,
+      deletedRowCount: allKeys.length,
       rebuildTriggered: dispatch.ok === true,
       rebuildError: dispatch.ok ? undefined : dispatch.error,
       rebuildRetryable: dispatch.ok ? undefined : dispatch.retryable,
