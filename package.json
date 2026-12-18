@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/validate-translations.mjs && node scripts/generate-sitemap.mjs",
+    "prebuild": "node scripts/validate-translations.mjs && node scripts/fetch-opportunities-build.mjs && node scripts/generate-sitemap.mjs",
     "build": "next build",
     "build:static": "next build",
     "start": "next start",
@@ -29,6 +29,7 @@
     "tailwind-merge": "^2.0.0"
   },
   "devDependencies": {
+    "@aws-sdk/client-dynamodb": "^3.650.0",
     "@types/node": "^20.8.0",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",

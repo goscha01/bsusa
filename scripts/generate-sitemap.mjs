@@ -33,16 +33,36 @@ const LOCALES = ['en', 'ru', 'es'];
  * tsc" convention used elsewhere (see `scripts/analytics-core.mjs`).
  */
 function loadOpportunitySlugs() {
-  const src = fs.readFileSync(path.join(ROOT, 'lib', 'opportunities.ts'), 'utf8');
-  const entries = [];
-  const re = /slug:\s*'([a-z0-9-]+)'[\s\S]*?status:\s*'([a-z_]+)'/g;
-  let m;
-  while ((m = re.exec(src)) !== null) {
-    entries.push({ slug: m[1], status: m[2] });
+  // 1) Static registry parsed from the TS source (zero-dep).
+  const staticEntries = [];
+  try {
+    const src = fs.readFileSync(path.join(ROOT, 'lib', 'opportunities.ts'), 'utf8');
+    const re = /slug:\s*'([a-z0-9-]+)'[\s\S]*?status:\s*'([a-z_]+)'/g;
+    let m;
+    while ((m = re.exec(src)) !== null) {
+      staticEntries.push({ slug: m[1], status: m[2] });
+    }
+  } catch { /* ignore */ }
+
+  // 2) Live manifest produced by scripts/fetch-opportunities-build.mjs
+  // from `bsusa-opportunities-prod` scan. Opportunities admin-created
+  // through the UI appear here.
+  const liveEntries = [];
+  try {
+    const live = JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'lib', '.generated', 'opportunities-live.json'), 'utf8'),
+    );
+    for (const i of live.items || []) liveEntries.push({ slug: i.slug, status: i.status });
+  } catch { /* ignore */ }
+
+  // Merge + dedupe; drop draft/archived. Later wins on duplicates so a
+  // live status change overrides the static seed.
+  const merged = new Map();
+  for (const e of [...staticEntries, ...liveEntries]) {
+    if (e.status === 'draft' || e.status === 'archived') continue;
+    merged.set(e.slug, e);
   }
-  return entries
-    .filter((e) => e.status !== 'draft' && e.status !== 'archived')
-    .map((e) => e.slug);
+  return [...merged.keys()];
 }
 
 const OPPORTUNITY_SLUGS = loadOpportunitySlugs();

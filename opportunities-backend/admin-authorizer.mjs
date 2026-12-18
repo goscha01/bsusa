@@ -101,9 +101,30 @@ export async function handler(event) {
   if (!payload) return deny('no_payload');
   if (payload.email_verified !== true) return deny('email_not_verified');
 
+  // Workspace hosted-domain validation is MANDATORY per the
+  // 2026-12-18 amendment. EXPECTED_HD must be set (CFN defaults it
+  // to `betterstartusa.org,bsusa.org`); if the env var is missing or
+  // empty the authorizer fail-closes rather than falling back to
+  // allowlist-only. This prevents a misconfigured deploy from
+  // accepting personal Gmail tokens that happen to appear in the
+  // allowlist.
+  //
+  // Multi-domain support: BSUSA's Workspace uses `betterstartusa.org`
+  // as primary and retains `bsusa.org` as secondary. The `hd` claim on
+  // a Google ID token reflects the admin user's Workspace primary
+  // domain, which depends on how the account was provisioned —
+  // accepting either lets the admin sign in regardless of migration
+  // specifics. Both domains are owned by the foundation so this is
+  // not a widening of trust.
   const expectedHd = (process.env.EXPECTED_HD || '').trim();
-  if (expectedHd && payload.hd !== expectedHd) {
-    return deny(`hd_mismatch:expected=${expectedHd} got=${payload.hd}`);
+  if (!expectedHd) return deny('expected_hd_not_configured');
+  const allowedHds = expectedHd
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const gotHd = (payload.hd || '').toLowerCase();
+  if (!allowedHds.includes(gotHd)) {
+    return deny(`hd_mismatch:expected_one_of=${allowedHds.join('|')} got=${payload.hd}`);
   }
 
   const email = (payload.email || '').toLowerCase();

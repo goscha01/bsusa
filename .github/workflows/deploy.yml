@@ -15,6 +15,13 @@ on:
         description: 'Type "deploy" to confirm production deploy'
         required: true
         type: string
+  # Fired by the admin UI (via `POST /admin/opportunities/{slug}/rebuild`
+  # → bsusa-opp-admin-prod Lambda → GitHub `repository_dispatch`) when
+  # an admin publishes / unpublishes / archives an opportunity. The
+  # prebuild step re-reads the opportunities table so the new/removed
+  # slug is reflected in the generated manifest.
+  repository_dispatch:
+    types: [publish-opportunity]
 
 jobs:
   verify:
@@ -44,10 +51,14 @@ jobs:
         run: npm run build
 
   deploy:
-    # Only on push to master (merged PRs + maintainer commits) OR manual
-    # dispatch with the explicit "deploy" confirmation string.
+    # Fires on:
+    #   - push to master (merged PRs + maintainer commits)
+    #   - manual workflow_dispatch with confirm=deploy
+    #   - repository_dispatch of type `publish-opportunity` from the
+    #     admin Lambda (admin UI "Publish" / "Unpublish" / "Archive")
     if: |
       github.event_name == 'push' ||
+      github.event_name == 'repository_dispatch' ||
       (github.event_name == 'workflow_dispatch' && github.event.inputs.confirm == 'deploy')
     runs-on: ubuntu-latest
     environment: production
@@ -64,6 +75,18 @@ jobs:
 
     - name: Install dependencies
       run: npm ci
+
+    # Configure AWS creds BEFORE the build so the prebuild script
+    # (scripts/fetch-opportunities-build.mjs) can scan the
+    # bsusa-opportunities-prod DynamoDB table and write the live
+    # opportunities manifest. Without this, the manifest falls back
+    # to empty and only statically-registered opportunities are baked.
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ${{ secrets.AWS_REGION }}
 
     - name: Setup environment variables
       run: |
@@ -89,14 +112,9 @@ jobs:
         echo "NEXT_PUBLIC_GTM_ID=${{ secrets.NEXT_PUBLIC_GTM_ID }}" >> .env.local
 
     - name: Build and export
+      env:
+        OPPORTUNITIES_TABLE: bsusa-opportunities-prod
       run: npm run build
-
-    - name: Configure AWS credentials
-      uses: aws-actions/configure-aws-credentials@v4
-      with:
-        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-        aws-region: ${{ secrets.AWS_REGION }}
 
     - name: Deploy to S3
       run: |

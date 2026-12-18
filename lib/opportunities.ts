@@ -138,15 +138,55 @@ export function getOpportunityBySlug(
 /**
  * Slugs that should be baked into the static export via `getStaticPaths`.
  *
- * Draft and archived opportunities are excluded (per spec §4.2 + amendment
- * §6) so direct URL hits return 404 rather than leaking content. Expired
- * and closed opportunities stay in the catalog — their detail page renders
- * with the status clearly displayed and applications disabled.
+ * MERGED from two sources (deduplicated by slug):
+ *   1. The static registry above — ships with the codebase so a cold
+ *      build without AWS access still produces a working site (local
+ *      dev + PR previews).
+ *   2. `lib/.generated/opportunities-live.json` written by
+ *      `scripts/fetch-opportunities-build.mjs` at prebuild time. That
+ *      script scans `bsusa-opportunities-prod` for META rows with
+ *      status NOT IN (draft, archived). Opportunities admin-created
+ *      through the UI land here, so the next deploy bakes their detail
+ *      HTML without any code commit. Status transitions (draft →
+ *      coming_soon → open → ... → archived) are picked up on each
+ *      rebuild via `fetch-opportunities-build.mjs` dropping archived
+ *      slugs from the manifest, which causes `aws s3 sync --delete`
+ *      in the deploy workflow to prune the corresponding HTML keys
+ *      from S3.
+ *
+ * Draft and archived opportunities are excluded (per spec §4.2 +
+ * amendment §6) so direct URL hits return 404 rather than leaking
+ * content. Expired and closed opportunities stay in the catalog —
+ * their detail page renders with the status clearly displayed and
+ * applications disabled.
  */
 export function listBakedOpportunitySlugs(): string[] {
-  return opportunities
+  const staticOk = opportunities
     .filter((o) => o.status !== 'draft' && o.status !== 'archived')
     .map((o) => o.slug);
+  const liveOk = loadLiveManifest()
+    .items.filter((i) => i.status !== 'draft' && i.status !== 'archived')
+    .map((i) => i.slug);
+  return Array.from(new Set([...staticOk, ...liveOk]));
+}
+
+interface LiveManifest {
+  items: Array<{ slug: string; status: string; updatedAt?: string }>;
+}
+
+let _liveManifestCache: LiveManifest | null = null;
+function loadLiveManifest(): LiveManifest {
+  if (_liveManifestCache) return _liveManifestCache;
+  try {
+    // Dynamic require so a missing manifest (first dev run before
+    // prebuild) doesn't crash the module load. Next bundles the JSON
+    // into the server build if present; absent, we fall back to empty.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    _liveManifestCache = require('./.generated/opportunities-live.json') as LiveManifest;
+  } catch {
+    _liveManifestCache = { items: [] };
+  }
+  return _liveManifestCache;
 }
 
 /**

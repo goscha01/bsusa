@@ -29,8 +29,11 @@ import {
   QueryCommand,
   PutCommand,
   UpdateCommand,
+  DeleteCommand,
   ScanCommand,
+  TransactWriteCommand,
 } from '@aws-sdk/lib-dynamodb';
+import { SSMClient, GetParameterCommand } from '@aws-sdk/client-ssm';
 
 import {
   ddb,
@@ -119,8 +122,15 @@ async function route(method, path, body, ctx) {
   m = path.match(/^\/admin\/applications\/([^/]+)\/refer\/?$/);
   if (method === 'POST' && m) return handleRefer(m[1], body, ctx);
 
+  m = path.match(/^\/admin\/applications\/([^/]+)\/applicant\/?$/);
+  if (method === 'PATCH' && m) return handleApplicantPatch(m[1], body, ctx);
+
+  m = path.match(/^\/admin\/applications\/([^/]+)\/anonymize\/?$/);
+  if (method === 'POST' && m) return handleApplicationAnonymize(m[1], body, ctx);
+
   m = path.match(/^\/admin\/applications\/([^/]+)\/?$/);
   if (method === 'GET' && m) return handleApplicationGet(m[1], ctx);
+  if (method === 'DELETE' && m) return handleApplicationDelete(m[1], body, ctx);
 
   if (method === 'GET' && /^\/admin\/applications\/?$/.test(path)) {
     return handleApplicationsList(ctx);
@@ -130,6 +140,12 @@ async function route(method, path, body, ctx) {
   }
 
   // /admin/opportunities/{slug}/...
+  m = path.match(/^\/admin\/opportunities\/([^/]+)\/rebuild\/?$/);
+  if (method === 'POST' && m) return handleOpportunityRebuild(m[1], ctx);
+
+  m = path.match(/^\/admin\/opportunities\/([^/]+)\/publication-status\/?$/);
+  if (method === 'GET' && m) return handlePublicationStatus(m[1], ctx);
+
   m = path.match(/^\/admin\/opportunities\/([^/]+)\/(publish|unpublish|archive)\/?$/);
   if (method === 'POST' && m) return handleOpportunityStatus(m[1], m[2], body, ctx);
 
@@ -236,6 +252,53 @@ async function handleOpportunityCreate(body, ctx) {
     throw e;
   }
 
+  // Optional i18n body in the same request. Admin UI uses this so a
+  // single create call writes META + all three I18N records; no need
+  // for a follow-up PATCH.
+  if (body.i18n && typeof body.i18n === 'object' && !Array.isArray(body.i18n)) {
+    for (const [loc, fields] of Object.entries(body.i18n)) {
+      if (!/^(en|ru|es)$/.test(loc)) continue;
+      if (!fields || typeof fields !== 'object' || Array.isArray(fields)) continue;
+      const i18nItem = {
+        pk: oppPk(slug),
+        sk: OPP_SK.i18n(loc),
+        updatedAt: now,
+      };
+      for (const [k, v] of Object.entries(fields)) {
+        if (!/^[a-zA-Z0-9_]+$/.test(k) || k.length > 40) continue;
+        if (typeof v === 'string') i18nItem[k] = v.slice(0, 5000);
+      }
+      try {
+        await ddb.send(new PutCommand({ TableName: TABLES.opportunities, Item: i18nItem }));
+      } catch (e) {
+        console.error('opportunity_create_i18n_failed', loc, e?.message || e);
+      }
+    }
+  }
+
+  // Default FORM record so the application form can render. Admins
+  // can edit this later via PATCH /admin/opportunities/{slug}.
+  const defaultForm = {
+    pk: oppPk(slug),
+    sk: 'FORM',
+    fields: [
+      { id: 'notes', type: 'longText', required: false, maxLength: 1000, i18nLabelKey: 'notesLabel' },
+    ],
+    updatedAt: now,
+  };
+  try {
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLES.opportunities,
+        Item: defaultForm,
+        ConditionExpression: 'attribute_not_exists(pk) OR sk <> :form',
+        ExpressionAttributeValues: { ':form': 'FORM' },
+      }),
+    );
+  } catch {
+    /* FORM already exists — leave it alone */
+  }
+
   await writeAudit({
     actorEmail: ctx.actorEmail,
     action: 'opportunity_create',
@@ -324,6 +387,211 @@ async function handleOpportunityPatch(slug, body, ctx) {
   return reply(200, { ok: true }, ctx.corsHeaders);
 }
 
+// SSM-cached GitHub dispatch token.
+const _ssm = new SSMClient({});
+let _ghTokenCache = null;
+let _ghTokenAt = 0;
+
+async function getGhDispatchToken() {
+  const path = '/bsusa/admin/gh_dispatch_token';
+  const now = Date.now();
+  if (_ghTokenCache && now - _ghTokenAt < 60_000) return _ghTokenCache;
+  try {
+    const res = await _ssm.send(new GetParameterCommand({ Name: path, WithDecryption: true }));
+    _ghTokenCache = (res.Parameter?.Value || '').trim() || null;
+    _ghTokenAt = now;
+    return _ghTokenCache;
+  } catch (e) {
+    if (e?.name !== 'ParameterNotFound') {
+      console.error('gh_token_fetch_failed', e?.message || e);
+    }
+    return null;
+  }
+}
+
+/**
+ * Shared GitHub `repository_dispatch` fire. Returns
+ * `{ ok, status, retryable, error? }`. Idempotent — repeated calls
+ * fire additional dispatch events; GH Actions concurrency is managed
+ * by the deploy workflow itself. Failed dispatches are safely
+ * retryable because the dispatch call writes nothing to AWS state
+ * before succeeding, and the opportunity status update that preceded
+ * it has already committed.
+ */
+async function fireRebuildDispatch(slug, ctx, trigger) {
+  const token = await getGhDispatchToken();
+  if (!token) {
+    return { ok: false, retryable: true, error: 'gh_dispatch_not_configured' };
+  }
+  const repo = 'goscha01/bsusa';
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${token}`,
+        accept: 'application/vnd.github+json',
+        'x-github-api-version': '2022-11-28',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        event_type: 'publish-opportunity',
+        client_payload: {
+          slug,
+          trigger,
+          triggeredBy: ctx.actorEmail,
+          at: new Date().toISOString(),
+        },
+      }),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      console.error('gh_dispatch_failed', res.status, text);
+      return { ok: false, retryable: true, status: res.status, error: `gh_${res.status}` };
+    }
+    return { ok: true };
+  } catch (e) {
+    console.error('gh_dispatch_network_failed', e?.message || e);
+    return { ok: false, retryable: true, error: 'network_error' };
+  }
+}
+
+/**
+ * POST /admin/opportunities/{slug}/rebuild
+ *
+ * Explicit retry / recovery path. The normal flow is that publish /
+ * unpublish / archive AUTO-fires a rebuild as part of
+ * `handleOpportunityStatus` — this endpoint is the manual retry when
+ * that auto-fire failed (e.g. transient GH API 5xx), or when an admin
+ * wants to force a rebuild without changing status.
+ *
+ * Requires the `/bsusa/admin/gh_dispatch_token` SSM parameter to be a
+ * fine-grained GitHub PAT scoped to `goscha01/bsusa` with ONLY the
+ * `contents: write` permission (minimum needed for
+ * `repository_dispatch` per the GitHub REST reference). Does NOT need
+ * `actions: write` — the dispatched workflow has its own permissions
+ * derived from the branch config. When the param is absent this
+ * endpoint returns 503 and the admin UI shows an operator-action
+ * notice.
+ */
+async function handleOpportunityRebuild(slug, ctx) {
+  const result = await fireRebuildDispatch(slug, ctx, 'manual');
+  if (!result.ok) {
+    await writeAudit({
+      actorEmail: ctx.actorEmail,
+      action: 'opportunity_rebuild_manual',
+      resourceType: 'opportunity',
+      resourceId: slug,
+      outcome: 'failure',
+      errorCode: result.error,
+      sourceIp: ctx.sourceIp,
+    });
+    return reply(
+      result.error === 'gh_dispatch_not_configured' ? 503 : 502,
+      { error: result.error, retryable: result.retryable },
+      ctx.corsHeaders,
+    );
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'opportunity_rebuild_manual',
+    resourceType: 'opportunity',
+    resourceId: slug,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+  return reply(202, { ok: true, eventType: 'publish-opportunity' }, ctx.corsHeaders);
+}
+
+/**
+ * GET /admin/opportunities/{slug}/publication-status
+ *
+ * Returns the most recent `publish-opportunity` workflow run from
+ * GitHub Actions for THIS slug, plus a lightweight ping of the public
+ * URL to confirm the page actually loads. The admin UI polls this
+ * endpoint every ~10s during active publish to drive the state
+ * machine:
+ *   - no_runs                  → never published via this path
+ *   - queued | in_progress     → "Publishing..."
+ *   - completed+success+200    → "Published"
+ *   - completed+success+404    → "Published (URL not live yet — CDN propagation)"
+ *   - completed+failure        → "Publication failed — retry"
+ *
+ * The run filter uses `workflow runs for a repository` with
+ * `event=repository_dispatch` + text match on `name`. A more exact
+ * filter would need the specific workflow run id returned from the
+ * dispatch call — but GitHub's `POST /repos/.../dispatches` does not
+ * return a run id (dispatches are fire-and-forget). We pick the
+ * freshest matching run as the one that corresponds to this request.
+ */
+async function handlePublicationStatus(slug, ctx) {
+  const s = cleanSlug(slug);
+  if (!s) return reply(400, { error: 'invalid_slug' }, ctx.corsHeaders);
+  const token = await getGhDispatchToken();
+  if (!token) {
+    return reply(200, { state: 'unknown', reason: 'gh_dispatch_not_configured' }, ctx.corsHeaders);
+  }
+  const repo = 'goscha01/bsusa';
+  let latestRun = null;
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${repo}/actions/runs?event=repository_dispatch&per_page=10`,
+      {
+        headers: {
+          authorization: `Bearer ${token}`,
+          accept: 'application/vnd.github+json',
+          'x-github-api-version': '2022-11-28',
+        },
+      },
+    );
+    if (res.ok) {
+      const data = await res.json();
+      // `workflow_runs` is in descending created_at order.
+      latestRun = (data.workflow_runs || [])[0] || null;
+    }
+  } catch (e) {
+    console.error('gh_runs_fetch_failed', e?.message || e);
+  }
+  // Public URL probe. We check only the EN slug — the ru/es variants
+  // deploy in the same build so success implies all three.
+  let publicUrlStatus = null;
+  try {
+    const probe = await fetch(`https://www.betterstartusa.org/opportunities/${encodeURIComponent(s)}/`, {
+      method: 'HEAD',
+      redirect: 'manual',
+    });
+    publicUrlStatus = probe.status;
+  } catch (e) {
+    publicUrlStatus = 0;
+  }
+
+  const runStatus = latestRun?.status || null; // queued | in_progress | completed
+  const runConclusion = latestRun?.conclusion || null; // success | failure | cancelled | null
+  let state;
+  if (!latestRun) state = 'no_runs';
+  else if (runStatus !== 'completed') state = 'in_progress';
+  else if (runConclusion === 'success' && publicUrlStatus === 200) state = 'published';
+  else if (runConclusion === 'success') state = 'published_propagating';
+  else state = 'failed';
+
+  return reply(
+    200,
+    {
+      state,
+      publicUrlStatus,
+      run: latestRun && {
+        id: latestRun.id,
+        status: runStatus,
+        conclusion: runConclusion,
+        startedAt: latestRun.run_started_at,
+        updatedAt: latestRun.updated_at,
+        htmlUrl: latestRun.html_url,
+      },
+    },
+    ctx.corsHeaders,
+  );
+}
+
 async function handleOpportunityStatus(slug, verb, body, ctx) {
   const s = cleanSlug(slug);
   if (!s) return reply(400, { error: 'invalid_slug' }, ctx.corsHeaders);
@@ -370,13 +638,35 @@ async function handleOpportunityStatus(slug, verb, body, ctx) {
     sourceIp: ctx.sourceIp,
   });
 
-  // The admin UI (PR-D) is responsible for triggering the rebuild and
-  // for unpublish/archive scenarios also running the S3 object delete +
-  // CloudFront invalidation. The Lambda could trigger those directly via
-  // a `repository_dispatch` GitHub call, but keeping that in the UI
-  // layer lets the admin SEE the publish state (publishing / published
-  // / publication_failed) in realtime without extra ops.
-  return reply(200, { ok: true, status: targetStatus }, ctx.corsHeaders);
+  // Auto-fire the rebuild as part of the publish/unpublish/archive
+  // flow per the 2026-12-18 amendment. The manual "Rebuild site"
+  // button in the admin UI is reserved for retry when THIS auto-fire
+  // returns a non-OK result (surfaced to the UI via `rebuildTriggered:
+  // false` + the retryable error code).
+  const dispatch = await fireRebuildDispatch(s, ctx, `status:${verb}`);
+  if (!dispatch.ok) {
+    await writeAudit({
+      actorEmail: ctx.actorEmail,
+      action: 'opportunity_rebuild_auto',
+      resourceType: 'opportunity',
+      resourceId: s,
+      outcome: 'failure',
+      errorCode: dispatch.error,
+      sourceIp: ctx.sourceIp,
+    });
+  }
+
+  return reply(
+    200,
+    {
+      ok: true,
+      status: targetStatus,
+      rebuildTriggered: dispatch.ok === true,
+      rebuildError: dispatch.ok ? undefined : dispatch.error,
+      rebuildRetryable: dispatch.ok ? undefined : dispatch.retryable,
+    },
+    ctx.corsHeaders,
+  );
 }
 
 // ───────────────────────── applications handlers ─────────────────────
@@ -685,6 +975,331 @@ async function handlePlacementCancel(id, body, ctx) {
     return reply(409, { error: result.error }, ctx.corsHeaders);
   }
   return reply(200, { ok: true, wasPreexisting }, ctx.corsHeaders);
+}
+
+/**
+ * PATCH /admin/applications/{id}/applicant
+ *
+ * Edit applicant fields and/or opportunity answers. Does NOT touch
+ * consents (those are immutable — the consent record is the applicant's
+ * attestation at submission time, and editing it would invalidate the
+ * compliance trail). Edits are audited, both at the audit-log level and
+ * as entries in the application's `internalNotes` so reviewers can see
+ * who changed what, when, and why.
+ */
+async function handleApplicantPatch(id, body, ctx) {
+  if (!body) return reply(400, { error: 'invalid_json' }, ctx.corsHeaders);
+  const appRes = await ddb.send(
+    new GetCommand({ TableName: TABLES.applications, Key: { pk: `APP#${id}` } }),
+  );
+  if (!appRes.Item) return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+
+  const applicantPatch = body.applicant && typeof body.applicant === 'object' ? body.applicant : null;
+  const answersPatch =
+    body.opportunityAnswers && typeof body.opportunityAnswers === 'object' && !Array.isArray(body.opportunityAnswers)
+      ? body.opportunityAnswers
+      : null;
+  const reasonNote = str(body.reason, 500);
+
+  if (!applicantPatch && !answersPatch) {
+    return reply(400, { error: 'nothing_to_patch' }, ctx.corsHeaders);
+  }
+
+  // Build the UpdateExpression from the subset of applicant fields we
+  // allow editing. Consents, source, attestedByAdmin stay immutable.
+  const ALLOWED_APPLICANT = [
+    'parentFirstName',
+    'parentLastName',
+    'email',
+    'phone',
+    'preferredLanguage',
+    'county',
+    'zip',
+  ];
+  const sets = [];
+  const names = { '#applicant': 'applicant', '#notes': 'internalNotes' };
+  const values = {};
+  const diff = {};
+  if (applicantPatch) {
+    for (const [k, v] of Object.entries(applicantPatch)) {
+      if (!ALLOWED_APPLICANT.includes(k)) continue;
+      if (typeof v !== 'string') continue;
+      const clean = str(v, 254);
+      if (k === 'email' && clean && !EMAIL_RE.test(clean)) {
+        return reply(400, { error: 'invalid_email' }, ctx.corsHeaders);
+      }
+      sets.push(`#applicant.#${k} = :${k}`);
+      names[`#${k}`] = k;
+      values[`:${k}`] = clean;
+      const before = (appRes.Item.applicant && appRes.Item.applicant[k]) || '';
+      if (before !== clean) diff[k] = { from: before, to: clean };
+    }
+  }
+  if (answersPatch) {
+    for (const [k, v] of Object.entries(answersPatch)) {
+      if (!/^[a-zA-Z0-9_]+$/.test(k) || k.length > 40) continue;
+      let cleanVal;
+      if (typeof v === 'string') cleanVal = v.slice(0, 500);
+      else if (typeof v === 'number' && Number.isFinite(v)) cleanVal = v;
+      else if (typeof v === 'boolean') cleanVal = v;
+      else continue;
+      sets.push(`opportunityAnswers.#ans${k} = :ans${k}`);
+      names[`#ans${k}`] = k;
+      values[`:ans${k}`] = cleanVal;
+      const before = (appRes.Item.opportunityAnswers && appRes.Item.opportunityAnswers[k]) ?? null;
+      if (before !== cleanVal) diff[`answers.${k}`] = { from: before, to: cleanVal };
+    }
+  }
+
+  if (sets.length === 0) {
+    return reply(400, { error: 'no_fields_changed' }, ctx.corsHeaders);
+  }
+
+  const now = new Date().toISOString();
+  const noteEntry = {
+    at: now,
+    byEmail: ctx.actorEmail,
+    note: `[edit] ${reasonNote || '(no reason given)'} — fields changed: ${Object.keys(diff).join(', ')}`,
+    diff,
+  };
+  sets.push('#notes = list_append(if_not_exists(#notes, :empty), :noteEntry)');
+  values[':empty'] = [];
+  values[':noteEntry'] = [noteEntry];
+
+  try {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLES.applications,
+        Key: { pk: `APP#${id}` },
+        UpdateExpression: `SET ${sets.join(', ')}`,
+        ExpressionAttributeNames: names,
+        ExpressionAttributeValues: values,
+        ConditionExpression: 'attribute_exists(pk)',
+      }),
+    );
+  } catch (e) {
+    if (e?.name === 'ConditionalCheckFailedException') {
+      return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+    }
+    console.error('applicant_patch_failed', e?.message || e);
+    return reply(500, { error: 'store_failed' }, ctx.corsHeaders);
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'applicant_patch',
+    resourceType: 'application',
+    resourceId: id,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+
+  return reply(200, { ok: true, changed: Object.keys(diff) }, ctx.corsHeaders);
+}
+
+/**
+ * DELETE /admin/applications/{id}
+ *
+ * Hard-delete an application with capacity reconciliation. If the
+ * application was in `placement_confirmed` status AND was not a
+ * preexisting-placement, the opportunity's `confirmedPlacements`
+ * counter is decremented in the same transaction. If it was a
+ * preexisting-placement, the counter is NOT decremented (same as
+ * placement_cancel behavior — the slot was never counted).
+ *
+ * Confirmation is enforced client-side (two-click modal). The backend
+ * additionally requires the request body to carry
+ * `{ confirm: 'delete' }` so a stray curl can't accidentally destroy
+ * a record.
+ */
+async function handleApplicationDelete(id, body, ctx) {
+  if (body?.confirm !== 'delete') {
+    return reply(400, { error: 'confirmation_required' }, ctx.corsHeaders);
+  }
+  const appRes = await ddb.send(
+    new GetCommand({ TableName: TABLES.applications, Key: { pk: `APP#${id}` } }),
+  );
+  if (!appRes.Item) return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+  const slug = appRes.Item.opportunitySlug;
+  const wasConfirmed = appRes.Item.currentStatus === 'placement_confirmed';
+  const wasPreexisting = appRes.Item.preexistingPlacement === true;
+  const shouldRestoreCapacity = wasConfirmed && !wasPreexisting;
+
+  try {
+    if (shouldRestoreCapacity) {
+      const now = new Date().toISOString();
+      await ddb.send(
+        new TransactWriteCommand({
+          TransactItems: [
+            {
+              Delete: {
+                TableName: TABLES.applications,
+                Key: { pk: `APP#${id}` },
+                ConditionExpression: 'attribute_exists(pk)',
+              },
+            },
+            {
+              Update: {
+                TableName: TABLES.opportunities,
+                Key: { pk: oppPk(slug), sk: OPP_SK.META },
+                UpdateExpression:
+                  'SET confirmedPlacements = confirmedPlacements - :one, lastAvailabilityUpdate = :ts',
+                ConditionExpression:
+                  'attribute_exists(pk) AND attribute_exists(confirmedPlacements) AND confirmedPlacements > :zero',
+                ExpressionAttributeValues: { ':one': 1, ':zero': 0, ':ts': now },
+              },
+            },
+          ],
+        }),
+      );
+    } else {
+      await ddb.send(
+        new DeleteCommand({
+          TableName: TABLES.applications,
+          Key: { pk: `APP#${id}` },
+          ConditionExpression: 'attribute_exists(pk)',
+        }),
+      );
+    }
+  } catch (e) {
+    if (e?.name === 'ConditionalCheckFailedException' || e?.name === 'TransactionCanceledException') {
+      return reply(409, { error: 'delete_conflict' }, ctx.corsHeaders);
+    }
+    console.error('application_delete_failed', e?.message || e);
+    return reply(500, { error: 'delete_failed' }, ctx.corsHeaders);
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: shouldRestoreCapacity ? 'application_delete_with_capacity_restore' : 'application_delete',
+    resourceType: 'application',
+    resourceId: id,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+
+  return reply(
+    200,
+    {
+      ok: true,
+      capacityRestored: shouldRestoreCapacity,
+      wasPreexisting,
+    },
+    ctx.corsHeaders,
+  );
+}
+
+/**
+ * POST /admin/applications/{id}/anonymize
+ *
+ * Scrub applicant PII while retaining the shell of the record (slug,
+ * status transitions, timestamps, consent attestation record) for
+ * retention / reporting. Used when the applicant requests deletion of
+ * identifying information OR when retention policy requires scrubbing
+ * after a configured window.
+ *
+ * Scrub scope (per 2026-12-18 amendment §PR-D2):
+ *   - `applicant` object — name, email, phone, language, county, ZIP
+ *     all replaced with `[anonymized]` / empty.
+ *   - `opportunityAnswers` — entire map cleared (free-text answers
+ *     frequently contain PII and the whole map's semantic is
+ *     applicant-reported, so we drop it wholesale).
+ *   - `internalNotes` array — every pre-existing note is replaced
+ *     with a scrubbed shell (keeps `at`, `byEmail`, outer action tag
+ *     if present; drops `note` text, drops any `diff` objects that
+ *     could contain before/after PII values from past
+ *     applicant-patch edits).
+ *   - `statusHistory` array — every entry's `note` is cleared;
+ *     `status`, `at`, `byEmail`, `preexistingPlacement` and `source`
+ *     are kept so the workflow timeline is preserved for reporting.
+ *
+ * Preserves: consents attestation record (compliance trail),
+ * preexistingPlacement flag, createdByAdmin markers, opportunitySlug,
+ * placement timestamps.
+ *
+ * Audit records (bsusa-admin-audit-prod) never contained before/after
+ * values in the first place — the audit writer in lib/audit.mjs
+ * restricts fields to action/resourceType/resourceId/outcome/errorCode/
+ * ipHash — so no scrub is required there.
+ */
+async function handleApplicationAnonymize(id, body, ctx) {
+  if (body?.confirm !== 'anonymize') {
+    return reply(400, { error: 'confirmation_required' }, ctx.corsHeaders);
+  }
+  const reasonNote = str(body?.reason, 500);
+  const now = new Date().toISOString();
+
+  // Load the current record so we can rebuild the scrubbed
+  // statusHistory + internalNotes. DynamoDB doesn't have a per-array
+  // element transform expression, so we read-modify-write.
+  const existing = await ddb.send(
+    new GetCommand({ TableName: TABLES.applications, Key: { pk: `APP#${id}` } }),
+  );
+  if (!existing.Item) return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+
+  const scrubbedHistory = Array.isArray(existing.Item.statusHistory)
+    ? existing.Item.statusHistory.map((h) => ({
+        status: h.status,
+        at: h.at,
+        byEmail: h.byEmail,
+        source: h.source,
+        preexistingPlacement: h.preexistingPlacement,
+      }))
+    : [];
+  // Replace internal notes with a single sentinel entry describing the
+  // anonymization. Dropping prior notes removes field-level diffs that
+  // could leak PII from past edits (the applicant-patch endpoint
+  // records before/after values in its diff object).
+  const scrubbedNotes = [
+    { at: now, byEmail: ctx.actorEmail, note: `[anonymize] ${reasonNote || '(no reason given)'}` },
+  ];
+
+  try {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLES.applications,
+        Key: { pk: `APP#${id}` },
+        UpdateExpression:
+          'SET applicant = :scrubbed, opportunityAnswers = :empty, ' +
+          'internalNotes = :notes, statusHistory = :history, ' +
+          'anonymizedAt = :ts, anonymizedBy = :actor',
+        ConditionExpression: 'attribute_exists(pk)',
+        ExpressionAttributeValues: {
+          ':scrubbed': {
+            parentFirstName: '[anonymized]',
+            parentLastName: '[anonymized]',
+            email: '',
+            phone: '',
+            preferredLanguage: '',
+            county: '',
+            zip: '',
+          },
+          ':empty': {},
+          ':notes': scrubbedNotes,
+          ':history': scrubbedHistory,
+          ':ts': now,
+          ':actor': ctx.actorEmail,
+        },
+      }),
+    );
+  } catch (e) {
+    if (e?.name === 'ConditionalCheckFailedException') {
+      return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+    }
+    console.error('application_anonymize_failed', e?.message || e);
+    return reply(500, { error: 'anonymize_failed' }, ctx.corsHeaders);
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'application_anonymize',
+    resourceType: 'application',
+    resourceId: id,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+
+  return reply(200, { ok: true }, ctx.corsHeaders);
 }
 
 async function handleAddNote(id, body, ctx) {

@@ -259,3 +259,113 @@ vice versa. Takes effect within **≤ 60 seconds** of the write.
   https://github.com/googleapis/google-auth-library-nodejs
 - Workspace organization domain policy:
   https://support.google.com/cloudidentity/answer/6304988
+
+---
+
+## 10. GitHub `repository_dispatch` token (for the admin "Publish"/"Rebuild" flow)
+
+The admin UI's auto-rebuild on publish/unpublish/archive fires a
+`repository_dispatch` event to `goscha01/bsusa`. The admin Lambda
+reads a GitHub fine-grained PAT from AWS SSM
+(`/bsusa/admin/gh_dispatch_token`) to make that API call. Without this
+token the publication flow succeeds in DynamoDB but fails to trigger
+the static-site rebuild; the admin UI reports the failure and offers a
+"Retry rebuild" button.
+
+### 10.1 No existing credential can be reused
+
+The repo already stores:
+
+- `AWS_ACCESS_KEY_ID` + `AWS_SECRET_ACCESS_KEY` (GH Actions) — scoped
+  to AWS only; cannot authenticate to GitHub's REST API.
+- Build-time `NEXT_PUBLIC_*` variables — not credentials.
+- `AWS_CLOUDFRONT_DISTRIBUTION_ID`, `S3_BUCKET_NAME` — identifiers,
+  not credentials.
+- The GitHub Actions `GITHUB_TOKEN` inside the deploy workflow is
+  scoped to the running workflow and cannot be exported to AWS for
+  reuse.
+
+A GitHub Apps installation token would also work and is slightly
+more secure (automatic rotation, finer-grained audit, no per-user
+ownership), but requires app registration + a private key stored in
+SSM + token exchange code in the Lambda. For Phase 1 a fine-grained
+PAT is the lightest-weight working option; migrate to a GitHub App
+in Phase 2+ if the operator prefers.
+
+### 10.2 Minimum permissions
+
+Per the GitHub REST reference for `POST /repos/{owner}/{repo}/dispatches`,
+the token needs the **`Contents` repository permission (Write)** on
+`goscha01/bsusa`. That is the ONLY permission needed —
+
+- `Actions (Write)` is NOT required. Dispatched workflows have their
+  own GITHUB_TOKEN permissions derived from the workflow file.
+- No `Metadata (Read)` beyond the implicit baseline.
+- No organization-level permissions.
+
+### 10.3 Create the PAT
+
+1. Open https://github.com/settings/personal-access-tokens/new while
+   signed in as a GitHub user that has Admin on `goscha01/bsusa`.
+2. **Token name**: `bsusa-admin-dispatch-prod`.
+3. **Expiration**: 90 days. (See §10.5 for rotation.)
+4. **Resource owner**: `goscha01` (your personal account).
+5. **Repository access**: **Only select repositories** →
+   `goscha01/bsusa`. Do NOT grant access to all repos.
+6. **Repository permissions**:
+   - **Contents**: Read and write
+   - Leave everything else as **No access** (default).
+7. **Account permissions**: leave all as **No access** (default).
+8. Click **Generate token**. Copy the token value (starts with
+   `github_pat_`).
+
+### 10.4 Store in SSM — restricted to the admin Lambda only
+
+```bash
+aws ssm put-parameter \
+  --region us-east-1 \
+  --name /bsusa/admin/gh_dispatch_token \
+  --type SecureString \
+  --tier Standard \
+  --value "github_pat_..." \
+  --description "Fine-grained GitHub PAT for admin Lambda repository_dispatch. Scope: goscha01/bsusa, Contents:write only. Rotate every 90 days."
+```
+
+Access control: the IAM policy on `bsusa-opp-admin-prod-role` grants
+`ssm:GetParameter` on exactly this ARN and nothing else from the
+admin namespace (see
+[infra/cloudformation/opportunities-backend.yaml](cloudformation/opportunities-backend.yaml)).
+The public Lambda role and the authorizer Lambda role do NOT have
+access to this parameter.
+
+### 10.5 Expiration + rotation
+
+- **Expiration**: 90 days from creation. GitHub emails you ~7 days
+  before expiry.
+- **Rotation procedure**:
+  1. Create a new PAT with the same scope (steps 10.3.1–10.3.8).
+  2. Overwrite the SSM parameter:
+     ```bash
+     aws ssm put-parameter --overwrite --region us-east-1 \
+       --name /bsusa/admin/gh_dispatch_token \
+       --type SecureString \
+       --value "github_pat_<NEW>"
+     ```
+  3. Wait 60 seconds for the Lambda cache to expire.
+  4. Click "Retry rebuild" in the admin UI on any opportunity to
+     confirm the new token works.
+  5. Revoke the old PAT in GitHub settings (mandatory — leaving old
+     PATs active is a standing compromise risk).
+- **Rotation on compromise**: revoke immediately in GitHub, then
+  rotate per the above procedure.
+- **Rotation on personnel change**: if the PAT was created by a
+  person who leaves the foundation, rotate before their GitHub access
+  is removed.
+
+### 10.6 Verify
+
+With the SSM parameter populated, the admin UI's "Publish as Open"
+button on any opportunity edit page should trigger a rebuild
+automatically. The publication-state pill transitions:
+"publishing…" → "published" in ~2 minutes. The audit log records
+`opportunity_rebuild_auto` with `outcome: success`.
