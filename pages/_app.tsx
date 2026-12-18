@@ -7,6 +7,7 @@ import '../styles/globals.css';
 import { classifyInboxFromEmail, trackEmailContact } from '../lib/analytics';
 import { HTML_LANG, detectLocaleFromPath } from '../lib/i18n';
 import { isSensitivePathname } from './_document';
+import { AdminAuthProvider } from '../lib/admin/auth';
 
 /**
  * Global mailto click listener. Fires an `email_contact` GTM event any
@@ -187,9 +188,11 @@ export default function App({ Component, pageProps }: AppProps) {
         <meta name="theme-color" content="#0C2748" />
       </Head>
 
-      <Layout>
-        <Component {...pageProps} />
-      </Layout>
+      <AdminAuthProvider>
+        <Layout>
+          <Component {...pageProps} />
+        </Layout>
+      </AdminAuthProvider>
     </>
   );
 }

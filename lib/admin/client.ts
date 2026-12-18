@@ -1,0 +1,301 @@
+/**
+ * Admin API client. All requests attach `Authorization: Bearer <id_token>`
+ * where the token is a Google-issued ID token verified by the backend's
+ * authorizer Lambda.
+ *
+ * Token is stored in memory only (never localStorage / sessionStorage /
+ * cookie) per the privacy posture defined in
+ * [infra/community-opportunities-plan.md §4](../../infra/community-opportunities-plan.md).
+ * A page refresh re-triggers the Google Identity Services prompt.
+ */
+
+const BASE = (process.env.NEXT_PUBLIC_OPPORTUNITIES_API_URL || '').replace(/\/+$/, '');
+
+export interface AdminError {
+  status: number;
+  error: string;
+  message?: string;
+}
+
+interface Authed {
+  getIdToken: () => string | null;
+  /** Called when the backend returns 401 or 403 so the UI can bounce to sign-in. */
+  onUnauthorized: () => void;
+}
+
+async function request<T>(
+  authed: Authed,
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<T> {
+  if (!BASE) throw { status: 0, error: 'service_unavailable' } as AdminError;
+  const token = authed.getIdToken();
+  if (!token) {
+    authed.onUnauthorized();
+    throw { status: 401, error: 'no_token' } as AdminError;
+  }
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers: {
+      authorization: `Bearer ${token}`,
+      ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 401 || res.status === 403) {
+    authed.onUnauthorized();
+    throw { status: res.status, error: 'unauthorized' } as AdminError;
+  }
+  const data = (await res.json().catch(() => ({}))) as { error?: string } & Record<string, unknown>;
+  if (!res.ok) {
+    throw {
+      status: res.status,
+      error: data.error || `http_${res.status}`,
+      message: typeof data.message === 'string' ? data.message : undefined,
+    } as AdminError;
+  }
+  return data as T;
+}
+
+// ─────────────────────────── Opportunities ─────────────────────────
+
+export interface AdminOpportunityMeta {
+  pk: string;
+  sk: string;
+  status: string;
+  category: string;
+  providerId: string;
+  providerWebsite: string;
+  serviceLocation: string;
+  countiesServed: string[];
+  languagesAvailable: string[];
+  cost: string;
+  capacityType: string;
+  capacityMin: number | null;
+  capacityMax: number | null;
+  maxCapacity: number | null;
+  confirmedPlacements: number;
+  serviceStart: string | null;
+  serviceEnd: string | null;
+  applicationDeadline?: string | null;
+  internalNotes?: string;
+  createdAt: string;
+  updatedAt: string;
+  lastAvailabilityUpdate?: string;
+}
+
+export function listOpportunities(a: Authed) {
+  return request<{ items: AdminOpportunityMeta[] }>(a, 'GET', '/admin/opportunities');
+}
+
+export function getOpportunity(a: Authed, slug: string) {
+  return request<{ items: Array<AdminOpportunityMeta | Record<string, unknown>> }>(
+    a,
+    'GET',
+    `/admin/opportunities/${encodeURIComponent(slug)}`,
+  );
+}
+
+export function patchOpportunity(
+  a: Authed,
+  slug: string,
+  body: { meta?: Partial<AdminOpportunityMeta>; i18n?: Record<string, Record<string, unknown>> },
+) {
+  return request<{ ok: true }>(a, 'PATCH', `/admin/opportunities/${encodeURIComponent(slug)}`, body);
+}
+
+export function setOpportunityStatus(
+  a: Authed,
+  slug: string,
+  verb: 'publish' | 'unpublish' | 'archive',
+  status?: string,
+) {
+  return request<{ ok: true; status: string }>(
+    a,
+    'POST',
+    `/admin/opportunities/${encodeURIComponent(slug)}/${verb}`,
+    status ? { status } : {},
+  );
+}
+
+// ─────────────────────────── Applications ──────────────────────────
+
+export interface AdminApplication {
+  pk: string;
+  opportunitySlug: string;
+  createdAt: string;
+  currentStatus: string;
+  statusHistory?: Array<{ status: string; at: string; byEmail: string; note?: string; preexistingPlacement?: boolean; source?: string }>;
+  applicant: {
+    parentFirstName: string;
+    parentLastName: string;
+    email: string;
+    phone?: string;
+    preferredLanguage?: string;
+    county?: string;
+    zip?: string;
+  };
+  opportunityAnswers?: Record<string, string | number | boolean>;
+  consents?: {
+    privacy: boolean;
+    contactByFoundation: boolean;
+    shareWithProvider: boolean;
+    at?: string;
+    source?: string;
+    attestedByAdmin?: string;
+  };
+  locale?: string;
+  createdByAdmin?: boolean;
+  createdByAdminEmail?: string;
+  preexistingPlacement?: boolean;
+  placementConfirmedAt?: string;
+  placementCancelledAt?: string;
+  internalNotes?: Array<{ at: string; byEmail: string; note: string }>;
+}
+
+export function listApplications(a: Authed) {
+  return request<{ items: AdminApplication[] }>(a, 'GET', '/admin/applications');
+}
+
+export function getApplication(a: Authed, id: string) {
+  return request<{ item: AdminApplication }>(
+    a,
+    'GET',
+    `/admin/applications/${encodeURIComponent(id)}`,
+  );
+}
+
+export function createApplication(
+  a: Authed,
+  body: {
+    opportunitySlug: string;
+    parentFirstName: string;
+    parentLastName: string;
+    email: string;
+    phone: string;
+    preferredLanguage: string;
+    county: string;
+    zip: string;
+    opportunityAnswers: Record<string, string | number | boolean>;
+    consentShareWithProvider: boolean;
+    locale: string;
+    markAsPreexisting: boolean;
+    note?: string;
+  },
+) {
+  return request<{ id: string; status: string; preexisting: boolean }>(
+    a,
+    'POST',
+    '/admin/applications',
+    body,
+  );
+}
+
+export function updateApplicationStatus(
+  a: Authed,
+  id: string,
+  body: { fromStatus: string; status: string; note?: string },
+) {
+  return request<{ ok: true }>(
+    a,
+    'PATCH',
+    `/admin/applications/${encodeURIComponent(id)}/status`,
+    body,
+  );
+}
+
+export function confirmPlacement(
+  a: Authed,
+  id: string,
+  body: { note?: string; skipCapacityIncrement?: boolean },
+) {
+  return request<{ ok: true; preexisting?: boolean }>(
+    a,
+    'POST',
+    `/admin/applications/${encodeURIComponent(id)}/placements/confirm`,
+    body,
+  );
+}
+
+export function cancelPlacement(
+  a: Authed,
+  id: string,
+  body: { newStatus?: string; note?: string },
+) {
+  return request<{ ok: true; wasPreexisting?: boolean }>(
+    a,
+    'POST',
+    `/admin/applications/${encodeURIComponent(id)}/placements/cancel`,
+    body,
+  );
+}
+
+export function addApplicationNote(a: Authed, id: string, note: string) {
+  return request<{ ok: true }>(
+    a,
+    'POST',
+    `/admin/applications/${encodeURIComponent(id)}/notes`,
+    { note },
+  );
+}
+
+export function referApplication(a: Authed, id: string, note?: string) {
+  return request<{ ok: true }>(
+    a,
+    'POST',
+    `/admin/applications/${encodeURIComponent(id)}/refer`,
+    { note },
+  );
+}
+
+// ─────────────────────────────── Partners ──────────────────────────
+
+export interface AdminPartner {
+  pk: string;
+  sk: string;
+  legalName: string;
+  primaryContactEmail?: string;
+  primaryContactName?: string;
+  website?: string;
+  partnershipStatus?: string;
+  categories?: string[];
+  counties?: string[];
+  languages?: string[];
+  published?: boolean;
+  displayOrder?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export function listPartners(a: Authed) {
+  return request<{ items: AdminPartner[] }>(a, 'GET', '/admin/partners');
+}
+
+export function patchPartner(a: Authed, id: string, body: Partial<AdminPartner>) {
+  return request<{ ok: true }>(
+    a,
+    'PATCH',
+    `/admin/partners/${encodeURIComponent(id)}`,
+    body,
+  );
+}
+
+// ─────────────────────────────── Audit ─────────────────────────────
+
+export interface AuditEntry {
+  pk: string;
+  sk: string;
+  actorEmailHash: string;
+  action: string;
+  resourceType: string;
+  resourceId: string;
+  outcome: 'success' | 'failure';
+  errorCode?: string;
+  ipHash?: string;
+  ttl?: number;
+}
+
+export function listAudit(a: Authed) {
+  return request<{ items: AuditEntry[] }>(a, 'GET', '/admin/audit');
+}

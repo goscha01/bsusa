@@ -29,15 +29,22 @@ interface Props {
 
 /**
  * Routes where analytics must NOT auto-collect page URL / title / referrer /
- * link destinations / form interactions. Currently just the Community
- * Opportunities tree, because opportunity titles and slugs can disclose
- * disability-related conditions (e.g. "Adaptive Swimming Lessons for
- * Children with Autism") that must not reach GA4, GTM, Google Ads or any
- * third-party analytics surface.
+ * link destinations / form interactions.
+ *
+ * Two trees are sensitive:
+ *
+ *   - `/opportunities/*` — opportunity titles and slugs can disclose
+ *     disability-related conditions (e.g. "Adaptive Swimming Lessons
+ *     for Children with Autism") that must not reach GA4, GTM, Google
+ *     Ads or any third-party analytics surface.
+ *   - `/admin/*` — the administrative interface displays real applicant
+ *     PII and admin workflow URLs. Blocking GTM here prevents the GA4
+ *     page_view stream from ever including application reference ids
+ *     or admin page paths.
  *
  * The matcher runs at SSG time against `ctx.pathname` — the compile-time
  * route pattern (e.g. `/opportunities/[slug]`) — so every statically
- * exported opportunity HTML file is emitted without the GTM loader, and
+ * exported sensitive HTML file is emitted without the GTM loader, and
  * no runtime check can accidentally flip it back on.
  *
  * Donation conversion tracking is explicitly preserved: `/donate/*` is
@@ -45,7 +52,9 @@ interface Props {
  */
 export function isSensitivePathname(pathname: string | undefined | null): boolean {
   if (!pathname) return false;
-  return /^\/(ru\/|es\/)?opportunities(\/|$|\[)/.test(pathname);
+  if (/^\/(ru\/|es\/)?opportunities(\/|$|\[)/.test(pathname)) return true;
+  if (/^\/admin(\/|$|\[)/.test(pathname)) return true;
+  return false;
 }
 
 export default class BsusaDocument extends Document<Props> {
