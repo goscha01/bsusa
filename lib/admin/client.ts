@@ -256,6 +256,75 @@ export function referApplication(a: Authed, id: string, note?: string) {
   );
 }
 
+export function patchApplicant(
+  a: Authed,
+  id: string,
+  body: {
+    applicant?: Partial<AdminApplication['applicant']>;
+    opportunityAnswers?: Record<string, string | number | boolean>;
+    reason?: string;
+  },
+) {
+  return request<{ ok: true; changed: string[] }>(
+    a,
+    'PATCH',
+    `/admin/applications/${encodeURIComponent(id)}/applicant`,
+    body,
+  );
+}
+
+export function deleteApplication(a: Authed, id: string) {
+  return request<{ ok: true; capacityRestored: boolean; wasPreexisting: boolean }>(
+    a,
+    'DELETE',
+    `/admin/applications/${encodeURIComponent(id)}`,
+    { confirm: 'delete' },
+  );
+}
+
+export function anonymizeApplication(a: Authed, id: string, reason: string) {
+  return request<{ ok: true }>(
+    a,
+    'POST',
+    `/admin/applications/${encodeURIComponent(id)}/anonymize`,
+    { confirm: 'anonymize', reason },
+  );
+}
+
+export function rebuildOpportunity(a: Authed, slug: string) {
+  return request<{ ok: true }>(
+    a,
+    'POST',
+    `/admin/opportunities/${encodeURIComponent(slug)}/rebuild`,
+    {},
+  );
+}
+
+export function createOpportunity(
+  a: Authed,
+  body: {
+    slug: string;
+    status?: string;
+    category?: string;
+    providerId?: string;
+    providerWebsite?: string;
+    serviceLocation?: string;
+    countiesServed?: string[];
+    languagesAvailable?: string[];
+    cost?: string;
+    capacityType?: string;
+    capacityMin?: number | null;
+    capacityMax?: number | null;
+    maxCapacity?: number | null;
+    serviceStart?: string | null;
+    serviceEnd?: string | null;
+    applicationDeadline?: string | null;
+    internalNotes?: string;
+  },
+) {
+  return request<{ slug: string; item: AdminOpportunityMeta }>(a, 'POST', '/admin/opportunities', body);
+}
+
 // ─────────────────────────────── Partners ──────────────────────────
 
 export interface AdminPartner {

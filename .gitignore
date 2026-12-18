@@ -74,3 +74,4 @@ donation-backend/dist.zip
 submissions-backend/dist/
 opportunities-backend/dist.zip
 opportunities-backend/dist/
+lib/.generated/

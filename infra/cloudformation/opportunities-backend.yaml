@@ -299,11 +299,14 @@ Resources:
               - Effect: Allow
                 Action:
                   - ssm:GetParameter
-                # Admin Lambda needs only opp/<env>/* (ip_hash_salt).
-                # The authorizer reads admin SSM; the admin Lambda itself
-                # should not see admin allowlist / client ID values.
+                # Admin Lambda needs opp/<env>/* (ip_hash_salt) plus the
+                # GitHub dispatch token used by the rebuild endpoint to
+                # trigger GH Actions `repository_dispatch` events. The
+                # authorizer reads admin/<env>/* allowlist + client ID
+                # separately; the admin Lambda itself must not see those.
                 Resource:
                   - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/opp/${EnvName}/*"
+                  - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/admin/gh_dispatch_token"
         - PolicyName: kms
           PolicyDocument:
             Version: "2012-10-17"

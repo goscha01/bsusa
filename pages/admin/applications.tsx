@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { ChevronRight, Loader2, AlertCircle, CheckCircle2, Plus } from 'lucide-react';
+import { ChevronRight, Loader2, AlertCircle, CheckCircle2, Plus, Edit3, Trash2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
 import { useAuthed } from '../../lib/admin/auth';
 import {
@@ -13,6 +13,9 @@ import {
   cancelPlacement,
   addApplicationNote,
   referApplication,
+  patchApplicant,
+  deleteApplication,
+  anonymizeApplication,
   listOpportunities,
   type AdminApplication,
   type AdminOpportunityMeta,
@@ -339,6 +342,10 @@ function ApplicationDetail({ id }: { id: string }) {
               pre-existing — not counted against announced capacity
             </span>
           )}
+          <div className="ml-auto flex gap-2">
+            <ApplicantEditButton app={app} reload={reload} setFeedback={setFeedback} />
+            <DangerZoneMenu app={app} />
+          </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1 text-[14px]">
           <KV k="Opportunity" v={app.opportunitySlug} />
@@ -785,6 +792,230 @@ function NewApplication() {
 }
 
 // ─────────────────────── Shared bits ──────────────────────────────
+
+// ─────────────── Applicant edit + danger zone (delete/anonymize) ───
+
+function ApplicantEditButton({
+  app,
+  reload,
+  setFeedback,
+}: {
+  app: AdminApplication;
+  reload: () => Promise<void>;
+  setFeedback: (f: null | { kind: 'ok' | 'err'; text: string }) => void;
+}) {
+  const authed = useAuthed();
+  const [open, setOpen] = useState(false);
+  const [parentFirstName, setParentFirstName] = useState(app.applicant.parentFirstName || '');
+  const [parentLastName, setParentLastName] = useState(app.applicant.parentLastName || '');
+  const [email, setEmail] = useState(app.applicant.email || '');
+  const [phone, setPhone] = useState(app.applicant.phone || '');
+  const [preferredLanguage, setPreferredLanguage] = useState(app.applicant.preferredLanguage || 'English');
+  const [county, setCounty] = useState(app.applicant.county || '');
+  const [zip, setZip] = useState(app.applicant.zip || '');
+  const [answers, setAnswers] = useState<Record<string, string | number | boolean>>(
+    (app.opportunityAnswers as Record<string, string | number | boolean>) || {},
+  );
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    setBusy(true);
+    try {
+      const res = await patchApplicant(authed, app.pk.slice(4), {
+        applicant: { parentFirstName, parentLastName, email, phone, preferredLanguage, county, zip },
+        opportunityAnswers: answers,
+        reason,
+      });
+      setFeedback({ kind: 'ok', text: `Applicant updated (${res.changed.length} field${res.changed.length === 1 ? '' : 's'} changed).` });
+      setOpen(false);
+      await reload();
+    } catch (e) {
+      setFeedback({ kind: 'err', text: (e as { error?: string }).error || 'failed' });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1 text-[13px] font-bold text-navy hover:text-red">
+        <Edit3 className="w-4 h-4" /> Edit
+      </button>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-start justify-center p-6 overflow-y-auto">
+      <div className="bg-white rounded-2xl p-6 max-w-[640px] w-full flex flex-col gap-4 my-6">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-extrabold text-navy">Edit applicant</h3>
+          <button type="button" onClick={() => setOpen(false)} className="text-slate hover:text-red text-[13px]">Cancel</button>
+        </div>
+        <p className="text-[12px] text-slate">
+          Edits are recorded in the application&apos;s internal notes with a field-level diff + your reason. Consents cannot
+          be edited — they are the applicant&apos;s attestation at submission and immutable by design.
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <SmallField label="First name"><input className="input-field" value={parentFirstName} onChange={(e) => setParentFirstName(e.target.value)} /></SmallField>
+          <SmallField label="Last name"><input className="input-field" value={parentLastName} onChange={(e) => setParentLastName(e.target.value)} /></SmallField>
+          <SmallField label="Email"><input type="email" className="input-field" value={email} onChange={(e) => setEmail(e.target.value)} /></SmallField>
+          <SmallField label="Phone"><input type="tel" className="input-field" value={phone} onChange={(e) => setPhone(e.target.value)} /></SmallField>
+          <SmallField label="Preferred language">
+            <select className="input-field" value={preferredLanguage} onChange={(e) => setPreferredLanguage(e.target.value)}>
+              <option value="English">English</option>
+              <option value="Russian">Russian</option>
+              <option value="Spanish">Spanish</option>
+            </select>
+          </SmallField>
+          <SmallField label="County"><input className="input-field" value={county} onChange={(e) => setCounty(e.target.value)} /></SmallField>
+          <SmallField label="ZIP"><input className="input-field" value={zip} onChange={(e) => setZip(e.target.value)} /></SmallField>
+        </div>
+        {Object.keys(answers).length > 0 && (
+          <div className="flex flex-col gap-2">
+            <div className="text-[11px] uppercase tracking-wider font-bold text-slate/80">Opportunity answers</div>
+            {Object.entries(answers).map(([k, v]) => (
+              <SmallField key={k} label={k}>
+                <input className="input-field" value={typeof v === 'object' ? JSON.stringify(v) : String(v)}
+                  onChange={(e) => {
+                    const val = typeof v === 'number' ? Number(e.target.value) : typeof v === 'boolean' ? e.target.value === 'true' : e.target.value;
+                    setAnswers({ ...answers, [k]: val });
+                  }} />
+              </SmallField>
+            ))}
+          </div>
+        )}
+        <SmallField label="Reason for edit (required — stored in internal notes)">
+          <input className="input-field" required maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)}
+            placeholder="e.g. applicant called with corrected email" />
+        </SmallField>
+        <div className="flex gap-3 justify-end">
+          <button type="button" onClick={() => setOpen(false)} className="btn-outline">Cancel</button>
+          <button type="button" onClick={save} disabled={busy || !reason.trim()} className="btn-primary disabled:opacity-60">
+            {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving…</> : 'Save'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DangerZoneMenu({ app }: { app: AdminApplication }) {
+  const authed = useAuthed();
+  const router = useRouter();
+  const [mode, setMode] = useState<'closed' | 'confirm-delete' | 'confirm-anonymize'>('closed');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function doDelete() {
+    setBusy(true);
+    setErr(null);
+    try {
+      const res = await deleteApplication(authed, app.pk.slice(4));
+      router.push({
+        pathname: '/admin/applications',
+        query: { deleted: '1', capacityRestored: res.capacityRestored ? '1' : '0' },
+      });
+    } catch (e) {
+      setErr((e as { error?: string }).error || 'failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function doAnonymize() {
+    if (!reason.trim()) {
+      setErr('Reason required');
+      return;
+    }
+    setBusy(true);
+    setErr(null);
+    try {
+      await anonymizeApplication(authed, app.pk.slice(4), reason.trim());
+      router.push({ pathname: '/admin/applications', query: { id: app.pk.slice(4) } });
+      setMode('closed');
+    } catch (e) {
+      setErr((e as { error?: string }).error || 'failed');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (mode === 'closed') {
+    return (
+      <div className="flex gap-2">
+        <button type="button" onClick={() => setMode('confirm-anonymize')} className="inline-flex items-center gap-1 text-[13px] font-bold text-navy hover:text-red">
+          Anonymize
+        </button>
+        <button type="button" onClick={() => setMode('confirm-delete')} className="inline-flex items-center gap-1 text-[13px] font-bold text-red hover:underline">
+          <Trash2 className="w-4 h-4" /> Delete
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-6">
+      <div className="bg-white rounded-2xl p-6 max-w-[520px] w-full flex flex-col gap-4">
+        {mode === 'confirm-delete' ? (
+          <>
+            <h3 className="text-lg font-extrabold text-red">Delete application permanently</h3>
+            <p className="text-[14px] text-ink">
+              You are about to <strong>permanently delete</strong> the application for{' '}
+              <strong>{app.applicant.parentFirstName} {app.applicant.parentLastName}</strong>.
+            </p>
+            <ul className="text-[13px] text-slate list-disc pl-6 space-y-1">
+              <li>The application record will be removed from DynamoDB.</li>
+              {app.currentStatus === 'placement_confirmed' && !app.preexistingPlacement && (
+                <li className="text-navy font-semibold">Capacity will be restored (+1 slot).</li>
+              )}
+              {app.preexistingPlacement && (
+                <li>This was a pre-existing placement — capacity is NOT affected.</li>
+              )}
+              <li>Audit log records the deletion (365-day retention).</li>
+              <li>Internal notes + status history are lost.</li>
+            </ul>
+            {err && <div className="text-[13px] text-red">{err}</div>}
+            <div className="flex gap-3 justify-end">
+              <button type="button" onClick={() => setMode('closed')} className="btn-outline">Cancel</button>
+              <button type="button" onClick={doDelete} disabled={busy} className="btn-primary bg-red hover:bg-red/90 disabled:opacity-60">
+                {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Deleting…</> : 'Delete permanently'}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <h3 className="text-lg font-extrabold text-navy">Anonymize applicant PII</h3>
+            <p className="text-[14px] text-ink">
+              Scrub name, email, phone, county, ZIP and opportunity answers while keeping the application shell
+              (status, dates, consents attestation record, audit trail) for retention / reporting purposes.
+            </p>
+            <SmallField label="Reason (required — stored in internal notes)">
+              <input className="input-field" value={reason} onChange={(e) => setReason(e.target.value)} />
+            </SmallField>
+            {err && <div className="text-[13px] text-red">{err}</div>}
+            <div className="flex gap-3 justify-end">
+              <button type="button" onClick={() => setMode('closed')} className="btn-outline">Cancel</button>
+              <button type="button" onClick={doAnonymize} disabled={busy || !reason.trim()} className="btn-primary disabled:opacity-60">
+                {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Anonymizing…</> : 'Anonymize'}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function SmallField({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-[11px] uppercase tracking-wider font-bold text-slate/80">{label}</span>
+      {children}
+    </label>
+  );
+}
 
 function KV({ k, v, mono }: { k: string; v: string | undefined; mono?: boolean }) {
   return (
