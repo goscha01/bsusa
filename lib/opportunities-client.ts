@@ -46,11 +46,48 @@ export interface OpportunityLiveState {
   applicationDeadline?: string | null;
 }
 
+/**
+ * Localized label/placeholder/help for a single form field or select
+ * option. Populated per-locale from the admin form builder; missing
+ * locales fall back to English at render time, and missing English
+ * falls back to the legacy `i18nLabelKey` dictionary lookup.
+ */
+export interface FormFieldI18n {
+  label?: string;
+  placeholder?: string;
+  help?: string;
+}
+
+export interface FormFieldOption {
+  value: string;
+  i18n?: Partial<Record<'en' | 'ru' | 'es', FormFieldI18n>>;
+}
+
+export interface FormField {
+  id: string;
+  type: 'shortText' | 'longText' | 'number' | 'email' | 'phone' | 'date' | 'select' | 'checkbox';
+  required: boolean;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  options?: FormFieldOption[];
+  /** Per-locale label overrides. Preferred source for new opportunities. */
+  i18n?: Partial<Record<'en' | 'ru' | 'es', FormFieldI18n>>;
+  /** Legacy dictionary-lookup key used by SwimRight's seed FORM row. */
+  i18nLabelKey?: string;
+}
+
+export interface OpportunityFormSchema {
+  fields: FormField[];
+}
+
 export interface FetchStateResult {
   ok: boolean;
   /** True iff the request reached a real backend. */
   configured: boolean;
   opportunity?: OpportunityLiveState;
+  /** Form schema for the application. Empty fields = no custom questions. */
+  form?: OpportunityFormSchema;
   error?: string;
 }
 
@@ -100,11 +137,19 @@ export async function fetchOpportunityState(slug: string): Promise<FetchStateRes
         error: res.status === 404 ? 'not_found' : `http_${res.status}`,
       };
     }
-    const data = (await res.json()) as { opportunity?: OpportunityLiveState };
+    const data = (await res.json()) as {
+      opportunity?: OpportunityLiveState;
+      form?: OpportunityFormSchema;
+    };
     if (!data?.opportunity) {
       return { ok: false, configured: true, error: 'malformed_response' };
     }
-    return { ok: true, configured: true, opportunity: data.opportunity };
+    return {
+      ok: true,
+      configured: true,
+      opportunity: data.opportunity,
+      form: data.form && Array.isArray(data.form.fields) ? data.form : { fields: [] },
+    };
   } catch {
     return { ok: false, configured: true, error: 'network_error' };
   }

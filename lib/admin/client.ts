@@ -352,6 +352,58 @@ export function rebuildOpportunity(a: Authed, slug: string) {
   );
 }
 
+// ─────────────────────────── Form builder ──────────────────────────
+
+export interface AdminFormFieldI18n {
+  label?: string;
+  placeholder?: string;
+  help?: string;
+}
+
+export interface AdminFormFieldOption {
+  value: string;
+  i18n?: Partial<Record<'en' | 'ru' | 'es', AdminFormFieldI18n>>;
+}
+
+export type AdminFormFieldType =
+  | 'shortText'
+  | 'longText'
+  | 'number'
+  | 'email'
+  | 'phone'
+  | 'date'
+  | 'select'
+  | 'checkbox';
+
+export interface AdminFormField {
+  id: string;
+  type: AdminFormFieldType;
+  required: boolean;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  options?: AdminFormFieldOption[];
+  i18n?: Partial<Record<'en' | 'ru' | 'es', AdminFormFieldI18n>>;
+  i18nLabelKey?: string;
+}
+
+export function getOpportunityForm(a: Authed, slug: string) {
+  return request<{ fields: AdminFormField[]; updatedAt: string | null }>(
+    a,
+    'GET',
+    `/admin/opportunities/${encodeURIComponent(slug)}/form`,
+  );
+}
+
+export function patchOpportunityForm(a: Authed, slug: string, fields: AdminFormField[]) {
+  return request<{ ok: true; fields: AdminFormField[]; droppedCount: number }>(
+    a,
+    'PATCH',
+    `/admin/opportunities/${encodeURIComponent(slug)}/form`,
+    { fields },
+  );
+}
+
 export function deleteOpportunity(a: Authed, slug: string) {
   return request<{
     ok: true;

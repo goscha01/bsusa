@@ -34,6 +34,7 @@ import {
   isHoneypot,
   sanitizeApplication,
   validateApplication,
+  validateAnswersAgainstSchema,
   cleanSlug,
   cleanIdempotencyKey,
   cleanLocale,
@@ -165,7 +166,17 @@ async function handleDetail(slug, corsHeaders) {
       };
     }
   }
-  return reply(200, { opportunity: publicOpportunityShape(meta), i18n }, corsHeaders);
+
+  // Form schema (if present). This is what the dynamic
+  // OpportunityApplicationForm renders, so the admin can add/remove
+  // fields through the form-builder UI without a code change. Stripped
+  // of the admin-only `updatedBy` audit field.
+  const formRow = items.find((i) => i.sk === OPP_SK.FORM);
+  const form = formRow && Array.isArray(formRow.fields)
+    ? { fields: formRow.fields }
+    : { fields: [] };
+
+  return reply(200, { opportunity: publicOpportunityShape(meta), i18n, form }, corsHeaders);
 }
 
 /**
@@ -254,6 +265,23 @@ async function handleApply(event, slug, corsHeaders) {
   const data = sanitizeApplication(payload);
   const err = validateApplication(data);
   if (err) return reply(400, { error: err }, corsHeaders);
+
+  // Enforce the per-opportunity FORM schema against the submitted
+  // answers. The admin UI advertises which fields are required and
+  // their constraints; the backend is the authoritative gate so a
+  // bypassed client can't submit a half-filled application.
+  // Unknown fields in `answers` (keys not in the schema) are already
+  // kept harmless by `sanitizeApplication`'s per-key cap and are
+  // surfaced in the admin UI for review — they aren't a 400.
+  const formRes = await ddb.send(
+    new GetCommand({
+      TableName: TABLES.opportunities,
+      Key: { pk: oppPk(slug), sk: OPP_SK.FORM },
+    }),
+  );
+  const formFields = Array.isArray(formRes.Item?.fields) ? formRes.Item.fields : [];
+  const schemaErr = validateAnswersAgainstSchema(data.answers, formFields);
+  if (schemaErr) return reply(400, { error: schemaErr }, corsHeaders);
 
   const idempotencyKey = cleanIdempotencyKey(payload.idempotencyKey) || randomUUID();
   const locale = cleanLocale(payload.locale) || 'en';

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { ChevronRight, Loader2, AlertCircle, CheckCircle2, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import AdminLayout from '../../components/admin/AdminLayout';
+import OpportunityFormBuilder from '../../components/admin/OpportunityFormBuilder';
 import { useAuthed } from '../../lib/admin/auth';
 import {
   listOpportunities,
@@ -717,6 +718,8 @@ function OpportunityEditor({ slug }: { slug: string }) {
           {saving ? (<><Loader2 className="w-4 h-4 animate-spin" />Saving…</>) : 'Save changes'}
         </button>
       </div>
+
+      <OpportunityFormBuilder slug={slug} />
 
       <DangerZone slug={slug} status={status} />
     </form>

@@ -5,6 +5,8 @@ import {
   submitApplication,
   makeIdempotencyKey,
   type OpportunityLiveState,
+  type OpportunityFormSchema,
+  type FormField,
 } from '../lib/opportunities-client';
 import { useDict, useLocale, useLocaleHref, interpolate } from '../lib/i18n';
 import {
@@ -15,12 +17,14 @@ import {
 /**
  * Opportunity-specific application form.
  *
- * Shape is intentionally pinned to the SwimRight schema (parent contact,
- * child age, swimming experience, preferred schedule, accommodation
- * notes) — Phase 1 ships a single opportunity. When Phase 2 adds more
- * opportunities with different field sets, this component will read the
- * schema from the `FORM` DDB record and render dynamically. For now the
- * schema is baked here so the markup stays reviewable.
+ * Standard contact + consent fields are hardcoded (universal across
+ * opportunities); the opportunity-specific questions are rendered
+ * dynamically from the FORM schema returned by the public API. The
+ * admin form builder writes this schema; here we render whatever it
+ * emits, with a per-locale label fallback chain:
+ *   field.i18n[locale].label → field.i18n.en.label →
+ *   dict.opportunities.detail.form[field.i18nLabelKey] (legacy) →
+ *   field.id.
  *
  * Reliability contract:
  *  - idempotencyKey is generated once per mount; retries use the same
@@ -33,6 +37,9 @@ import {
  *    availability can't be verified, submit stays disabled (amendment §10).
  *  - PII fields are the minimum required to coordinate a referral;
  *    no medical documentation, SSN, or immigration doc IDs.
+ *  - Backend server-side-validates `opportunityAnswers` against the
+ *    same FORM schema, so an outdated client that sent stale fields
+ *    still gets a stable error token back.
  */
 
 interface Props {
@@ -40,7 +47,10 @@ interface Props {
   live: OpportunityLiveState | null;
   liveError: string | null;
   providerDisplayName: string;
+  form: OpportunityFormSchema | null;
 }
+
+type AnswerValue = string | boolean;
 
 interface FormState {
   parentFirstName: string;
@@ -50,10 +60,7 @@ interface FormState {
   preferredLanguage: string;
   county: string;
   zip: string;
-  childAge: string;
-  swimmingExperience: string;
-  preferredSchedule: string;
-  accommodationNotes: string;
+  answers: Record<string, AnswerValue>;
   consentPrivacy: boolean;
   consentContact: boolean;
   consentShareWithProvider: boolean;
@@ -68,10 +75,7 @@ const EMPTY: FormState = {
   preferredLanguage: 'English',
   county: '',
   zip: '',
-  childAge: '',
-  swimmingExperience: '',
-  preferredSchedule: '',
-  accommodationNotes: '',
+  answers: {},
   consentPrivacy: false,
   consentContact: false,
   consentShareWithProvider: false,
@@ -86,6 +90,7 @@ export default function OpportunityApplicationForm({
   live,
   liveError,
   providerDisplayName,
+  form,
 }: Props) {
   const dict = useDict();
   const locale = useLocale();
@@ -219,9 +224,38 @@ export default function OpportunityApplicationForm({
       return;
     }
 
+    // Required-field check driven by the schema. Mirrors the backend's
+    // validateAnswersAgainstSchema so the applicant gets a tight
+    // in-page error before a round-trip. Backend remains authoritative.
+    const schemaFields = form?.fields ?? [];
+    for (const field of schemaFields) {
+      if (!field.required) continue;
+      const v = state.answers[field.id];
+      const isEmpty = v === undefined || v === null || v === '' || v === false;
+      if (isEmpty) {
+        setError(labelFor(field, locale, t) + ' — ' + t.errorGeneric);
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
-      const childAge = state.childAge ? parseInt(state.childAge, 10) : undefined;
+      // Serialize answers to the shape the backend expects. Numbers
+      // come in as strings from <input type="number">, coerce them;
+      // checkboxes come as booleans; everything else as strings.
+      const serializedAnswers: Record<string, string | number | boolean> = {};
+      for (const field of schemaFields) {
+        const v = state.answers[field.id];
+        if (v === undefined || v === '') continue;
+        if (field.type === 'number') {
+          const n = typeof v === 'number' ? v : Number(v);
+          if (Number.isFinite(n)) serializedAnswers[field.id] = n;
+        } else if (field.type === 'checkbox') {
+          serializedAnswers[field.id] = v === true || v === 'true';
+        } else if (typeof v === 'string') {
+          serializedAnswers[field.id] = v.trim();
+        }
+      }
       const res = await submitApplication(slug, {
         idempotencyKey: idempotencyKeyRef.current,
         locale,
@@ -233,12 +267,7 @@ export default function OpportunityApplicationForm({
         preferredLanguage: state.preferredLanguage,
         county: state.county.trim(),
         zip: state.zip.trim(),
-        childAge: typeof childAge === 'number' && Number.isFinite(childAge) ? childAge : '',
-        opportunityAnswers: {
-          swimmingExperience: state.swimmingExperience.trim(),
-          preferredSchedule: state.preferredSchedule.trim(),
-          accommodationNotes: state.accommodationNotes.trim(),
-        },
+        opportunityAnswers: serializedAnswers,
         consentPrivacy: state.consentPrivacy,
         consentContact: state.consentContact,
         consentShareWithProvider: state.consentShareWithProvider,
@@ -345,39 +374,26 @@ export default function OpportunityApplicationForm({
         </div>
       </div>
 
-      <div className={sectionCls}>
-        <h3 className="eyebrow text-red">{t.aboutChildHeading}</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="flex flex-col gap-2">
-            <label htmlFor="childAge" className={labelCls}>{t.childAgeLabel}</label>
-            <input id="childAge" type="number" min={0} max={18} className="input-field"
-              inputMode="numeric"
-              value={state.childAge}
-              onChange={(e) => setState({ ...state, childAge: e.target.value })} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <label htmlFor="swimmingExperience" className={labelCls}>{t.swimmingExperienceLabel}</label>
-            <input id="swimmingExperience" maxLength={500} className="input-field"
-              placeholder={t.swimmingExperiencePlaceholder}
-              value={state.swimmingExperience}
-              onChange={(e) => setState({ ...state, swimmingExperience: e.target.value })} />
-          </div>
-          <div className="flex flex-col gap-2 md:col-span-2">
-            <label htmlFor="preferredSchedule" className={labelCls}>{t.preferredScheduleLabel}</label>
-            <input id="preferredSchedule" maxLength={500} className="input-field"
-              placeholder={t.preferredSchedulePlaceholder}
-              value={state.preferredSchedule}
-              onChange={(e) => setState({ ...state, preferredSchedule: e.target.value })} />
-          </div>
-          <div className="flex flex-col gap-2 md:col-span-2">
-            <label htmlFor="accommodationNotes" className={labelCls}>{t.accommodationNotesLabel}</label>
-            <textarea id="accommodationNotes" rows={3} maxLength={500} className="input-field"
-              placeholder={t.accommodationNotesPlaceholder}
-              value={state.accommodationNotes}
-              onChange={(e) => setState({ ...state, accommodationNotes: e.target.value })} />
+      {form && form.fields.length > 0 && (
+        <div className={sectionCls}>
+          <h3 className="eyebrow text-red">{t.aboutChildHeading}</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {form.fields.map((field) => (
+              <DynamicField
+                key={field.id}
+                field={field}
+                value={state.answers[field.id]}
+                onChange={(v) =>
+                  setState((prev) => ({ ...prev, answers: { ...prev.answers, [field.id]: v } }))
+                }
+                locale={locale as 'en' | 'ru' | 'es'}
+                dictForm={t}
+                labelCls={labelCls}
+              />
+            ))}
           </div>
         </div>
-      </div>
+      )}
 
       <div className={sectionCls}>
         <h3 className="eyebrow text-red">{t.consentsHeading}</h3>
@@ -434,5 +450,264 @@ export default function OpportunityApplicationForm({
         </p>
       </div>
     </form>
+  );
+}
+
+// ─────────────────────────── dynamic field renderer ───────────────────
+
+type DictForm = Record<string, string>;
+
+/**
+ * Resolve a label for a form field: inline i18n preferred → English
+ * fallback → legacy dict lookup via i18nLabelKey → field id. The chain
+ * matches the backend's sanitizer order so a round-trip through admin
+ * save never loses the displayed label.
+ */
+function labelFor(field: FormField, locale: string, dictForm: DictForm): string {
+  const inLocale = field.i18n?.[locale as 'en' | 'ru' | 'es']?.label;
+  if (inLocale) return inLocale;
+  const inEn = field.i18n?.en?.label;
+  if (inEn) return inEn;
+  if (field.i18nLabelKey && dictForm[field.i18nLabelKey]) return dictForm[field.i18nLabelKey];
+  return field.id;
+}
+
+function placeholderFor(field: FormField, locale: string, dictForm: DictForm): string {
+  const inLocale = field.i18n?.[locale as 'en' | 'ru' | 'es']?.placeholder;
+  if (inLocale) return inLocale;
+  const inEn = field.i18n?.en?.placeholder;
+  if (inEn) return inEn;
+  // Legacy placeholder lookup pattern used by SwimRight's seed row.
+  const legacy = field.i18nLabelKey?.replace(/Label$/, 'Placeholder');
+  if (legacy && dictForm[legacy]) return dictForm[legacy];
+  return '';
+}
+
+function helpFor(field: FormField, locale: string): string {
+  return (
+    field.i18n?.[locale as 'en' | 'ru' | 'es']?.help ||
+    field.i18n?.en?.help ||
+    ''
+  );
+}
+
+function optionLabel(
+  option: { value: string; i18n?: Partial<Record<'en' | 'ru' | 'es', { label?: string }>> },
+  locale: string,
+): string {
+  return (
+    option.i18n?.[locale as 'en' | 'ru' | 'es']?.label ||
+    option.i18n?.en?.label ||
+    option.value
+  );
+}
+
+function DynamicField({
+  field,
+  value,
+  onChange,
+  locale,
+  dictForm,
+  labelCls,
+}: {
+  field: FormField;
+  value: string | boolean | undefined;
+  onChange: (v: string | boolean) => void;
+  locale: string;
+  dictForm: DictForm;
+  labelCls: string;
+}) {
+  const label = labelFor(field, locale, dictForm);
+  const placeholder = placeholderFor(field, locale, dictForm);
+  const help = helpFor(field, locale);
+  const wrapperCls =
+    field.type === 'longText' || field.type === 'select'
+      ? 'flex flex-col gap-2 md:col-span-2'
+      : 'flex flex-col gap-2';
+  const fieldId = `f_${field.id}`;
+  const requiredBadge = field.required ? (
+    <span className="text-[11px] text-red font-semibold ml-1" aria-hidden="true">*</span>
+  ) : null;
+  const helpText = help ? (
+    <span className="text-[12px] text-slate/80 leading-snug">{help}</span>
+  ) : null;
+
+  const strValue = typeof value === 'string' ? value : value === undefined ? '' : String(value);
+  const boolValue = value === true || value === 'true';
+
+  if (field.type === 'longText') {
+    return (
+      <div className={wrapperCls}>
+        <label htmlFor={fieldId} className={labelCls}>
+          {label}
+          {requiredBadge}
+        </label>
+        <textarea
+          id={fieldId}
+          rows={3}
+          maxLength={field.maxLength || 1000}
+          required={field.required}
+          placeholder={placeholder}
+          className="input-field"
+          value={strValue}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {helpText}
+      </div>
+    );
+  }
+
+  if (field.type === 'number') {
+    return (
+      <div className={wrapperCls}>
+        <label htmlFor={fieldId} className={labelCls}>
+          {label}
+          {requiredBadge}
+        </label>
+        <input
+          id={fieldId}
+          type="number"
+          required={field.required}
+          min={field.min}
+          max={field.max}
+          placeholder={placeholder}
+          className="input-field"
+          inputMode="numeric"
+          value={strValue}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {helpText}
+      </div>
+    );
+  }
+
+  if (field.type === 'email') {
+    return (
+      <div className={wrapperCls}>
+        <label htmlFor={fieldId} className={labelCls}>
+          {label}
+          {requiredBadge}
+        </label>
+        <input
+          id={fieldId}
+          type="email"
+          required={field.required}
+          placeholder={placeholder}
+          className="input-field"
+          value={strValue}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {helpText}
+      </div>
+    );
+  }
+
+  if (field.type === 'phone') {
+    return (
+      <div className={wrapperCls}>
+        <label htmlFor={fieldId} className={labelCls}>
+          {label}
+          {requiredBadge}
+        </label>
+        <input
+          id={fieldId}
+          type="tel"
+          required={field.required}
+          placeholder={placeholder}
+          className="input-field"
+          value={strValue}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {helpText}
+      </div>
+    );
+  }
+
+  if (field.type === 'date') {
+    return (
+      <div className={wrapperCls}>
+        <label htmlFor={fieldId} className={labelCls}>
+          {label}
+          {requiredBadge}
+        </label>
+        <input
+          id={fieldId}
+          type="date"
+          required={field.required}
+          className="input-field"
+          value={strValue}
+          onChange={(e) => onChange(e.target.value)}
+        />
+        {helpText}
+      </div>
+    );
+  }
+
+  if (field.type === 'select') {
+    return (
+      <div className={wrapperCls}>
+        <label htmlFor={fieldId} className={labelCls}>
+          {label}
+          {requiredBadge}
+        </label>
+        <select
+          id={fieldId}
+          required={field.required}
+          className="input-field"
+          value={strValue}
+          onChange={(e) => onChange(e.target.value)}
+        >
+          <option value="">—</option>
+          {(field.options || []).map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {optionLabel(opt, locale)}
+            </option>
+          ))}
+        </select>
+        {helpText}
+      </div>
+    );
+  }
+
+  if (field.type === 'checkbox') {
+    return (
+      <div className={wrapperCls}>
+        <label className="inline-flex items-start gap-3 text-ink">
+          <input
+            id={fieldId}
+            type="checkbox"
+            className="mt-1"
+            checked={boolValue}
+            onChange={(e) => onChange(e.target.checked)}
+          />
+          <span className="text-sm leading-[1.6]">
+            {label}
+            {requiredBadge}
+          </span>
+        </label>
+        {helpText}
+      </div>
+    );
+  }
+
+  // shortText + fallback
+  return (
+    <div className={wrapperCls}>
+      <label htmlFor={fieldId} className={labelCls}>
+        {label}
+        {requiredBadge}
+      </label>
+      <input
+        id={fieldId}
+        type="text"
+        required={field.required}
+        maxLength={field.maxLength || 120}
+        placeholder={placeholder}
+        className="input-field"
+        value={strValue}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {helpText}
+    </div>
   );
 }

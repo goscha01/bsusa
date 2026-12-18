@@ -26,6 +26,7 @@ import {
 import {
   fetchOpportunityState,
   type OpportunityLiveState,
+  type OpportunityFormSchema,
 } from '../../lib/opportunities-client';
 import { useDict, useLocale, useLocaleHref, interpolate } from '../../lib/i18n';
 import { trackOpportunityViewed } from '../../lib/analytics';
@@ -60,6 +61,7 @@ export default function OpportunityDetailPage({ slug }: { slug: string }) {
   const [live, setLive] = useState<OpportunityLiveState | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
   const [liveLoading, setLiveLoading] = useState<boolean>(true);
+  const [form, setForm] = useState<OpportunityFormSchema | null>(null);
 
   // Fire the generic (no-slug) analytics event once per mount, after the
   // initial render. Scrubbed per amendment §10.
@@ -78,9 +80,11 @@ export default function OpportunityDetailPage({ slug }: { slug: string }) {
       if (res.ok && res.opportunity) {
         setLive(res.opportunity);
         setLiveError(null);
+        setForm(res.form || { fields: [] });
       } else {
         setLive(null);
         setLiveError(res.error || 'unknown');
+        setForm(null);
       }
       setLiveLoading(false);
     }
@@ -321,6 +325,7 @@ export default function OpportunityDetailPage({ slug }: { slug: string }) {
                 live={live}
                 liveError={liveError}
                 providerDisplayName={content.providerDisplayName}
+                form={form}
               />
             );
           })()}

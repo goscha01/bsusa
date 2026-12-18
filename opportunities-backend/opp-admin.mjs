@@ -57,6 +57,7 @@ import {
   str,
   bool,
   EMAIL_RE,
+  sanitizeFormSchema,
 } from './lib/validate.mjs';
 
 export async function handler(event) {
@@ -149,6 +150,10 @@ async function route(method, path, body, ctx) {
 
   m = path.match(/^\/admin\/opportunities\/([^/]+)\/(publish|unpublish|archive)\/?$/);
   if (method === 'POST' && m) return handleOpportunityStatus(m[1], m[2], body, ctx);
+
+  m = path.match(/^\/admin\/opportunities\/([^/]+)\/form\/?$/);
+  if (method === 'GET' && m) return handleOpportunityFormGet(m[1], ctx);
+  if (method === 'PATCH' && m) return handleOpportunityFormPatch(m[1], body, ctx);
 
   m = path.match(/^\/admin\/opportunities\/([^/]+)\/?$/);
   if (method === 'GET' && m) return handleOpportunityGet(m[1], ctx);
@@ -865,6 +870,107 @@ async function handleOpportunityDelete(slug, body, ctx) {
       rebuildTriggered: dispatch.ok === true,
       rebuildError: dispatch.ok ? undefined : dispatch.error,
       rebuildRetryable: dispatch.ok ? undefined : dispatch.retryable,
+    },
+    ctx.corsHeaders,
+  );
+}
+
+/**
+ * GET /admin/opportunities/{slug}/form
+ *
+ * Returns the FORM row for this opportunity. Admin UI calls this when
+ * the operator opens the form-editor panel so edits start from the
+ * current schema rather than the blank slate. Returns `{ fields: [] }`
+ * when the row is absent (should not happen in practice — every
+ * admin-created opportunity gets a seed FORM row).
+ */
+async function handleOpportunityFormGet(slug, ctx) {
+  const s = cleanSlug(slug);
+  if (!s) return reply(400, { error: 'invalid_slug' }, ctx.corsHeaders);
+  const res = await ddb.send(
+    new GetCommand({
+      TableName: TABLES.opportunities,
+      Key: { pk: oppPk(s), sk: OPP_SK.FORM },
+    }),
+  );
+  return reply(
+    200,
+    { fields: res.Item?.fields || [], updatedAt: res.Item?.updatedAt || null },
+    ctx.corsHeaders,
+  );
+}
+
+/**
+ * PATCH /admin/opportunities/{slug}/form
+ *
+ * Replaces the FORM row's `fields` array wholesale. The payload goes
+ * through `sanitizeFormSchema` which drops unknown field types,
+ * duplicate ids, selects without options, and caps string lengths.
+ * The response includes the actual stored schema so the UI can detect
+ * silently-dropped fields.
+ *
+ * No auto-rebuild. The public application form reads the FORM schema
+ * from the public API at mount time, so admin changes propagate on
+ * next page load without a build. If the admin wants the pre-rendered
+ * HTML to carry the new schema (SEO is moot here — the form is
+ * interactive-only), they can trigger a manual rebuild.
+ */
+async function handleOpportunityFormPatch(slug, body, ctx) {
+  const s = cleanSlug(slug);
+  if (!s) return reply(400, { error: 'invalid_slug' }, ctx.corsHeaders);
+
+  // Confirm the opportunity exists before we write the FORM row.
+  // Otherwise a typo in slug creates an orphan FORM record.
+  const metaRes = await ddb.send(
+    new GetCommand({
+      TableName: TABLES.opportunities,
+      Key: { pk: oppPk(s), sk: OPP_SK.META },
+    }),
+  );
+  if (!metaRes.Item) return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+
+  const sanitized = sanitizeFormSchema(body);
+  const now = new Date().toISOString();
+
+  try {
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLES.opportunities,
+        Item: {
+          pk: oppPk(s),
+          sk: OPP_SK.FORM,
+          fields: sanitized.fields,
+          updatedAt: now,
+          updatedBy: ctx.actorEmail,
+        },
+      }),
+    );
+  } catch (e) {
+    console.error('opportunity_form_patch_failed', e?.message || e);
+    return reply(500, { error: 'write_failed' }, ctx.corsHeaders);
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'opportunity_form_patch',
+    resourceType: 'opportunity',
+    resourceId: s,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+
+  // Count-mismatch hint for the UI: if the sanitizer dropped fields
+  // (bad id, missing options, unsupported type), the operator sees a
+  // "N field(s) dropped" warning instead of a silent change.
+  const submittedCount = Array.isArray(body?.fields) ? body.fields.length : 0;
+  const droppedCount = Math.max(0, submittedCount - sanitized.fields.length);
+
+  return reply(
+    200,
+    {
+      ok: true,
+      fields: sanitized.fields,
+      droppedCount,
     },
     ctx.corsHeaders,
   );
