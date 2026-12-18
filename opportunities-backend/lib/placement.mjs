@@ -34,6 +34,18 @@ import { writeAudit } from './audit.mjs';
  * @param {number} args.maxCapacity          — authoritative max (looked up by caller)
  * @param {string} args.actorEmail           — admin email (for status history byline)
  * @param {string} [args.note]               — optional admin note stored with history
+ * @param {boolean} [args.skipCapacityIncrement]
+ *   When true (preexisting-placement path), the application record is
+ *   transitioned to `placement_confirmed` but the opportunity's
+ *   `confirmedPlacements` counter is NOT incremented. Used by the
+ *   admin UI to record families who were referred BEFORE the catalog
+ *   existed — those placements already exist in the real world but
+ *   should not consume one of the "estimated 2–3 additional families"
+ *   slots that the opportunity's announced capacity represents.
+ *
+ *   The flag is captured in the audit record so operator review can
+ *   distinguish counter-affecting confirms from preexisting ones.
+ *
  * @returns {Promise<{ok: true} | {ok: false, error: string}>}
  */
 export async function confirmPlacement(args) {
@@ -43,6 +55,7 @@ export async function confirmPlacement(args) {
     maxCapacity,
     actorEmail,
     note,
+    skipCapacityIncrement,
   } = args;
   const now = new Date().toISOString();
   const historyEntry = {
@@ -50,51 +63,69 @@ export async function confirmPlacement(args) {
     at: now,
     byEmail: actorEmail,
     note: note || undefined,
+    preexistingPlacement: skipCapacityIncrement === true ? true : undefined,
   };
+
+  // Application update is identical in both paths. The opportunity
+  // update differs: incrementing the counter OR touching nothing but
+  // lastAvailabilityUpdate (for audit visibility — admins see "an
+  // operation happened against this opportunity").
+  const appUpdate = {
+    Update: {
+      TableName: TABLES.applications,
+      Key: { pk: `APP#${applicationId}` },
+      UpdateExpression:
+        'SET currentStatus = :newStatus, ' +
+        'placementConfirmedAt = :ts, ' +
+        'preexistingPlacement = :preexisting, ' +
+        'statusHistory = list_append(if_not_exists(statusHistory, :empty), :entry)',
+      ConditionExpression:
+        'attribute_exists(pk) AND ' +
+        'attribute_not_exists(placementConfirmedAt) AND ' +
+        'currentStatus <> :newStatus',
+      ExpressionAttributeValues: {
+        ':newStatus': 'placement_confirmed',
+        ':ts': now,
+        ':entry': [historyEntry],
+        ':empty': [],
+        ':preexisting': skipCapacityIncrement === true,
+      },
+    },
+  };
+
+  const oppUpdate = skipCapacityIncrement
+    ? {
+        Update: {
+          TableName: TABLES.opportunities,
+          Key: { pk: oppPk(opportunitySlug), sk: OPP_SK.META },
+          UpdateExpression: 'SET lastAvailabilityUpdate = :ts',
+          ConditionExpression: 'attribute_exists(pk)',
+          ExpressionAttributeValues: { ':ts': now },
+        },
+      }
+    : {
+        Update: {
+          TableName: TABLES.opportunities,
+          Key: { pk: oppPk(opportunitySlug), sk: OPP_SK.META },
+          UpdateExpression:
+            'SET confirmedPlacements = if_not_exists(confirmedPlacements, :zero) + :one, ' +
+            'lastAvailabilityUpdate = :ts',
+          ConditionExpression:
+            'attribute_exists(pk) AND ' +
+            '(attribute_not_exists(confirmedPlacements) OR confirmedPlacements < :max)',
+          ExpressionAttributeValues: {
+            ':one': 1,
+            ':zero': 0,
+            ':max': maxCapacity,
+            ':ts': now,
+          },
+        },
+      };
 
   try {
     await ddb.send(
       new TransactWriteCommand({
-        TransactItems: [
-          {
-            Update: {
-              TableName: TABLES.applications,
-              Key: { pk: `APP#${applicationId}` },
-              UpdateExpression:
-                'SET currentStatus = :newStatus, ' +
-                'placementConfirmedAt = :ts, ' +
-                'statusHistory = list_append(if_not_exists(statusHistory, :empty), :entry)',
-              ConditionExpression:
-                'attribute_exists(pk) AND ' +
-                'attribute_not_exists(placementConfirmedAt) AND ' +
-                'currentStatus <> :newStatus',
-              ExpressionAttributeValues: {
-                ':newStatus': 'placement_confirmed',
-                ':ts': now,
-                ':entry': [historyEntry],
-                ':empty': [],
-              },
-            },
-          },
-          {
-            Update: {
-              TableName: TABLES.opportunities,
-              Key: { pk: oppPk(opportunitySlug), sk: OPP_SK.META },
-              UpdateExpression:
-                'SET confirmedPlacements = if_not_exists(confirmedPlacements, :zero) + :one, ' +
-                'lastAvailabilityUpdate = :ts',
-              ConditionExpression:
-                'attribute_exists(pk) AND ' +
-                '(attribute_not_exists(confirmedPlacements) OR confirmedPlacements < :max)',
-              ExpressionAttributeValues: {
-                ':one': 1,
-                ':zero': 0,
-                ':max': maxCapacity,
-                ':ts': now,
-              },
-            },
-          },
-        ],
+        TransactItems: [appUpdate, oppUpdate],
       }),
     );
   } catch (e) {
@@ -103,13 +134,12 @@ export async function confirmPlacement(args) {
   }
 
   // Audit record is written AFTER the transaction succeeds, so an audit
-  // entry means the business state actually moved. Writing it inside
-  // the transaction would complicate idempotent retries (TransactWrite
-  // is not idempotent on retries unless ClientRequestToken is used,
-  // which isn't friendly to our status-history append).
+  // entry means the business state actually moved.
   await writeAudit({
     actorEmail,
-    action: 'placement_confirm',
+    action: skipCapacityIncrement
+      ? 'placement_confirm_preexisting'
+      : 'placement_confirm',
     resourceType: 'application',
     resourceId: applicationId,
     outcome: 'success',
@@ -120,6 +150,14 @@ export async function confirmPlacement(args) {
 
 /**
  * Cancel a confirmed placement, restoring one unit of capacity.
+ *
+ * If the application was originally confirmed with
+ * `skipCapacityIncrement: true` (preexisting-placement path), the
+ * counter is likewise NOT decremented — the opportunity capacity
+ * never reflected this placement, so cancelling it does not create
+ * room. The caller passes the flag explicitly; the admin handler
+ * reads `preexistingPlacement` from the application record and
+ * forwards it.
  */
 export async function cancelPlacement(args) {
   const {
@@ -128,6 +166,7 @@ export async function cancelPlacement(args) {
     newStatus,
     actorEmail,
     note,
+    wasPreexisting,
   } = args;
   const now = new Date().toISOString();
   const historyEntry = {
@@ -137,48 +176,59 @@ export async function cancelPlacement(args) {
     note: note || undefined,
   };
 
+  const appUpdate = {
+    Update: {
+      TableName: TABLES.applications,
+      Key: { pk: `APP#${applicationId}` },
+      UpdateExpression:
+        'SET currentStatus = :newStatus, ' +
+        'placementCancelledAt = :ts, ' +
+        'statusHistory = list_append(if_not_exists(statusHistory, :empty), :entry) ' +
+        'REMOVE placementConfirmedAt',
+      ConditionExpression:
+        'attribute_exists(pk) AND attribute_exists(placementConfirmedAt)',
+      ExpressionAttributeValues: {
+        ':newStatus': newStatus,
+        ':ts': now,
+        ':entry': [historyEntry],
+        ':empty': [],
+      },
+    },
+  };
+
+  const oppUpdate = wasPreexisting
+    ? {
+        Update: {
+          TableName: TABLES.opportunities,
+          Key: { pk: oppPk(opportunitySlug), sk: OPP_SK.META },
+          UpdateExpression: 'SET lastAvailabilityUpdate = :ts',
+          ConditionExpression: 'attribute_exists(pk)',
+          ExpressionAttributeValues: { ':ts': now },
+        },
+      }
+    : {
+        Update: {
+          TableName: TABLES.opportunities,
+          Key: { pk: oppPk(opportunitySlug), sk: OPP_SK.META },
+          UpdateExpression:
+            'SET confirmedPlacements = confirmedPlacements - :one, ' +
+            'lastAvailabilityUpdate = :ts',
+          ConditionExpression:
+            'attribute_exists(pk) AND ' +
+            'attribute_exists(confirmedPlacements) AND ' +
+            'confirmedPlacements > :zero',
+          ExpressionAttributeValues: {
+            ':one': 1,
+            ':zero': 0,
+            ':ts': now,
+          },
+        },
+      };
+
   try {
     await ddb.send(
       new TransactWriteCommand({
-        TransactItems: [
-          {
-            Update: {
-              TableName: TABLES.applications,
-              Key: { pk: `APP#${applicationId}` },
-              UpdateExpression:
-                'SET currentStatus = :newStatus, ' +
-                'placementCancelledAt = :ts, ' +
-                'statusHistory = list_append(if_not_exists(statusHistory, :empty), :entry) ' +
-                'REMOVE placementConfirmedAt',
-              ConditionExpression:
-                'attribute_exists(pk) AND attribute_exists(placementConfirmedAt)',
-              ExpressionAttributeValues: {
-                ':newStatus': newStatus,
-                ':ts': now,
-                ':entry': [historyEntry],
-                ':empty': [],
-              },
-            },
-          },
-          {
-            Update: {
-              TableName: TABLES.opportunities,
-              Key: { pk: oppPk(opportunitySlug), sk: OPP_SK.META },
-              UpdateExpression:
-                'SET confirmedPlacements = confirmedPlacements - :one, ' +
-                'lastAvailabilityUpdate = :ts',
-              ConditionExpression:
-                'attribute_exists(pk) AND ' +
-                'attribute_exists(confirmedPlacements) AND ' +
-                'confirmedPlacements > :zero',
-              ExpressionAttributeValues: {
-                ':one': 1,
-                ':zero': 0,
-                ':ts': now,
-              },
-            },
-          },
-        ],
+        TransactItems: [appUpdate, oppUpdate],
       }),
     );
   } catch (e) {
@@ -188,7 +238,7 @@ export async function cancelPlacement(args) {
 
   await writeAudit({
     actorEmail,
-    action: 'placement_cancel',
+    action: wasPreexisting ? 'placement_cancel_preexisting' : 'placement_cancel',
     resourceType: 'application',
     resourceId: applicationId,
     outcome: 'success',
