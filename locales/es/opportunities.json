@@ -1,0 +1,82 @@
+{
+  "index": {
+    "metaTitle": "Oportunidades comunitarias — Better Start USA Foundation, Inc.",
+    "metaDescription": "Oportunidades de asistencia disponibles para familias inmigrantes en el sur de Florida, coordinadas por Better Start USA Foundation con proveedores comunitarios de confianza.",
+    "heroEyebrow": "Oportunidades comunitarias",
+    "heroTitle": "Oportunidades abiertas para nuestra comunidad",
+    "heroIntro": "Better Start USA facilita el acceso a servicios gratuitos o de bajo costo ofrecidos por proveedores de confianza en el sur de Florida. No prestamos estos servicios directamente — conectamos a las familias con las organizaciones que sí lo hacen.",
+    "emptyStateTitle": "No hay oportunidades activas en este momento",
+    "emptyStateBody": "Estamos trabajando con socios en nuevas oportunidades. Vuelva a revisar pronto o escríbanos a {email} para recibir aviso.",
+    "providerLabel": "Proveedor",
+    "locationLabel": "Ubicación",
+    "capacityLabel": "Plazas disponibles",
+    "windowLabel": "Disponible",
+    "languageLabel": "Idiomas",
+    "capacityEstimated": "~{min}–{max}",
+    "capacitySingle": "~{value}",
+    "capacityUnlimited": "Inscripción abierta",
+    "capacityUnknown": "Consulte con el proveedor",
+    "windowThrough": "Hasta {date}",
+    "windowFromTo": "{start} – {end}",
+    "windowOngoing": "Continuo",
+    "learnMore": "Más información",
+    "statusLabels": {
+      "coming_soon": "Próximamente",
+      "open": "Aceptando solicitudes",
+      "limited": "Cupos limitados",
+      "waitlist": "Lista de espera",
+      "closed": "Solicitudes cerradas",
+      "expired": "Ya no disponible"
+    }
+  },
+  "detail": {
+    "breadcrumb": "Oportunidades",
+    "statusLabels": {
+      "coming_soon": "Próximamente",
+      "open": "Aceptando solicitudes",
+      "limited": "Cupos limitados",
+      "waitlist": "Lista de espera",
+      "closed": "Solicitudes cerradas",
+      "expired": "Ya no disponible"
+    },
+    "facilitationHeading": "Cómo funciona",
+    "facilitationBody": "Better Start USA Foundation facilita el acceso a esta oportunidad. Los servicios los presta {provider}. El proveedor evalúa las circunstancias de cada familia de forma individual — presentar una solicitud no garantiza la aceptación.",
+    "providerHeading": "Proveedor del servicio",
+    "providerWebsiteLabel": "Sitio web del proveedor",
+    "locationHeading": "Dónde",
+    "fundingHeading": "Financiamiento",
+    "fundingBody": "Estos servicios están financiados por {funder}. Better Start USA no cobra a los participantes por esta oportunidad.",
+    "capacityHeading": "Disponibilidad actual",
+    "windowHeading": "Período del servicio",
+    "languageSupportHeading": "Idiomas disponibles",
+    "eligibilityHeading": "Para quién es",
+    "whatToExpectHeading": "Qué esperar",
+    "costHeading": "Costo",
+    "comingSoonHeading": "Las solicitudes abrirán pronto",
+    "comingSoonBody": "Estamos finalizando el proceso de solicitud con el proveedor. Escríbanos a {email} para expresar interés y le avisaremos en cuanto abramos las solicitudes.",
+    "comingSoonCtaLabel": "Escríbanos sobre esta oportunidad",
+    "comingSoonCtaSubject": "Interés en {title}",
+    "backToOpportunities": "← Volver a las oportunidades",
+    "disclaimerHeading": "Tenga en cuenta",
+    "disclaimerBody": "Presentar una solicitud no garantiza la aceptación. El proveedor del servicio evalúa las circunstancias de cada familia individualmente. Solo pedimos la información necesaria para coordinar una referencia — nunca documentación médica, documentos migratorios ni números de Seguro Social."
+  },
+  "items": {
+    "adaptive-swimming": {
+      "title": "Clases gratuitas de natación adaptada para niños con autismo",
+      "providerDisplayName": "SwimRight Academy Miami",
+      "funderDisplayName": "USA Swimming Foundation",
+      "summary": "Clases privadas de natación para niños con autismo, financiadas por una subvención y ofrecidas de forma individual por SwimRight Academy Miami en el campus MarJCC en North Miami Beach. Se pueden acoger aproximadamente 2–3 familias adicionales hasta enero de 2027.",
+      "metaTitle": "Clases gratuitas de natación adaptada para niños con autismo — Better Start USA",
+      "metaDescription": "Clases de natación adaptada para niños con autismo en SwimRight Academy Miami, financiadas por una subvención de USA Swimming Foundation. Se pueden acoger aproximadamente 2–3 familias adicionales hasta enero de 2027. Hay representantes que hablan ruso.",
+      "ogDescription": "Clases privadas de natación para niños con autismo en North Miami Beach, financiadas por subvención. Aproximadamente 2–3 familias adicionales hasta enero de 2027.",
+      "detailedDescription": "SwimRight Academy Miami ofrece clases privadas y adaptadas de natación, diseñadas específicamente para niños con autismo. Las clases se imparten de forma individual en el campus MarJCC y se adaptan a cada niño. Gracias a una subvención de la USA Swimming Foundation, las familias aceptadas no tienen gastos durante el período de financiamiento actual.",
+      "eligibility": "SwimRight Academy evalúa las circunstancias de cada familia de forma individual. Better Start USA no establece requisitos de residencia, ingresos ni documentación para esta oportunidad. La decisión final de aceptación la toma el proveedor.",
+      "whatToExpect": "Cada familia comienza con una clase privada de prueba sin costo. Las familias aceptadas asisten luego una o dos veces por semana, según la disponibilidad de la familia y la programación de la academia.",
+      "costNote": "Las familias aceptadas no tienen gastos durante el período actual financiado por la subvención. No se promete la continuación de clases gratuitas después de enero de 2027.",
+      "capacityNote": "Al momento de publicar esta oportunidad, se pueden acoger aproximadamente 2–3 familias adicionales.",
+      "windowNote": "Las clases están disponibles de diciembre de 2026 a enero de 2027. Aún no se han anunciado fechas para ciclos posteriores.",
+      "languageSupportNote": "La academia cuenta con representantes que hablan ruso. Las clases pueden coordinarse en inglés, ruso o español.",
+      "providerContactNote": "Better Start USA coordina la referencia inicial. Toda la programación de clases, la evaluación y las decisiones de aceptación las realiza SwimRight Academy Miami."
+    }
+  }
+}

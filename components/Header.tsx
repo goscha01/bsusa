@@ -35,6 +35,7 @@ export default function Header() {
   const links = [
     { href: '/', label: t.nav.home, match: (p: string) => p === '/' },
     { href: '/about', label: t.nav.about, match: (p: string) => p.startsWith('/about') },
+    { href: '/opportunities', label: t.nav.opportunities, match: (p: string) => p.startsWith('/opportunities') },
     { href: '/articles', label: t.nav.articles, match: (p: string) => p.startsWith('/articles') },
     { href: '/volunteer', label: t.nav.volunteer, match: (p: string) => p.startsWith('/volunteer') },
     { href: '/partners', label: t.nav.partners, match: (p: string) => p.startsWith('/partners') },

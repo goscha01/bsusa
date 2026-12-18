@@ -41,6 +41,7 @@ export default function Footer() {
           <div className="flex-[1_1_200px] flex flex-col gap-3.5">
             <h3 className="eyebrow text-accent mb-1">{t.getInvolved}</h3>
             <Link href={href('/apply')} className={linkClass}>{t.applyProgram}</Link>
+            <Link href={href('/opportunities')} className={linkClass}>{t.opportunitiesLink}</Link>
             <Link href={href('/volunteer')} className={linkClass}>{t.volunteerWithUs}</Link>
             <Link href={href('/partners')} className={linkClass}>{t.partnerWithUs}</Link>
             <Link href={href('/about')} className={linkClass}>{t.aboutMission}</Link>

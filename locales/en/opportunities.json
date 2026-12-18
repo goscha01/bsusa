@@ -1,0 +1,82 @@
+{
+  "index": {
+    "metaTitle": "Community Opportunities — Better Start USA Foundation, Inc.",
+    "metaDescription": "Current assistance opportunities available to immigrant families in South Florida, coordinated by Better Start USA Foundation with trusted community providers.",
+    "heroEyebrow": "Community opportunities",
+    "heroTitle": "Opportunities open to our community",
+    "heroIntro": "Better Start USA facilitates access to free or low-cost services delivered by trusted providers in South Florida. We do not provide these services directly — we connect families to the organizations that do.",
+    "emptyStateTitle": "No active opportunities right now",
+    "emptyStateBody": "We're working with partners on new opportunities. Check back soon or write to {email} to be notified.",
+    "providerLabel": "Provider",
+    "locationLabel": "Location",
+    "capacityLabel": "Available placements",
+    "windowLabel": "Available",
+    "languageLabel": "Languages",
+    "capacityEstimated": "~{min}–{max}",
+    "capacitySingle": "~{value}",
+    "capacityUnlimited": "Open enrollment",
+    "capacityUnknown": "Contact provider",
+    "windowThrough": "Through {date}",
+    "windowFromTo": "{start} – {end}",
+    "windowOngoing": "Ongoing",
+    "learnMore": "Learn more",
+    "statusLabels": {
+      "coming_soon": "Opening soon",
+      "open": "Accepting applications",
+      "limited": "Limited placements",
+      "waitlist": "Waitlist",
+      "closed": "Applications closed",
+      "expired": "No longer available"
+    }
+  },
+  "detail": {
+    "breadcrumb": "Opportunities",
+    "statusLabels": {
+      "coming_soon": "Opening soon",
+      "open": "Accepting applications",
+      "limited": "Limited placements",
+      "waitlist": "Waitlist",
+      "closed": "Applications closed",
+      "expired": "No longer available"
+    },
+    "facilitationHeading": "How this works",
+    "facilitationBody": "Better Start USA Foundation facilitates access to this opportunity. The services are provided and delivered by {provider}. Each family's circumstances are reviewed individually by the provider — submission of an application does not guarantee acceptance.",
+    "providerHeading": "Service provider",
+    "providerWebsiteLabel": "Provider website",
+    "locationHeading": "Where",
+    "fundingHeading": "Funding",
+    "fundingBody": "These services are funded by {funder}. Better Start USA does not charge participants for this opportunity.",
+    "capacityHeading": "Current availability",
+    "windowHeading": "Service window",
+    "languageSupportHeading": "Language support",
+    "eligibilityHeading": "Who this is for",
+    "whatToExpectHeading": "What to expect",
+    "costHeading": "Cost",
+    "comingSoonHeading": "Applications opening soon",
+    "comingSoonBody": "We are finalizing the application process with the provider. Write to {email} to express interest and we'll let you know as soon as applications open.",
+    "comingSoonCtaLabel": "Email us about this opportunity",
+    "comingSoonCtaSubject": "Interest in {title}",
+    "backToOpportunities": "← Back to opportunities",
+    "disclaimerHeading": "Please note",
+    "disclaimerBody": "Submission of an application does not guarantee acceptance. The service provider reviews each family's circumstances individually. We ask only for information required to coordinate a referral — never medical documentation, immigration documents, or Social Security numbers."
+  },
+  "items": {
+    "adaptive-swimming": {
+      "title": "Free Adaptive Swimming Lessons for Children with Autism",
+      "providerDisplayName": "SwimRight Academy Miami",
+      "funderDisplayName": "USA Swimming Foundation",
+      "summary": "Grant-funded private swimming lessons for children with autism, delivered one-on-one by SwimRight Academy Miami at the MarJCC campus in North Miami Beach. Approximately 2–3 additional families can be accommodated through January 2027.",
+      "metaTitle": "Free Adaptive Swimming Lessons for Children with Autism — Better Start USA",
+      "metaDescription": "USA Swimming Foundation grant-funded adaptive swimming lessons for children with autism at SwimRight Academy Miami. Approximately 2–3 additional families can be accommodated through January 2027. Russian-speaking representatives available.",
+      "ogDescription": "Grant-funded private swimming lessons for children with autism in North Miami Beach. Approximately 2–3 additional families through January 2027.",
+      "detailedDescription": "SwimRight Academy Miami delivers private, adaptive swimming lessons designed for children with autism. Lessons are taught one-on-one at the MarJCC campus and are accommodated individually to each child. Through a grant from the USA Swimming Foundation, there are no out-of-pocket expenses for accepted families during the current funding window.",
+      "eligibility": "SwimRight Academy reviews each family's circumstances individually. There are no residency, income, or documentation requirements set by Better Start USA for this opportunity. The provider makes the final acceptance decision.",
+      "whatToExpect": "Each family begins with a complimentary private trial lesson. Accepted families attend lessons once or twice weekly, depending on family availability and academy scheduling.",
+      "costNote": "No out-of-pocket expenses for accepted families during the current grant-funded period. Continued free lessons beyond January 2027 are not promised.",
+      "capacityNote": "Approximately 2–3 additional families can be accommodated at the time of writing.",
+      "windowNote": "Lessons are available December 2026 through January 2027. Dates for later cycles have not been announced.",
+      "languageSupportNote": "Russian-speaking representatives are available at the academy. Lessons can be coordinated in English, Russian, or Spanish.",
+      "providerContactNote": "Better Start USA coordinates the initial referral. All lesson scheduling, assessment, and acceptance decisions are made by SwimRight Academy Miami."
+    }
+  }
+}

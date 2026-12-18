@@ -214,6 +214,10 @@
         "body": "Data is stored in access-controlled cloud systems (AWS and Stripe). Payment details never touch our servers. Access is limited to staff and volunteers who need it to perform their role."
       },
       {
+        "heading": "Community opportunities and provider referrals",
+        "body": "When you apply for an opportunity listed at /opportunities, we collect only the information needed to coordinate a referral to the service provider — never medical documentation, immigration documents, or Social Security numbers. We ask for your explicit consent before sharing any information with the provider. Application records are stored in BSUSA's own DynamoDB-based systems in AWS. The provider sees only what we send after your consent. You can ask us to delete your opportunity application record at any time by writing to privacy@betterstartusa.org, unless we are required to retain it for grant reporting."
+      },
+      {
         "heading": "Children",
         "body": "Our programs serve adults. We do not knowingly collect information from children under 16. If you believe a minor has submitted information, email privacy@betterstartusa.org and we will delete it."
       },
