@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -11,31 +11,39 @@ import {
   Mail,
   CircleDollarSign,
   ShieldAlert,
+  Loader2,
 } from 'lucide-react';
 import PageHero from '../PageHero';
 import SeoHead from '../SeoHead';
+import OpportunityApplicationForm from '../OpportunityApplicationForm';
 import {
   getOpportunityBySlug,
-  applicationsEnabledForStatus,
   type OpportunityEntry,
   type OpportunityStatus,
 } from '../../lib/opportunities';
+import {
+  fetchOpportunityState,
+  type OpportunityLiveState,
+} from '../../lib/opportunities-client';
 import { useDict, useLocale, useLocaleHref, interpolate } from '../../lib/i18n';
 import { trackOpportunityViewed } from '../../lib/analytics';
 
 /**
  * Single opportunity detail page.
  *
- * Phase-1 (PR-A) state: this page renders content baked from the locale
- * JSON + `lib/opportunities.ts`. It does NOT render an application form
- * yet — the `coming_soon` status surfaces an informational panel with a
- * plain `mailto:info@betterstartusa.org` contact link (not a form).
- *
- * PR-C will:
- *  - Replace the `coming_soon` branch with the live application form.
- *  - Hydrate `status`, `confirmedPlacements`, `remainingAvailability`,
- *    `lastAvailabilityUpdate` from `GET /public/opportunities/{slug}`.
- *  - Disable the form if that fetch fails (amendment §10).
+ * - Content (title, summary, eligibility, etc.) is BAKED at build time
+ *   from the locale JSON + lib/opportunities.ts so it renders instantly
+ *   on first paint and reaches social scrapers without JS.
+ * - State (status, confirmed placements, remaining availability,
+ *   applicationDeadline) is HYDRATED from the public API on mount so
+ *   stale baked status never gates a real user. The static fallback is
+ *   the build-time status while the fetch is in-flight.
+ * - If live hydration fails, the application form shows an
+ *   "Applications temporarily unavailable" panel and submit stays
+ *   disabled (amendment §10 "if live availability cannot be verified,
+ *   disable application submission until the backend becomes available").
+ * - Server-side validation in opp-public.mjs is the authoritative gate
+ *   — the client UI is user-facing not security-critical.
  */
 export default function OpportunityDetailPage({ slug }: { slug: string }) {
   const dict = useDict();
@@ -47,11 +55,38 @@ export default function OpportunityDetailPage({ slug }: { slug: string }) {
   const items = dict.opportunities.items as Record<string, OpportunityItemI18n>;
   const content = items[slug];
 
+  const [live, setLive] = useState<OpportunityLiveState | null>(null);
+  const [liveError, setLiveError] = useState<string | null>(null);
+  const [liveLoading, setLiveLoading] = useState<boolean>(true);
+
   // Fire the generic (no-slug) analytics event once per mount, after the
   // initial render. Scrubbed per amendment §10.
   useEffect(() => {
     trackOpportunityViewed();
   }, []);
+
+  // Hydrate live state. On failure we leave `live=null` and surface an
+  // error state in the form section — the detail page body itself still
+  // renders based on baked content.
+  useEffect(() => {
+    let cancelled = false;
+    async function run() {
+      const res = await fetchOpportunityState(slug);
+      if (cancelled) return;
+      if (res.ok && res.opportunity) {
+        setLive(res.opportunity);
+        setLiveError(null);
+      } else {
+        setLive(null);
+        setLiveError(res.error || 'unknown');
+      }
+      setLiveLoading(false);
+    }
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
 
   // The build filter in `listBakedOpportunitySlugs()` already prevents
   // draft/archived slugs from entering the static export — if we somehow
@@ -74,7 +109,6 @@ export default function OpportunityDetailPage({ slug }: { slug: string }) {
     );
   }
 
-  const canApply = applicationsEnabledForStatus(opportunity.status);
   const pagePath = `/opportunities/${slug}`;
   const windowText = formatWindow(opportunity, locale);
   const capacityText = formatCapacity(opportunity, locale);
@@ -243,34 +277,51 @@ export default function OpportunityDetailPage({ slug }: { slug: string }) {
             <p className="text-[15px] leading-relaxed">{content.eligibility}</p>
           </div>
 
-          {/* Status-dependent application UX */}
-          {opportunity.status === 'coming_soon' && (
-            <ComingSoonPanel
-              title={content.title}
-              headingLabel={t.comingSoonHeading}
-              body={t.comingSoonBody}
-              ctaLabel={t.comingSoonCtaLabel}
-              ctaSubject={t.comingSoonCtaSubject}
-            />
-          )}
-
-          {(opportunity.status === 'closed' ||
-            opportunity.status === 'expired') && (
-            <ClosedPanel
-              status={opportunity.status}
-              labels={t.statusLabels}
-            />
-          )}
-
-          {canApply && (
-            <ApplicationComingLaterPanel
-              headingLabel={t.comingSoonHeading}
-              body={t.comingSoonBody}
-              ctaLabel={t.comingSoonCtaLabel}
-              ctaSubject={t.comingSoonCtaSubject}
-              title={content.title}
-            />
-          )}
+          {/*
+            Application UX. Resolution priority:
+              1. While live state is loading → neutral spinner panel.
+              2. If live state fetch failed → form component renders its
+                 own "temporarily unavailable" state (submit disabled).
+              3. If live status ∈ {open, limited, waitlist} AND capacity
+                 remaining → render the application form.
+              4. If live status ∈ {closed, expired} → closed panel.
+              5. If live status === coming_soon → coming-soon panel with
+                 a plain mailto link (no form).
+          */}
+          {liveLoading ? (
+            <div className="bg-mist border border-line rounded-2xl p-6 md:p-7 flex gap-4 items-center">
+              <Loader2 className="w-6 h-6 text-navy animate-spin shrink-0" aria-hidden="true" />
+              <span className="text-[15px] text-slate">
+                {t.capacityHeading}…
+              </span>
+            </div>
+          ) : (() => {
+            const liveStatus = live?.status;
+            if (liveStatus === 'closed' || liveStatus === 'expired') {
+              return <ClosedPanel status={liveStatus} labels={t.statusLabels} />;
+            }
+            if (liveStatus === 'coming_soon' || (!live && opportunity.status === 'coming_soon')) {
+              return (
+                <ComingSoonPanel
+                  title={content.title}
+                  headingLabel={t.comingSoonHeading}
+                  body={t.comingSoonBody}
+                  ctaLabel={t.comingSoonCtaLabel}
+                  ctaSubject={t.comingSoonCtaSubject}
+                />
+              );
+            }
+            // open / limited / waitlist OR live fetch failed — the form
+            // component renders its own blocked/unavailable states.
+            return (
+              <OpportunityApplicationForm
+                slug={slug}
+                live={live}
+                liveError={liveError}
+                providerDisplayName={content.providerDisplayName}
+              />
+            );
+          })()}
 
           {/* Disclaimer */}
           <div className="bg-mist border border-line rounded-2xl p-6 md:p-7 flex gap-4 items-start">
@@ -403,25 +454,6 @@ function ComingSoonPanel({
       </div>
     </div>
   );
-}
-
-/**
- * Identical visual pattern to ComingSoonPanel but used for statuses where
- * applications WILL be enabled in PR-C. Until then the detail page is still
- * public and shows the same informational "write to us" panel — never a
- * fake form.
- *
- * In PR-C this component is replaced by the real `OpportunityApplicationForm`
- * which hydrates live availability from the backend before enabling submit.
- */
-function ApplicationComingLaterPanel(props: {
-  title: string;
-  headingLabel: string;
-  body: string;
-  ctaLabel: string;
-  ctaSubject: string;
-}) {
-  return <ComingSoonPanel {...props} />;
 }
 
 function ClosedPanel({
