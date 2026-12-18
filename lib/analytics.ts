@@ -328,6 +328,25 @@ export function trackOpportunityViewed() {
   push({ event: "opportunity_viewed" });
 }
 
+/**
+ * Fires on first field interaction with the opportunity application
+ * form. Same privacy posture as trackOpportunityViewed — no slug, no
+ * identifiers. No-op in production due to the sensitive-route GTM gate
+ * in `_document.tsx`.
+ */
+export function trackOpportunityApplicationStarted() {
+  push({ event: "opportunity_application_started" });
+}
+
+/**
+ * Fires on backend-confirmed application submission. Same privacy
+ * posture. No slug, no applicant data. No-op in production due to the
+ * sensitive-route GTM gate.
+ */
+export function trackOpportunityApplicationSubmitted() {
+  push({ event: "opportunity_application_submitted" });
+}
+
 /** Fires on successful backend-confirmed submit. Carries no selection or PII. */
 export function trackApplySubmitted() {
   push({ event: "apply_submitted" });
