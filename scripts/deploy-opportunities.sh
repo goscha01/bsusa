@@ -25,6 +25,12 @@
 
 set -euo pipefail
 
+# Disable Git Bash / MSYS2 path auto-translation so `/bsusa/...` SSM parameter
+# names aren't rewritten into Windows paths when invoked via the mingw64 shell.
+# No effect on POSIX shells.
+export MSYS_NO_PATHCONV=1
+export MSYS2_ARG_CONV_EXCL="*"
+
 ENV_NAME="${ENV_NAME:-test}"
 if [ "${ENV_NAME}" != "test" ] && [ "${ENV_NAME}" != "prod" ]; then
   echo "ERROR: ENV_NAME must be 'test' or 'prod' (got '${ENV_NAME}')."
@@ -74,7 +80,20 @@ if [ -z "${STACK_ONLY:-}" ]; then
   dry npm ci --omit=dev
   dry mkdir -p dist
   dry cp -r opp-public.mjs opp-admin.mjs admin-authorizer.mjs lib node_modules package.json dist/
-  dry sh -c "(cd dist && zip -qr ../dist.zip .)"
+  # Prefer `zip` (POSIX), fall back to python's zipfile module (Windows + Git Bash).
+  if command -v zip >/dev/null 2>&1; then
+    dry sh -c "(cd dist && zip -qr ../dist.zip .)"
+  elif command -v python >/dev/null 2>&1; then
+    dry sh -c "(cd dist && python -c \"import zipfile,os
+with zipfile.ZipFile('../dist.zip','w',zipfile.ZIP_DEFLATED) as z:
+    for root,dirs,files in os.walk('.'):
+        for f in files:
+            full=os.path.join(root,f)
+            z.write(full, os.path.relpath(full,'.'))\")"
+  else
+    echo "ERROR: neither 'zip' nor 'python' available — install one." >&2
+    exit 3
+  fi
   popd >/dev/null
 
   echo ""
