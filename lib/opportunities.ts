@@ -241,23 +241,32 @@ function liveToEntry(it: LiveManifestItem): OpportunityEntry {
 }
 
 /**
- * Merged view: static registry + live manifest, deduped by slug. Static
- * wins when a slug exists in both (the static registry is the editorial
- * source of truth for shipped-in-code opportunities like SwimRight).
+ * Merged view: static registry + live manifest, deduped by slug.
+ *
+ * LIVE wins when a slug exists in both — the admin UI must be able to
+ * change status / dates / capacity for SwimRight without a code PR.
+ * The static registry is a seed used only when the slug is absent
+ * from the live manifest (cold builds without AWS credentials, local
+ * dev before the prebuild DDB fetch has run). Note: i18n content
+ * resolution still prefers the locale JSON dictionary (see
+ * `resolveOpportunityI18n` below) — this precedence applies only to
+ * the structural `OpportunityEntry` fields (status, dates, capacity,
+ * provider, etc.), which the admin UI is authoritative for.
+ *
  * Draft/archived are filtered at both sources.
  */
 function listAllOpportunities(): OpportunityEntry[] {
   const seen = new Set<string>();
   const out: OpportunityEntry[] = [];
-  for (const o of opportunities) {
-    if (o.status === 'draft' || o.status === 'archived') continue;
-    seen.add(o.slug);
-    out.push(o);
-  }
   for (const it of loadLiveManifest().items) {
-    if (seen.has(it.slug)) continue;
     if (it.status === 'draft' || it.status === 'archived') continue;
+    seen.add(it.slug);
     out.push(liveToEntry(it));
+  }
+  for (const o of opportunities) {
+    if (seen.has(o.slug)) continue;
+    if (o.status === 'draft' || o.status === 'archived') continue;
+    out.push(o);
   }
   return out;
 }
