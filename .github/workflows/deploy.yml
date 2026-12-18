@@ -39,6 +39,8 @@ jobs:
           NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY }}
           NEXT_PUBLIC_DONATION_API_URL: ${{ secrets.NEXT_PUBLIC_DONATION_API_URL }}
           NEXT_PUBLIC_SUBMISSIONS_API_URL: ${{ secrets.NEXT_PUBLIC_SUBMISSIONS_API_URL }}
+          NEXT_PUBLIC_OPPORTUNITIES_API_URL: ${{ secrets.NEXT_PUBLIC_OPPORTUNITIES_API_URL }}
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
         run: npm run build
 
   deploy:
@@ -72,6 +74,15 @@ jobs:
         # Submissions API — optional; when unset, /apply, /volunteer and /partners
         # render a preview-mode success panel without storing submissions.
         echo "NEXT_PUBLIC_SUBMISSIONS_API_URL=${{ secrets.NEXT_PUBLIC_SUBMISSIONS_API_URL }}" >> .env.local
+        # Opportunities API — set to the bsusa-opportunities-prod HTTP
+        # API endpoint. When unset, the opportunity detail page shows
+        # a "temporarily unavailable" state and the apply button is
+        # disabled (see lib/opportunities-client.ts + amendment §10).
+        echo "NEXT_PUBLIC_OPPORTUNITIES_API_URL=${{ secrets.NEXT_PUBLIC_OPPORTUNITIES_API_URL }}" >> .env.local
+        # Google OAuth Client ID for the /admin SPA. When unset, the
+        # admin sign-in panel shows "Not yet configured" and refuses
+        # to render the Google button.
+        echo "NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}" >> .env.local
         # GTM container id — if unset, the loader is silently omitted so
         # preview/dev builds don't ship analytics pointing at a stale/wrong
         # container.
