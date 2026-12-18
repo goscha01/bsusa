@@ -312,6 +312,22 @@ export function trackApplyStarted() {
   push({ event: "apply_started" });
 }
 
+/**
+ * Fires once per opportunity-detail page view.
+ *
+ * Carries NO slug, NO disability-related information, NO applicant
+ * identifiers (amendment §10). Opportunity slugs are themselves sensitive
+ * — e.g. a slug like "adaptive-swimming-autism" could categorize a visitor
+ * by a disability-related interest, which must never leave the site in
+ * an analytics payload per the spec §5.4 and privacy constraints. Keep
+ * this event generic. If per-opportunity segmentation is later required
+ * for programmatic reasons, route it through server-side reporting from
+ * DynamoDB, not GA/Ads.
+ */
+export function trackOpportunityViewed() {
+  push({ event: "opportunity_viewed" });
+}
+
 /** Fires on successful backend-confirmed submit. Carries no selection or PII. */
 export function trackApplySubmitted() {
   push({ event: "apply_submitted" });
