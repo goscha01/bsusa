@@ -181,6 +181,13 @@ export function createApplication(
     consentShareWithProvider: boolean;
     locale: string;
     markAsPreexisting: boolean;
+    /**
+     * When markAsPreexisting is true, one of:
+     *   'referred_to_partner' | 'assessment_scheduled' | 'placement_confirmed'
+     * Default (if omitted): 'referred_to_partner'. Ignored when
+     * markAsPreexisting is false — those always start in 'submitted'.
+     */
+    initialStatus?: 'referred_to_partner' | 'assessment_scheduled' | 'placement_confirmed';
     note?: string;
   },
 ) {

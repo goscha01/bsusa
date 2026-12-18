@@ -553,6 +553,9 @@ function NewApplication() {
   const [accommodationNotes, setAccommodationNotes] = useState('');
   const [consentShareWithProvider, setConsentShareWithProvider] = useState(true);
   const [markAsPreexisting, setMarkAsPreexisting] = useState(false);
+  const [preexistingInitialStatus, setPreexistingInitialStatus] = useState<
+    'referred_to_partner' | 'assessment_scheduled' | 'placement_confirmed'
+  >('referred_to_partner');
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -600,6 +603,7 @@ function NewApplication() {
         consentShareWithProvider,
         locale: 'en',
         markAsPreexisting,
+        initialStatus: markAsPreexisting ? preexistingInitialStatus : undefined,
         note: note.trim() || undefined,
       });
       router.push({ pathname: '/admin/applications', query: { id: res.id } });
@@ -642,14 +646,48 @@ function NewApplication() {
             <strong className="text-navy">Pre-existing beneficiary</strong>
             <br />
             <span className="text-slate text-[13px]">
-              Check this ONLY if the family was already receiving services
-              before the opportunity catalog launched. The application will
-              be created directly in <code>placement_confirmed</code> status
-              but the announced capacity counter will <strong>NOT</strong>{' '}
-              be decremented.
+              Check this ONLY if the family was referred to the provider
+              before the opportunity catalog launched. This flag is{' '}
+              <strong>sticky</strong> — future placement confirmations on
+              this application will not consume one of the announced
+              capacity slots.
             </span>
           </span>
         </label>
+
+        {markAsPreexisting && (
+          <label className="flex flex-col gap-1 ml-7">
+            <span className="text-[12px] uppercase tracking-wider font-bold text-slate/80">
+              Initial status
+            </span>
+            <select
+              className="input-field max-w-[320px]"
+              value={preexistingInitialStatus}
+              onChange={(e) =>
+                setPreexistingInitialStatus(
+                  e.target.value as
+                    | 'referred_to_partner'
+                    | 'assessment_scheduled'
+                    | 'placement_confirmed',
+                )
+              }
+            >
+              <option value="referred_to_partner">
+                Referred to partner (default — not yet accepted)
+              </option>
+              <option value="assessment_scheduled">
+                Assessment scheduled (provider is evaluating the family)
+              </option>
+              <option value="placement_confirmed">
+                Placement confirmed (lessons already active)
+              </option>
+            </select>
+            <span className="text-[12px] text-slate">
+              Use <code>referred_to_partner</code> for families who have been
+              referred but the provider has not yet accepted them.
+            </span>
+          </label>
+        )}
       </section>
 
       <section className="bg-white border border-line rounded-2xl p-6 flex flex-col gap-4">
