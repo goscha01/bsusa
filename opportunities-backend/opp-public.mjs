@@ -298,27 +298,31 @@ async function handleApply(event, slug, corsHeaders) {
     return reply(500, { error: 'store_failed' }, corsHeaders);
   }
 
-  // Best-effort notifications. The amendment requires internal notification
-  // to contain only a reference + admin link (never the payload) — the
-  // helpers in lib/notify.mjs enforce that.
-  sendInternalApplicationNotification({
-    applicationId: idempotencyKey,
-    opportunitySlug: slug,
-  }).catch(() => undefined);
-
-  // Localized confirmation email. The opportunity title here is the
-  // non-sensitive provider-approved title; we read it from the matching
-  // I18N#<loc> record if present, otherwise fall back to the slug.
-  readOpportunityTitle(slug, locale)
-    .then((title) =>
-      sendApplicantConfirmation({
-        applicationId: idempotencyKey,
-        toEmail: data.applicant.email,
-        locale,
-        opportunityTitle: title || slug,
-      }),
-    )
-    .catch(() => undefined);
+  // Best-effort notifications — awaited in parallel so they actually
+  // run to completion before the Lambda returns (fire-and-forget after
+  // handler return gets frozen by the Lambda runtime). Both sides are
+  // wrapped in Promise.allSettled so a single SES failure can't fail
+  // the application submission; individual errors are logged by the
+  // helpers themselves.
+  //
+  // The amendment requires internal notification to contain only a
+  // reference + admin link (never the payload) — the helpers in
+  // lib/notify.mjs enforce that. The opportunity title for the
+  // applicant confirmation is the provider-approved short title read
+  // from the matching I18N#<loc> record; fallback is the slug.
+  const title = await readOpportunityTitle(slug, locale).catch(() => null);
+  await Promise.allSettled([
+    sendInternalApplicationNotification({
+      applicationId: idempotencyKey,
+      opportunitySlug: slug,
+    }),
+    sendApplicantConfirmation({
+      applicationId: idempotencyKey,
+      toEmail: data.applicant.email,
+      locale,
+      opportunityTitle: title || slug,
+    }),
+  ]);
 
   return reply(200, { id: idempotencyKey }, corsHeaders);
 }
