@@ -85,19 +85,35 @@ verification queue entirely.
    **Copy the Client ID only. Discard the Client Secret — the browser
    flow does not use it.**
 
-## 4. Store the Client ID in SSM
+## 4. Store the Client ID in SSM — per environment
 
 The admin authorizer Lambda reads the client ID from AWS SSM Parameter
-Store at cold start.
+Store at cold start. **Test and production environments use separate
+parameters** so the test admin pool is isolated from the prod admin
+pool (per the 2026-12-17 amendment §3 "admin security review").
+
+You can reuse the same Google OAuth Client ID across environments, or
+create a second client ID with authorized origin `http://localhost:3000`
+for test. The example below reuses one.
 
 ```bash
+# Test environment
 aws ssm put-parameter \
   --region us-east-1 \
-  --name /bsusa/admin/google_client_id \
+  --name /bsusa/admin/test/google_client_id \
   --type SecureString \
   --tier Standard \
   --value "<paste-your-client-id>.apps.googleusercontent.com" \
-  --description "Google OAuth 2.0 Client ID for BSUSA admin /admin SPA. Internal-type OAuth consent, Workspace-scoped."
+  --description "Google OAuth 2.0 Client ID for /admin in the test environment."
+
+# Production environment (same value; separate parameter)
+aws ssm put-parameter \
+  --region us-east-1 \
+  --name /bsusa/admin/prod/google_client_id \
+  --type SecureString \
+  --tier Standard \
+  --value "<paste-your-client-id>.apps.googleusercontent.com" \
+  --description "Google OAuth 2.0 Client ID for /admin in the prod environment."
 ```
 
 Verify:
@@ -105,39 +121,49 @@ Verify:
 ```bash
 aws ssm get-parameter \
   --region us-east-1 \
-  --name /bsusa/admin/google_client_id \
+  --name /bsusa/admin/test/google_client_id \
   --with-decryption \
   --query 'Parameter.Value' \
   --output text
 ```
 
-The value should echo back. If you see an error, verify you are logged
-into the correct AWS account (see [aws-bootstrap.md](aws-bootstrap.md)).
-
-## 5. Populate the admin allowlist
+## 5. Populate the admin allowlist — per environment
 
 The authorizer only accepts tokens whose `email` claim matches an entry
-in `/bsusa/admin/allowlist`. Format: a JSON array of lowercased email
-strings.
+in `/bsusa/admin/<env>/allowlist`. Format: a JSON array of lowercased
+email strings.
 
-**For Phase 1, the allowlist contains only the president's dedicated
-Workspace account:**
+**For Phase 1, both allowlists can contain just the president's dedicated
+Workspace account.** Keep the allowlists small and align them with
+whoever is actually authorized to operate the environment.
 
 ```bash
+# Test allowlist — commonly includes the developer(s) actively deploying
+# changes to the test stack.
 aws ssm put-parameter \
   --region us-east-1 \
-  --name /bsusa/admin/allowlist \
+  --name /bsusa/admin/test/allowlist \
   --type SecureString \
   --tier Standard \
   --value '["president@betterstartusa.org"]' \
-  --description "Authorized admin email allowlist for /admin API. See infra/google-oauth-setup-guide.md."
+  --description "Authorized admin emails for /admin in the test environment."
+
+# Production allowlist — the smallest set of people who should be able
+# to touch real beneficiary data.
+aws ssm put-parameter \
+  --region us-east-1 \
+  --name /bsusa/admin/prod/allowlist \
+  --type SecureString \
+  --tier Standard \
+  --value '["president@betterstartusa.org"]' \
+  --description "Authorized admin emails for /admin in the production environment."
 ```
 
-Replace `president@betterstartusa.org` with the exact Workspace email
+Replace `president@betterstartusa.org` with the exact Workspace email(s)
 you want granted admin access. **It must be a verified
 `@betterstartusa.org` Workspace address; the authorizer rejects
-`@gmail.com` and other domains unconditionally when the `hd` claim is
-checked.**
+`@gmail.com` and other domains unconditionally via the `hd` claim
+check.**
 
 To add a second admin later, overwrite the parameter with a two-element
 array:
@@ -145,13 +171,19 @@ array:
 ```bash
 aws ssm put-parameter \
   --region us-east-1 \
-  --name /bsusa/admin/allowlist \
+  --name /bsusa/admin/prod/allowlist \
   --overwrite \
   --value '["president@betterstartusa.org","secretary@betterstartusa.org"]'
 ```
 
-The authorizer refetches this parameter every 60 seconds, so changes
-propagate within a minute without a Lambda redeploy.
+**Propagation times (documented max intervals):**
+
+- The authorizer's own in-memory allowlist cache refreshes every 60s.
+- The API Gateway authorizer-result cache is disabled (`TTL=0`), so no
+  additional caching layer. A removed admin's next request is denied
+  within **≤ 60 seconds** of the `aws ssm put-parameter --overwrite`.
+- Google ID tokens live 1 hour. Even without the allowlist change, a
+  token expires naturally within an hour of issue.
 
 ## 6. Add the Client ID to GitHub Actions secrets
 
@@ -199,18 +231,25 @@ allowlisted Workspace account — your call whether to set that up.
 
 ## 9. Revoke
 
-To revoke all admin access immediately:
+To revoke all admin access immediately (per environment):
 
 ```bash
 aws ssm put-parameter \
   --region us-east-1 \
-  --name /bsusa/admin/allowlist \
+  --name /bsusa/admin/prod/allowlist \
+  --overwrite \
+  --value '[]'
+
+# Same for test:
+aws ssm put-parameter \
+  --region us-east-1 \
+  --name /bsusa/admin/test/allowlist \
   --overwrite \
   --value '[]'
 ```
 
-This refuses all admin API calls within 60 seconds. The frontend will
-show an error state. To re-enable, repopulate the parameter.
+Each environment is independent. Revoking prod does not affect test and
+vice versa. Takes effect within **≤ 60 seconds** of the write.
 
 ## References
 

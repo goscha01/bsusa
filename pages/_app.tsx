@@ -58,43 +58,110 @@ function useLocaleLang() {
 }
 
 /**
- * When the user client-side-navigates FROM a sensitive page (opportunities)
- * TO a non-sensitive page (where GTM may be loaded on a hard reload later),
- * drop any analytics events that were queued into `window.dataLayer` while
- * on the sensitive page.
+ * Force full-document navigation whenever the user crosses the
+ * sensitive / non-sensitive route boundary. Addresses the 2026-12-17
+ * amendment §3 ("clearing dataLayer does not necessarily stop an
+ * already-loaded GTM or GA4 instance"):
  *
- * Why this matters: `_document.tsx` does not load the GTM script on
- * sensitive routes, so any `dataLayer.push(...)` call on an opportunity
- * page is a no-op in isolation. But the array persists in memory across
- * SPA transitions (there's no hard page reload between Next Link clicks).
- * If a user visits an opportunity page, then Next-navigates to a
- * non-sensitive page that later hard-reloads with GTM active, the queue
- * from the opportunity visit could leak into GA4.
+ *   - Non-sensitive → sensitive: a full reload nukes the live gtag.js
+ *     instance. The destination (opportunity) page HTML doesn't load GTM
+ *     (see _document.tsx), so gtag ceases to exist on the client. No
+ *     `page_view` hits are sent for the opportunity URL.
  *
- * Reset policy: preserve the bootstrap pushes (`gtm.start`, `gtm.js`,
- * consent updates) and drop anything else. Simpler + safer: on every
- * route transition OUT of a sensitive route, wipe to an empty array. GTM
- * re-initializes itself on the next page load if it ever runs.
+ *   - Sensitive → non-sensitive: a full reload re-initializes gtag from
+ *     scratch. The destination's `document.referrer` is populated from
+ *     the previous page's URL BUT the opportunity page set
+ *     `<meta name="referrer" content="origin">`, so the browser passes
+ *     only `https://www.betterstartusa.org/` as the referrer. gtag
+ *     captures that origin-only value as `page_referrer`.
+ *
+ * Donation conversion tracking is preserved — all `/donate/*` ↔ other
+ * non-sensitive navs remain SPA.
+ *
+ * Interception covers:
+ *   1. Left-click on same-origin `<a>` without modifier keys (handles
+ *      every Next `<Link>` since Link renders as `<a>`).
+ *   2. Programmatic `router.push` / `router.replace` via a
+ *      `routeChangeStart` listener that aborts the SPA nav and falls
+ *      back to `window.location.assign`.
+ *   3. `popstate` (back/forward). On a `popstate` that crosses the
+ *      boundary, we reload the page to force a fresh gtag state.
  */
-function useSensitiveRouteGuard() {
+function useBoundaryNavGuard() {
   const router = useRouter();
+
   useEffect(() => {
-    let wasSensitive = isSensitivePathname(router.pathname);
-    const onRouteChangeStart = (url: string) => {
-      if (!wasSensitive) {
-        wasSensitive = isSensitivePathname(normalizePathname(url));
+    function onClick(e: MouseEvent) {
+      if (e.defaultPrevented) return;
+      if (e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const anchor = target.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!anchor) return;
+      if (anchor.target && anchor.target !== '' && anchor.target !== '_self') return;
+      const href = anchor.getAttribute('href') || '';
+      if (!href || href.startsWith('#')) return;
+      if (href.startsWith('mailto:') || href.startsWith('tel:')) return;
+      let url;
+      try {
+        url = new URL(href, window.location.origin);
+      } catch {
         return;
       }
-      // Leaving a sensitive route — clear stale queued events before GTM
-      // could ever read them.
-      if (typeof window !== 'undefined') {
-        window.dataLayer = [];
+      if (url.origin !== window.location.origin) return;
+      const currentSensitive = isSensitivePathname(window.location.pathname);
+      const nextSensitive = isSensitivePathname(url.pathname);
+      if (currentSensitive !== nextSensitive) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.location.assign(url.href);
       }
-      wasSensitive = isSensitivePathname(normalizePathname(url));
+    }
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+
+  useEffect(() => {
+    const onRouteChangeStart = (url: string) => {
+      if (typeof window === 'undefined') return;
+      const currentSensitive = isSensitivePathname(window.location.pathname);
+      const nextSensitive = isSensitivePathname(normalizePathname(url));
+      if (currentSensitive === nextSensitive) return;
+      // Next.js accepts a thrown string as the signal to abort the
+      // in-flight route change. We trigger a full reload immediately
+      // after, so the thrown error is never visible to the user.
+      window.location.assign(url);
+      // eslint-disable-next-line no-throw-literal
+      throw 'Route change aborted — boundary crossing handled by useBoundaryNavGuard';
     };
     router.events.on('routeChangeStart', onRouteChangeStart);
     return () => router.events.off('routeChangeStart', onRouteChangeStart);
   }, [router]);
+
+  useEffect(() => {
+    // Back/forward crossing the boundary: by the time popstate fires
+    // Next.js has already updated location.pathname and will begin the
+    // SPA transition. Force a reload so gtag is re-initialized in the
+    // destination's privacy posture.
+    function onPopState() {
+      const prev = lastPathRef.previous;
+      const now = window.location.pathname;
+      if (prev === null) {
+        lastPathRef.previous = now;
+        return;
+      }
+      if (isSensitivePathname(prev) !== isSensitivePathname(now)) {
+        window.location.reload();
+      }
+      lastPathRef.previous = now;
+    }
+    const lastPathRef: { previous: string | null } = {
+      previous: typeof window !== 'undefined' ? window.location.pathname : null,
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 }
 
 function normalizePathname(urlOrPath: string): string {
@@ -110,7 +177,7 @@ function normalizePathname(urlOrPath: string): string {
 export default function App({ Component, pageProps }: AppProps) {
   useMailtoTracking();
   useLocaleLang();
-  useSensitiveRouteGuard();
+  useBoundaryNavGuard();
   return (
     <>
       <Head>

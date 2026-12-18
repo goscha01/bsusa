@@ -299,9 +299,11 @@ Resources:
               - Effect: Allow
                 Action:
                   - ssm:GetParameter
+                # Admin Lambda needs only opp/<env>/* (ip_hash_salt).
+                # The authorizer reads admin SSM; the admin Lambda itself
+                # should not see admin allowlist / client ID values.
                 Resource:
                   - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/opp/${EnvName}/*"
-                  - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/admin/*"
         - PolicyName: kms
           PolicyDocument:
             Version: "2012-10-17"
@@ -333,8 +335,10 @@ Resources:
               - Effect: Allow
                 Action: ssm:GetParameter
                 Resource:
-                  - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/admin/google_client_id"
-                  - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/admin/allowlist"
+                  # Scoped per environment so the test authorizer cannot
+                  # read the prod allowlist (or vice versa).
+                  - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/admin/${EnvName}/google_client_id"
+                  - !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/bsusa/admin/${EnvName}/allowlist"
         - PolicyName: kms
           PolicyDocument:
             Version: "2012-10-17"
@@ -418,8 +422,12 @@ Resources:
         S3Key: !Ref LambdaCodeKey
       Environment:
         Variables:
-          GOOGLE_CLIENT_ID_SSM_PATH: /bsusa/admin/google_client_id
-          ALLOWLIST_SSM_PATH: /bsusa/admin/allowlist
+          # Env-scoped SSM paths so test and prod have isolated allowlists
+          # per the 2026-12-17 amendment §3 "admin security review".
+          # Operator populates `/bsusa/admin/<env>/google_client_id` and
+          # `/bsusa/admin/<env>/allowlist` separately for each environment.
+          GOOGLE_CLIENT_ID_SSM_PATH: !Sub "/bsusa/admin/${EnvName}/google_client_id"
+          ALLOWLIST_SSM_PATH: !Sub "/bsusa/admin/${EnvName}/allowlist"
           # Optional: restrict to a specific Google Workspace domain.
           # Empty string disables the `hd` claim check and relies solely
           # on the allowlist.
@@ -472,11 +480,21 @@ Resources:
       IdentitySource:
         - $request.header.Authorization
       AuthorizerUri: !Sub "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${AuthorizerFn.Arn}/invocations"
-      # 300s caches the authorizer result per (route, auth-header) tuple.
-      # Google ID tokens live 60min; caching 5min reduces hot-path auth
-      # overhead while ensuring revocations (e.g. removing a user from
-      # the allowlist) take effect within 5 minutes.
-      AuthorizerResultTtlInSeconds: 300
+      # ZERO cache: every admin request re-runs the authorizer end-to-end.
+      # Reason (per 2026-12-17 amendment §3 "admin security review"):
+      # API Gateway's REQUEST-authorizer cache stores the auth result
+      # keyed by the Authorization header for AuthorizerResultTtlInSeconds
+      # regardless of the ID token's own `exp` claim. A token that expires
+      # at second N could still grant access via cache until second N+TTL.
+      # With TTL=0 the only expiration window is Google's own JWKS cache
+      # (~1 hour, inside google-auth-library). Admin traffic is low —
+      # the extra ~50-100ms per request is acceptable.
+      #
+      # Allowlist removal propagation window: ≤ 60 seconds (the Lambda's
+      # own `allowlist.mjs` cache TTL). After `aws ssm put-parameter
+      # --overwrite` the authorizer refetches within one minute and the
+      # removed admin's next request is denied.
+      AuthorizerResultTtlInSeconds: 0
 
   AuthorizerPermission:
     Type: AWS::Lambda::Permission

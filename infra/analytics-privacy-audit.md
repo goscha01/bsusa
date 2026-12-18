@@ -93,19 +93,46 @@ destination page:
   non-sensitive page, `page_referrer` resolves to just the origin, not
   the opportunity URL. The opportunity URL cannot leak this way.
 
-### 2.3 In-memory dataLayer drain on route change
+### 2.3 Full-document navigation at the sensitive/non-sensitive boundary
 
-[pages/_app.tsx](../pages/_app.tsx) adds a `useSensitiveRouteGuard`
-effect that clears `window.dataLayer` whenever the user client-side
-navigates OUT of an opportunity route. This defends against the edge
-case where the user visits an opportunity page, pushes events to the
-(stub) dataLayer, then client-navigates to a non-sensitive page where
-GTM eventually initializes and could read the queued events.
+Clearing `window.dataLayer` does NOT stop a live `gtag.js` instance from
+sending events on SPA navigation — Enhanced Measurement installs its
+own `history` listener and reads `document.title` / `window.location`
+directly, with no reliance on dataLayer. The only way to fully neutralize
+a loaded gtag instance is to replace it with a fresh page load.
 
-Resetting to `[]` is safe because GTM re-emits its own bootstrap
-(`gtm.start`, `gtm.js`) when gtm.js loads, and all BSUSA custom events
-are client-pushed per-user-action with no reliance on cross-page
-dataLayer state.
+[pages/_app.tsx](../pages/_app.tsx) `useBoundaryNavGuard` forces a
+full-document navigation on every boundary crossing:
+
+- **Click interception** on same-origin `<a>` elements (including every
+  Next.js `<Link>`). Modifier-click, middle-click, and `target="_blank"`
+  behave as normal. A left-click to a path with a different sensitivity
+  classification triggers `window.location.assign(href)` instead of the
+  default SPA transition.
+- **Programmatic nav** via `router.push` / `router.replace` is
+  intercepted through `routeChangeStart`. The handler aborts the SPA
+  transition (Next.js supports this via a thrown sentinel string) and
+  substitutes `window.location.assign(url)`.
+- **Back/forward navigation** across the boundary is detected with
+  `popstate` and triggers `window.location.reload()` on the destination
+  so gtag is re-initialized in the destination's privacy posture.
+
+Consequences:
+
+- Entering a sensitive page from any other page unloads the live
+  `gtag.js` instance. The sensitive HTML doesn't inject GTM. No `page_view`
+  is sent for the opportunity URL — not even by Enhanced Measurement
+  auto-events.
+- Leaving a sensitive page triggers a fresh gtag bootstrap on the
+  destination. The destination's `document.referrer` is populated from
+  the browser, but the opportunity page sets `<meta name="referrer"
+  content="origin">`, so the browser sends only
+  `https://www.betterstartusa.org/` — path stripped.
+
+This is the primary defense. The GTM-not-loaded gate in §2.1 plus the
+referrer policy in §2.2 would be insufficient on their own without this
+boundary-crossing hard nav, because gtag persists across SPA
+transitions regardless of which page loads it.
 
 ### 2.4 Mailto-click tracking exempts sensitive routes
 
@@ -138,9 +165,9 @@ Explicitly unchanged, per the amendment:
 - Server-verified conversion dedupe unchanged.
 - Google Ads primary-conversion imports unchanged.
 
-## 4. Verification checklist (CI + operator actions)
+## 4. Verification checklist
 
-### CI / code
+### Code-level (CI)
 
 - [x] `out/opportunities/adaptive-swimming/index.html` contains no
       `https://www.googletagmanager.com/gtm.js` reference.
@@ -150,6 +177,60 @@ Explicitly unchanged, per the amendment:
 - [x] `out/opportunities/adaptive-swimming/index.html` emits only the
       minimal `window.dataLayer = window.dataLayer || [];` stub.
 - [x] All RU + ES opportunity variants show identical behavior.
+- [x] `pages/_app.tsx` `useBoundaryNavGuard` intercepts click + router
+      events + popstate.
+
+### Live-browser verification (reviewer, DevTools Network tab)
+
+Per the 2026-12-17 amendment §2, verify the following navigation
+scenarios WITHOUT any `/g/collect`, `/r/collect`, `/doubleclick.net`, or
+`googleadservices.com` request carrying an opportunity URL or title:
+
+1. **Direct navigation** to `/opportunities/adaptive-swimming/`. Expect
+   no outbound hits to `google-analytics.com`, `googletagmanager.com`,
+   `doubleclick.net`, or `googleadservices.com`. gtag.js URL should not
+   appear in the Network tab at all.
+2. **Homepage → opportunity page (SPA click)**. Expect: initial
+   homepage load fires `page_view` for `/`, then the Link click
+   triggers a FULL-PAGE navigation (Network tab shows a new document
+   load for `/opportunities/adaptive-swimming/`). No `page_view` fires
+   for the opportunity URL. No gtag hit of any kind originating from
+   the opportunity page.
+3. **Donation page → opportunity page (SPA click)**. Expect same
+   behavior as #2.
+4. **Opportunity page → donation page (click)**. Expect FULL-PAGE
+   navigation to `/donate/`. `page_view` fires for `/donate/`;
+   `page_referrer` value is `https://www.betterstartusa.org/` (origin
+   only), NOT the opportunity URL.
+5. **Navigation between localized opportunity pages**
+   (`/opportunities/adaptive-swimming/` → `/ru/opportunities/adaptive-swimming/`).
+   Both pages are sensitive — no boundary crossing — SPA nav is fine
+   (no gtag loaded anyway).
+6. **Application submission** (once PR-C ships the real form). Expect
+   `opportunity_application_submitted` custom event pushed to
+   `dataLayer` but NO `/g/collect` request transmits it because GTM is
+   not loaded on this page.
+7. **Browser back/forward across boundary**. Expect: `popstate` is
+   detected and `window.location.reload()` triggers a full page refresh
+   of the destination. gtag re-initializes with correct referrer.
+
+### Operator actions (not blocking PR-B)
+
+1. In GA4 Admin → Data Streams → Enhanced measurement, **disable "Form
+   interactions"** property-wide, OR add `/opportunities/*` to the
+   "Pages to exclude from measurement" list. The GTM gate above already
+   prevents this on opportunity pages, but belt-and-braces disables the
+   GA4 UI setting entirely so a future change to GTM cannot accidentally
+   reach the form-interaction tracker.
+2. In GA4 Admin → Data settings → Data redaction, enable "Email",
+   "Phone number" (default). Not opportunity-specific but relevant for
+   all forms.
+3. In Google Ads, verify that no remarketing audience is scoped to
+   `pagePath contains /opportunities`. If one exists, delete it.
+4. Review [docs/gtm-container-export.json](../docs/gtm-container-export.json)
+   and confirm no Trigger uses `page_location` as a match condition
+   against opportunity URLs. (A grep for `opportunities` in the current
+   container export returns zero results, so this is informational only.)
 
 ### Operator actions (not blocking PR-B)
 
