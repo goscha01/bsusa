@@ -5,7 +5,9 @@ import PageHero from '../PageHero';
 import SeoHead from '../SeoHead';
 import {
   listIndexedOpportunities,
+  resolveOpportunityI18n,
   type OpportunityEntry,
+  type OpportunityItemI18n,
 } from '../../lib/opportunities';
 import { useDict, useLocale, useLocaleHref, interpolate } from '../../lib/i18n';
 
@@ -25,7 +27,7 @@ export default function OpportunitiesIndexPage() {
   const locale = useLocale();
   const href = useLocaleHref();
   const t = dict.opportunities.index;
-  const items = dict.opportunities.items as Record<string, OpportunityI18n>;
+  const items = dict.opportunities.items as Record<string, OpportunityItemI18n>;
 
   const opportunities = listIndexedOpportunities();
 
@@ -61,7 +63,7 @@ export default function OpportunitiesIndexPage() {
                 <li key={opp.slug}>
                   <OpportunityCard
                     opportunity={opp}
-                    itemContent={items[opp.slug]}
+                    itemContent={resolveOpportunityI18n(opp.slug, locale, items)}
                     detailHref={href(`/opportunities/${opp.slug}`)}
                     labels={t}
                     locale={locale}
@@ -74,14 +76,6 @@ export default function OpportunitiesIndexPage() {
       </section>
     </>
   );
-}
-
-interface OpportunityI18n {
-  title: string;
-  providerDisplayName: string;
-  summary: string;
-  metaTitle?: string;
-  metaDescription?: string;
 }
 
 interface IndexLabels {
@@ -109,7 +103,7 @@ function OpportunityCard({
   locale,
 }: {
   opportunity: OpportunityEntry;
-  itemContent: OpportunityI18n | undefined;
+  itemContent: OpportunityItemI18n | undefined;
   detailHref: string;
   labels: IndexLabels;
   locale: string;

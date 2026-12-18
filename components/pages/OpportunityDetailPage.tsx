@@ -18,7 +18,9 @@ import SeoHead from '../SeoHead';
 import OpportunityApplicationForm from '../OpportunityApplicationForm';
 import {
   getOpportunityBySlug,
+  resolveOpportunityI18n,
   type OpportunityEntry,
+  type OpportunityItemI18n,
   type OpportunityStatus,
 } from '../../lib/opportunities';
 import {
@@ -53,7 +55,7 @@ export default function OpportunityDetailPage({ slug }: { slug: string }) {
   const opportunity = getOpportunityBySlug(slug);
   const t = dict.opportunities.detail;
   const items = dict.opportunities.items as Record<string, OpportunityItemI18n>;
-  const content = items[slug];
+  const content = resolveOpportunityI18n(slug, locale, items);
 
   const [live, setLive] = useState<OpportunityLiveState | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
@@ -350,24 +352,6 @@ export default function OpportunityDetailPage({ slug }: { slug: string }) {
       </section>
     </>
   );
-}
-
-interface OpportunityItemI18n {
-  title: string;
-  providerDisplayName: string;
-  funderDisplayName?: string;
-  summary: string;
-  metaTitle?: string;
-  metaDescription?: string;
-  ogDescription?: string;
-  detailedDescription: string;
-  eligibility: string;
-  whatToExpect?: string;
-  costNote: string;
-  capacityNote?: string;
-  windowNote?: string;
-  languageSupportNote?: string;
-  providerContactNote?: string;
 }
 
 function FactRow({

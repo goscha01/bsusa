@@ -132,7 +132,7 @@ export const opportunities: OpportunityEntry[] = [
 export function getOpportunityBySlug(
   slug: string,
 ): OpportunityEntry | undefined {
-  return opportunities.find((o) => o.slug === slug);
+  return listAllOpportunities().find((o) => o.slug === slug);
 }
 
 /**
@@ -144,15 +144,16 @@ export function getOpportunityBySlug(
  *      dev + PR previews).
  *   2. `lib/.generated/opportunities-live.json` written by
  *      `scripts/fetch-opportunities-build.mjs` at prebuild time. That
- *      script scans `bsusa-opportunities-prod` for META rows with
- *      status NOT IN (draft, archived). Opportunities admin-created
- *      through the UI land here, so the next deploy bakes their detail
- *      HTML without any code commit. Status transitions (draft →
- *      coming_soon → open → ... → archived) are picked up on each
- *      rebuild via `fetch-opportunities-build.mjs` dropping archived
- *      slugs from the manifest, which causes `aws s3 sync --delete`
- *      in the deploy workflow to prune the corresponding HTML keys
- *      from S3.
+ *      script scans `bsusa-opportunities-prod` for every row and emits
+ *      a full record per slug (structural META + {en, ru, es} i18n)
+ *      with status NOT IN (draft, archived). Opportunities admin-
+ *      created through the UI land here, so the next deploy bakes
+ *      their detail HTML without any code commit. Status transitions
+ *      (draft → coming_soon → open → ... → archived) are picked up on
+ *      each rebuild via `fetch-opportunities-build.mjs` dropping
+ *      archived slugs from the manifest, which causes `aws s3 sync
+ *      --delete` in the deploy workflow to prune the corresponding
+ *      HTML keys from S3.
  *
  * Draft and archived opportunities are excluded (per spec §4.2 +
  * amendment §6) so direct URL hits return 404 rather than leaking
@@ -161,17 +162,48 @@ export function getOpportunityBySlug(
  * applications disabled.
  */
 export function listBakedOpportunitySlugs(): string[] {
-  const staticOk = opportunities
-    .filter((o) => o.status !== 'draft' && o.status !== 'archived')
-    .map((o) => o.slug);
-  const liveOk = loadLiveManifest()
-    .items.filter((i) => i.status !== 'draft' && i.status !== 'archived')
-    .map((i) => i.slug);
-  return Array.from(new Set([...staticOk, ...liveOk]));
+  return listAllOpportunities().map((o) => o.slug);
+}
+
+export interface OpportunityItemI18n {
+  title: string;
+  summary: string;
+  providerDisplayName: string;
+  funderDisplayName?: string;
+  detailedDescription: string;
+  eligibility: string;
+  whatToExpect?: string;
+  costNote: string;
+  capacityNote?: string;
+  windowNote?: string;
+  languageSupportNote?: string;
+  providerContactNote?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  ogDescription?: string;
+}
+
+interface LiveManifestItem {
+  slug: string;
+  status: string;
+  category?: string;
+  providerId?: string;
+  providerWebsite?: string;
+  serviceLocation?: string;
+  countiesServed?: string[];
+  languagesAvailable?: string[];
+  cost?: string;
+  capacityType?: string;
+  capacityMin?: number | null;
+  capacityMax?: number | null;
+  serviceStart?: string | null;
+  serviceEnd?: string | null;
+  updatedAt?: string;
+  i18n?: Partial<Record<'en' | 'ru' | 'es', OpportunityItemI18n>>;
 }
 
 interface LiveManifest {
-  items: Array<{ slug: string; status: string; updatedAt?: string }>;
+  items: LiveManifestItem[];
 }
 
 let _liveManifestCache: LiveManifest | null = null;
@@ -189,6 +221,47 @@ function loadLiveManifest(): LiveManifest {
   return _liveManifestCache;
 }
 
+function liveToEntry(it: LiveManifestItem): OpportunityEntry {
+  return {
+    slug: it.slug,
+    status: (it.status as OpportunityStatus) || 'coming_soon',
+    category: (it.category as OpportunityCategory) || 'other',
+    providerId: it.providerId || '',
+    providerWebsite: it.providerWebsite || '',
+    serviceLocation: it.serviceLocation || '',
+    countiesServed: it.countiesServed || [],
+    languagesAvailable: it.languagesAvailable || [],
+    cost: (it.cost as OpportunityEntry['cost']) || 'free',
+    capacityType: (it.capacityType as OpportunityCapacityType) || 'unknown',
+    capacityMin: it.capacityMin ?? null,
+    capacityMax: it.capacityMax ?? null,
+    serviceStart: it.serviceStart ?? null,
+    serviceEnd: it.serviceEnd ?? null,
+  };
+}
+
+/**
+ * Merged view: static registry + live manifest, deduped by slug. Static
+ * wins when a slug exists in both (the static registry is the editorial
+ * source of truth for shipped-in-code opportunities like SwimRight).
+ * Draft/archived are filtered at both sources.
+ */
+function listAllOpportunities(): OpportunityEntry[] {
+  const seen = new Set<string>();
+  const out: OpportunityEntry[] = [];
+  for (const o of opportunities) {
+    if (o.status === 'draft' || o.status === 'archived') continue;
+    seen.add(o.slug);
+    out.push(o);
+  }
+  for (const it of loadLiveManifest().items) {
+    if (seen.has(it.slug)) continue;
+    if (it.status === 'draft' || it.status === 'archived') continue;
+    out.push(liveToEntry(it));
+  }
+  return out;
+}
+
 /**
  * Opportunities visible in the public index listing. Same filter as the
  * baked set — the only reason the two lists exist separately is to make
@@ -196,9 +269,36 @@ function loadLiveManifest(): LiveManifest {
  * SEO continuity") a single-line change.
  */
 export function listIndexedOpportunities(): OpportunityEntry[] {
-  return opportunities.filter(
-    (o) => o.status !== 'draft' && o.status !== 'archived',
-  );
+  return listAllOpportunities();
+}
+
+/**
+ * Localized content for an opportunity card / detail body.
+ *
+ * Resolution order:
+ *   1. The locale JSON dictionary entry (`dict.opportunities.items[slug]`)
+ *      — SwimRight's canonical content lives here; it's edited through
+ *      the i18n PR flow and never through the admin UI.
+ *   2. The live manifest's `i18n[locale]` payload — admin-created
+ *      opportunities get this. If the requested locale wasn't filled
+ *      in by the admin, fall through to English, then an empty record.
+ *
+ * Returns undefined only when the slug is completely unknown.
+ */
+export function resolveOpportunityI18n(
+  slug: string,
+  locale: 'en' | 'ru' | 'es',
+  dictItems: Record<string, OpportunityItemI18n> | undefined,
+): OpportunityItemI18n | undefined {
+  const fromDict = dictItems?.[slug];
+  if (fromDict && fromDict.title) return fromDict;
+  const live = loadLiveManifest().items.find((i) => i.slug === slug);
+  if (!live) return fromDict; // may be undefined
+  const inLocale = live.i18n?.[locale];
+  if (inLocale && inLocale.title) return inLocale;
+  const inEn = live.i18n?.en;
+  if (inEn && inEn.title) return inEn;
+  return fromDict;
 }
 
 /**
