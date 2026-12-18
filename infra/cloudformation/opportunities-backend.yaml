@@ -450,7 +450,7 @@ Resources:
       ProtocolType: HTTP
       CorsConfiguration:
         AllowOrigins: !Ref AllowedOrigin
-        AllowMethods: [GET, POST, PATCH, OPTIONS]
+        AllowMethods: [GET, POST, PATCH, DELETE, OPTIONS]
         AllowHeaders: [content-type, authorization]
         MaxAge: 3600
       Tags:

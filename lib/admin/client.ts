@@ -35,14 +35,26 @@ async function request<T>(
     authed.onUnauthorized();
     throw { status: 401, error: 'no_token' } as AdminError;
   }
-  const res = await fetch(`${BASE}${path}`, {
-    method,
-    headers: {
-      authorization: `Bearer ${token}`,
-      ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
-    },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${BASE}${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${token}`,
+        ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+      },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch (e) {
+    // Network-level failure — DNS error, CORS preflight rejection,
+    // offline, request aborted. `fetch` throws a bare TypeError here
+    // with no .error field, so surface a stable token for the UI.
+    throw {
+      status: 0,
+      error: 'network_error',
+      message: (e as Error)?.message,
+    } as AdminError;
+  }
   if (res.status === 401 || res.status === 403) {
     authed.onUnauthorized();
     throw { status: res.status, error: 'unauthorized' } as AdminError;
