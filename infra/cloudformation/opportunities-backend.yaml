@@ -431,10 +431,11 @@ Resources:
           # `/bsusa/admin/<env>/allowlist` separately for each environment.
           GOOGLE_CLIENT_ID_SSM_PATH: !Sub "/bsusa/admin/${EnvName}/google_client_id"
           ALLOWLIST_SSM_PATH: !Sub "/bsusa/admin/${EnvName}/allowlist"
-          # Optional: restrict to a specific Google Workspace domain.
-          # Empty string disables the `hd` claim check and relies solely
-          # on the allowlist.
-          EXPECTED_HD: betterstartusa.org
+          # Mandatory hosted-domain (hd) validation, comma-separated to
+          # support BSUSA's multi-domain Workspace. The admin user's
+          # token `hd` must match at least one entry, else the
+          # authorizer denies. Both domains are owned by the foundation.
+          EXPECTED_HD: betterstartusa.org,bsusa.org
       Tags:
         - { Key: Project, Value: !Ref ProjectTag }
         - { Key: Env, Value: !Ref EnvName }

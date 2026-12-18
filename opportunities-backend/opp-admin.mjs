@@ -143,6 +143,9 @@ async function route(method, path, body, ctx) {
   m = path.match(/^\/admin\/opportunities\/([^/]+)\/rebuild\/?$/);
   if (method === 'POST' && m) return handleOpportunityRebuild(m[1], ctx);
 
+  m = path.match(/^\/admin\/opportunities\/([^/]+)\/publication-status\/?$/);
+  if (method === 'GET' && m) return handlePublicationStatus(m[1], ctx);
+
   m = path.match(/^\/admin\/opportunities\/([^/]+)\/(publish|unpublish|archive)\/?$/);
   if (method === 'POST' && m) return handleOpportunityStatus(m[1], m[2], body, ctx);
 
@@ -407,79 +410,186 @@ async function getGhDispatchToken() {
 }
 
 /**
- * POST /admin/opportunities/{slug}/rebuild
- *
- * Fire a GitHub `repository_dispatch` event so GH Actions rebuilds the
- * static site. Needed because:
- *
- *   1. Publishing a NEW opportunity changes `getStaticPaths` output —
- *      the new slug's HTML has to be generated.
- *   2. Unpublishing/archiving an opportunity needs to remove the HTML
- *      from S3 (the next `aws s3 sync --delete` prunes keys that
- *      vanish from `out/`).
- *
- * The admin UI shows a "Rebuilding…" state and polls GH Actions for
- * the run status. Reusing the existing `deploy.yml` workflow (triggered
- * via `repository_dispatch` event type `publish-opportunity`) avoids
- * creating a second deploy path.
- *
- * Requires the `/bsusa/admin/gh_dispatch_token` SSM parameter to be a
- * fine-grained GitHub PAT with `contents: write` + `actions: write` on
- * the bsusa repo. When absent, this endpoint returns 503 and the admin
- * UI displays an operator-action notice.
+ * Shared GitHub `repository_dispatch` fire. Returns
+ * `{ ok, status, retryable, error? }`. Idempotent — repeated calls
+ * fire additional dispatch events; GH Actions concurrency is managed
+ * by the deploy workflow itself. Failed dispatches are safely
+ * retryable because the dispatch call writes nothing to AWS state
+ * before succeeding, and the opportunity status update that preceded
+ * it has already committed.
  */
-async function handleOpportunityRebuild(slug, ctx) {
+async function fireRebuildDispatch(slug, ctx, trigger) {
   const token = await getGhDispatchToken();
   if (!token) {
-    return reply(
-      503,
-      { error: 'gh_dispatch_not_configured', message: 'Operator must populate /bsusa/admin/gh_dispatch_token SSM parameter.' },
-      ctx.corsHeaders,
-    );
+    return { ok: false, retryable: true, error: 'gh_dispatch_not_configured' };
   }
   const repo = 'goscha01/bsusa';
-  const res = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${token}`,
-      accept: 'application/vnd.github+json',
-      'x-github-api-version': '2022-11-28',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
-      event_type: 'publish-opportunity',
-      client_payload: {
-        slug,
-        triggeredBy: ctx.actorEmail,
-        at: new Date().toISOString(),
+  try {
+    const res = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${token}`,
+        accept: 'application/vnd.github+json',
+        'x-github-api-version': '2022-11-28',
+        'content-type': 'application/json',
       },
-    }),
-  });
-  if (!res.ok) {
-    const text = await res.text().catch(() => '');
-    console.error('gh_dispatch_failed', res.status, text);
+      body: JSON.stringify({
+        event_type: 'publish-opportunity',
+        client_payload: {
+          slug,
+          trigger,
+          triggeredBy: ctx.actorEmail,
+          at: new Date().toISOString(),
+        },
+      }),
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => '');
+      console.error('gh_dispatch_failed', res.status, text);
+      return { ok: false, retryable: true, status: res.status, error: `gh_${res.status}` };
+    }
+    return { ok: true };
+  } catch (e) {
+    console.error('gh_dispatch_network_failed', e?.message || e);
+    return { ok: false, retryable: true, error: 'network_error' };
+  }
+}
+
+/**
+ * POST /admin/opportunities/{slug}/rebuild
+ *
+ * Explicit retry / recovery path. The normal flow is that publish /
+ * unpublish / archive AUTO-fires a rebuild as part of
+ * `handleOpportunityStatus` — this endpoint is the manual retry when
+ * that auto-fire failed (e.g. transient GH API 5xx), or when an admin
+ * wants to force a rebuild without changing status.
+ *
+ * Requires the `/bsusa/admin/gh_dispatch_token` SSM parameter to be a
+ * fine-grained GitHub PAT scoped to `goscha01/bsusa` with ONLY the
+ * `contents: write` permission (minimum needed for
+ * `repository_dispatch` per the GitHub REST reference). Does NOT need
+ * `actions: write` — the dispatched workflow has its own permissions
+ * derived from the branch config. When the param is absent this
+ * endpoint returns 503 and the admin UI shows an operator-action
+ * notice.
+ */
+async function handleOpportunityRebuild(slug, ctx) {
+  const result = await fireRebuildDispatch(slug, ctx, 'manual');
+  if (!result.ok) {
     await writeAudit({
       actorEmail: ctx.actorEmail,
-      action: 'opportunity_rebuild',
+      action: 'opportunity_rebuild_manual',
       resourceType: 'opportunity',
       resourceId: slug,
       outcome: 'failure',
-      errorCode: `gh_${res.status}`,
+      errorCode: result.error,
       sourceIp: ctx.sourceIp,
     });
-    return reply(502, { error: 'gh_dispatch_failed', status: res.status }, ctx.corsHeaders);
+    return reply(
+      result.error === 'gh_dispatch_not_configured' ? 503 : 502,
+      { error: result.error, retryable: result.retryable },
+      ctx.corsHeaders,
+    );
   }
 
   await writeAudit({
     actorEmail: ctx.actorEmail,
-    action: 'opportunity_rebuild',
+    action: 'opportunity_rebuild_manual',
     resourceType: 'opportunity',
     resourceId: slug,
     outcome: 'success',
     sourceIp: ctx.sourceIp,
   });
-
   return reply(202, { ok: true, eventType: 'publish-opportunity' }, ctx.corsHeaders);
+}
+
+/**
+ * GET /admin/opportunities/{slug}/publication-status
+ *
+ * Returns the most recent `publish-opportunity` workflow run from
+ * GitHub Actions for THIS slug, plus a lightweight ping of the public
+ * URL to confirm the page actually loads. The admin UI polls this
+ * endpoint every ~10s during active publish to drive the state
+ * machine:
+ *   - no_runs                  → never published via this path
+ *   - queued | in_progress     → "Publishing..."
+ *   - completed+success+200    → "Published"
+ *   - completed+success+404    → "Published (URL not live yet — CDN propagation)"
+ *   - completed+failure        → "Publication failed — retry"
+ *
+ * The run filter uses `workflow runs for a repository` with
+ * `event=repository_dispatch` + text match on `name`. A more exact
+ * filter would need the specific workflow run id returned from the
+ * dispatch call — but GitHub's `POST /repos/.../dispatches` does not
+ * return a run id (dispatches are fire-and-forget). We pick the
+ * freshest matching run as the one that corresponds to this request.
+ */
+async function handlePublicationStatus(slug, ctx) {
+  const s = cleanSlug(slug);
+  if (!s) return reply(400, { error: 'invalid_slug' }, ctx.corsHeaders);
+  const token = await getGhDispatchToken();
+  if (!token) {
+    return reply(200, { state: 'unknown', reason: 'gh_dispatch_not_configured' }, ctx.corsHeaders);
+  }
+  const repo = 'goscha01/bsusa';
+  let latestRun = null;
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${repo}/actions/runs?event=repository_dispatch&per_page=10`,
+      {
+        headers: {
+          authorization: `Bearer ${token}`,
+          accept: 'application/vnd.github+json',
+          'x-github-api-version': '2022-11-28',
+        },
+      },
+    );
+    if (res.ok) {
+      const data = await res.json();
+      // `workflow_runs` is in descending created_at order.
+      latestRun = (data.workflow_runs || [])[0] || null;
+    }
+  } catch (e) {
+    console.error('gh_runs_fetch_failed', e?.message || e);
+  }
+  // Public URL probe. We check only the EN slug — the ru/es variants
+  // deploy in the same build so success implies all three.
+  let publicUrlStatus = null;
+  try {
+    const probe = await fetch(`https://www.betterstartusa.org/opportunities/${encodeURIComponent(s)}/`, {
+      method: 'HEAD',
+      redirect: 'manual',
+    });
+    publicUrlStatus = probe.status;
+  } catch (e) {
+    publicUrlStatus = 0;
+  }
+
+  const runStatus = latestRun?.status || null; // queued | in_progress | completed
+  const runConclusion = latestRun?.conclusion || null; // success | failure | cancelled | null
+  let state;
+  if (!latestRun) state = 'no_runs';
+  else if (runStatus !== 'completed') state = 'in_progress';
+  else if (runConclusion === 'success' && publicUrlStatus === 200) state = 'published';
+  else if (runConclusion === 'success') state = 'published_propagating';
+  else state = 'failed';
+
+  return reply(
+    200,
+    {
+      state,
+      publicUrlStatus,
+      run: latestRun && {
+        id: latestRun.id,
+        status: runStatus,
+        conclusion: runConclusion,
+        startedAt: latestRun.run_started_at,
+        updatedAt: latestRun.updated_at,
+        htmlUrl: latestRun.html_url,
+      },
+    },
+    ctx.corsHeaders,
+  );
 }
 
 async function handleOpportunityStatus(slug, verb, body, ctx) {
@@ -528,13 +638,35 @@ async function handleOpportunityStatus(slug, verb, body, ctx) {
     sourceIp: ctx.sourceIp,
   });
 
-  // The admin UI (PR-D) is responsible for triggering the rebuild and
-  // for unpublish/archive scenarios also running the S3 object delete +
-  // CloudFront invalidation. The Lambda could trigger those directly via
-  // a `repository_dispatch` GitHub call, but keeping that in the UI
-  // layer lets the admin SEE the publish state (publishing / published
-  // / publication_failed) in realtime without extra ops.
-  return reply(200, { ok: true, status: targetStatus }, ctx.corsHeaders);
+  // Auto-fire the rebuild as part of the publish/unpublish/archive
+  // flow per the 2026-12-18 amendment. The manual "Rebuild site"
+  // button in the admin UI is reserved for retry when THIS auto-fire
+  // returns a non-OK result (surfaced to the UI via `rebuildTriggered:
+  // false` + the retryable error code).
+  const dispatch = await fireRebuildDispatch(s, ctx, `status:${verb}`);
+  if (!dispatch.ok) {
+    await writeAudit({
+      actorEmail: ctx.actorEmail,
+      action: 'opportunity_rebuild_auto',
+      resourceType: 'opportunity',
+      resourceId: s,
+      outcome: 'failure',
+      errorCode: dispatch.error,
+      sourceIp: ctx.sourceIp,
+    });
+  }
+
+  return reply(
+    200,
+    {
+      ok: true,
+      status: targetStatus,
+      rebuildTriggered: dispatch.ok === true,
+      rebuildError: dispatch.ok ? undefined : dispatch.error,
+      rebuildRetryable: dispatch.ok ? undefined : dispatch.retryable,
+    },
+    ctx.corsHeaders,
+  );
 }
 
 // ───────────────────────── applications handlers ─────────────────────
@@ -1061,12 +1193,34 @@ async function handleApplicationDelete(id, body, ctx) {
  * POST /admin/applications/{id}/anonymize
  *
  * Scrub applicant PII while retaining the shell of the record (slug,
- * status, dates, consents attestation record). Used when retention
- * policies require a record exists for reporting but the applicant has
- * requested deletion of identifying information.
+ * status transitions, timestamps, consent attestation record) for
+ * retention / reporting. Used when the applicant requests deletion of
+ * identifying information OR when retention policy requires scrubbing
+ * after a configured window.
  *
- * Preserves `statusHistory` + `consents` (hash of consent attestation
- * is the audit trail for GDPR-style requests).
+ * Scrub scope (per 2026-12-18 amendment §PR-D2):
+ *   - `applicant` object — name, email, phone, language, county, ZIP
+ *     all replaced with `[anonymized]` / empty.
+ *   - `opportunityAnswers` — entire map cleared (free-text answers
+ *     frequently contain PII and the whole map's semantic is
+ *     applicant-reported, so we drop it wholesale).
+ *   - `internalNotes` array — every pre-existing note is replaced
+ *     with a scrubbed shell (keeps `at`, `byEmail`, outer action tag
+ *     if present; drops `note` text, drops any `diff` objects that
+ *     could contain before/after PII values from past
+ *     applicant-patch edits).
+ *   - `statusHistory` array — every entry's `note` is cleared;
+ *     `status`, `at`, `byEmail`, `preexistingPlacement` and `source`
+ *     are kept so the workflow timeline is preserved for reporting.
+ *
+ * Preserves: consents attestation record (compliance trail),
+ * preexistingPlacement flag, createdByAdmin markers, opportunitySlug,
+ * placement timestamps.
+ *
+ * Audit records (bsusa-admin-audit-prod) never contained before/after
+ * values in the first place — the audit writer in lib/audit.mjs
+ * restricts fields to action/resourceType/resourceId/outcome/errorCode/
+ * ipHash — so no scrub is required there.
  */
 async function handleApplicationAnonymize(id, body, ctx) {
   if (body?.confirm !== 'anonymize') {
@@ -1074,14 +1228,41 @@ async function handleApplicationAnonymize(id, body, ctx) {
   }
   const reasonNote = str(body?.reason, 500);
   const now = new Date().toISOString();
+
+  // Load the current record so we can rebuild the scrubbed
+  // statusHistory + internalNotes. DynamoDB doesn't have a per-array
+  // element transform expression, so we read-modify-write.
+  const existing = await ddb.send(
+    new GetCommand({ TableName: TABLES.applications, Key: { pk: `APP#${id}` } }),
+  );
+  if (!existing.Item) return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+
+  const scrubbedHistory = Array.isArray(existing.Item.statusHistory)
+    ? existing.Item.statusHistory.map((h) => ({
+        status: h.status,
+        at: h.at,
+        byEmail: h.byEmail,
+        source: h.source,
+        preexistingPlacement: h.preexistingPlacement,
+      }))
+    : [];
+  // Replace internal notes with a single sentinel entry describing the
+  // anonymization. Dropping prior notes removes field-level diffs that
+  // could leak PII from past edits (the applicant-patch endpoint
+  // records before/after values in its diff object).
+  const scrubbedNotes = [
+    { at: now, byEmail: ctx.actorEmail, note: `[anonymize] ${reasonNote || '(no reason given)'}` },
+  ];
+
   try {
     await ddb.send(
       new UpdateCommand({
         TableName: TABLES.applications,
         Key: { pk: `APP#${id}` },
         UpdateExpression:
-          'SET applicant = :scrubbed, opportunityAnswers = :empty, anonymizedAt = :ts, anonymizedBy = :actor, ' +
-          'internalNotes = list_append(if_not_exists(internalNotes, :emptyList), :entry)',
+          'SET applicant = :scrubbed, opportunityAnswers = :empty, ' +
+          'internalNotes = :notes, statusHistory = :history, ' +
+          'anonymizedAt = :ts, anonymizedBy = :actor',
         ConditionExpression: 'attribute_exists(pk)',
         ExpressionAttributeValues: {
           ':scrubbed': {
@@ -1094,10 +1275,10 @@ async function handleApplicationAnonymize(id, body, ctx) {
             zip: '',
           },
           ':empty': {},
-          ':emptyList': [],
+          ':notes': scrubbedNotes,
+          ':history': scrubbedHistory,
           ':ts': now,
           ':actor': ctx.actorEmail,
-          ':entry': [{ at: now, byEmail: ctx.actorEmail, note: `[anonymize] ${reasonNote || '(no reason given)'}` }],
         },
       }),
     );

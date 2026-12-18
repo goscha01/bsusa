@@ -111,11 +111,51 @@ export function setOpportunityStatus(
   verb: 'publish' | 'unpublish' | 'archive',
   status?: string,
 ) {
-  return request<{ ok: true; status: string }>(
+  return request<{
+    ok: true;
+    status: string;
+    /** True iff the backend's auto-fired GH repository_dispatch succeeded. */
+    rebuildTriggered: boolean;
+    /** Stable error token when rebuildTriggered is false — map to UI help. */
+    rebuildError?: string;
+    /** True iff the admin UI should offer the manual Retry rebuild button. */
+    rebuildRetryable?: boolean;
+  }>(
     a,
     'POST',
     `/admin/opportunities/${encodeURIComponent(slug)}/${verb}`,
     status ? { status } : {},
+  );
+}
+
+export type PublicationState =
+  | 'no_runs'
+  | 'in_progress'
+  | 'published'
+  | 'published_propagating'
+  | 'failed'
+  | 'unknown';
+
+export interface PublicationStatusResponse {
+  state: PublicationState;
+  /** HEAD request to the public URL — 200 means the page loads. */
+  publicUrlStatus: number | null;
+  run?: {
+    id: number;
+    status: string | null;
+    conclusion: string | null;
+    startedAt?: string;
+    updatedAt?: string;
+    htmlUrl?: string;
+  };
+  reason?: string;
+}
+
+export function getPublicationStatus(a: Authed, slug: string) {
+  return request<PublicationStatusResponse>(
+    a,
+    'GET',
+    `/admin/opportunities/${encodeURIComponent(slug)}/publication-status`,
   );
 }
 

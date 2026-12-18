@@ -11,9 +11,11 @@ import {
   patchOpportunity,
   setOpportunityStatus,
   rebuildOpportunity,
+  getPublicationStatus,
   createOpportunity,
   type AdminOpportunityMeta,
   type AdminPartner,
+  type PublicationState,
 } from '../../lib/admin/client';
 
 const STATUSES = ['draft', 'coming_soon', 'open', 'limited', 'waitlist', 'closed', 'expired', 'archived'];
@@ -406,6 +408,13 @@ function OpportunityEditor({ slug }: { slug: string }) {
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<null | { kind: 'ok' | 'err'; text: string }>(null);
   const [rebuilding, setRebuilding] = useState(false);
+  // Publication state machine. Starts in `idle` meaning no in-flight
+  // rebuild. Transitions to `in_progress` when a status action's
+  // auto-rebuild fires, polled every 10s against GH Actions +
+  // public URL availability.
+  const [pubState, setPubState] = useState<PublicationState | 'idle'>('idle');
+  const [pubReason, setPubReason] = useState<string | null>(null);
+  const [pubRun, setPubRun] = useState<null | { htmlUrl?: string; conclusion?: string | null }>(null);
 
   const [status, setStatus] = useState('');
   const [maxCapacity, setMaxCapacity] = useState('');
@@ -464,6 +473,35 @@ function OpportunityEditor({ slug }: { slug: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authed, slug]);
 
+  // Publication state polling. When pubState is `in_progress`, check
+  // every 10s. Stops on any terminal state (published, failed, etc.).
+  useEffect(() => {
+    if (pubState !== 'in_progress') return;
+    if (!authed.getIdToken()) return;
+    let cancelled = false;
+    async function poll() {
+      try {
+        const res = await getPublicationStatus(authed, slug);
+        if (cancelled) return;
+        setPubState(res.state);
+        setPubReason(res.reason || null);
+        setPubRun(res.run || null);
+        if (res.state === 'published') {
+          setFeedback({ kind: 'ok', text: 'Published — the public URL is live.' });
+        } else if (res.state === 'published_propagating') {
+          setFeedback({ kind: 'ok', text: 'Deploy succeeded. CloudFront propagation in flight — the public URL will be live within 1–2 minutes.' });
+        } else if (res.state === 'failed') {
+          setFeedback({ kind: 'err', text: 'Publication failed. Review the GitHub Actions run and click "Retry rebuild".' });
+        }
+      } catch {
+        /* retry next tick */
+      }
+    }
+    poll(); // initial check
+    const timer = setInterval(poll, 10_000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [authed, slug, pubState]);
+
   async function onSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -494,9 +532,25 @@ function OpportunityEditor({ slug }: { slug: string }) {
     setSaving(true);
     setFeedback(null);
     try {
-      await setOpportunityStatus(authed, slug, verb, newStatus);
+      const res = await setOpportunityStatus(authed, slug, verb, newStatus);
       setStatus(verb === 'archive' ? 'archived' : verb === 'unpublish' ? 'draft' : newStatus || 'open');
-      setFeedback({ kind: 'ok', text: 'Status set. Click "Rebuild site" to update the public pages.' });
+      if (res.rebuildTriggered) {
+        // Auto-rebuild fired successfully. Kick off polling.
+        setPubState('in_progress');
+        setPubReason(null);
+        setFeedback({ kind: 'ok', text: 'Status set. Publishing — this takes ~2 minutes…' });
+      } else {
+        // Status changed but auto-rebuild failed. Operator uses manual
+        // "Retry rebuild" button.
+        setPubState('failed');
+        setPubReason(res.rebuildError || 'auto_rebuild_failed');
+        setFeedback({
+          kind: 'err',
+          text: res.rebuildError === 'gh_dispatch_not_configured'
+            ? 'Status saved, but the auto-rebuild could NOT fire: /bsusa/admin/gh_dispatch_token SSM parameter is not set. Set the SSM parameter (see docs), then click "Retry rebuild".'
+            : `Status saved, but the auto-rebuild failed (${res.rebuildError || 'unknown'}). Click "Retry rebuild" to try again.`,
+        });
+      }
     } catch {
       setFeedback({ kind: 'err', text: 'Status change failed.' });
     } finally {
@@ -509,9 +563,13 @@ function OpportunityEditor({ slug }: { slug: string }) {
     setFeedback(null);
     try {
       await rebuildOpportunity(authed, slug);
-      setFeedback({ kind: 'ok', text: 'Rebuild triggered. GitHub Actions will rebuild + redeploy in ~2 minutes.' });
+      setPubState('in_progress');
+      setPubReason(null);
+      setFeedback({ kind: 'ok', text: 'Rebuild retrying. Watching for completion…' });
     } catch (e) {
       const code = (e as { error?: string }).error || '';
+      setPubState('failed');
+      setPubReason(code);
       setFeedback({
         kind: 'err',
         text: code === 'gh_dispatch_not_configured'
@@ -542,13 +600,14 @@ function OpportunityEditor({ slug }: { slug: string }) {
       <section className="bg-white border border-line rounded-2xl p-6 flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-extrabold text-navy">Status + publication</h2>
-          <button type="button" onClick={onRebuild} disabled={rebuilding}
-            className="btn-navy inline-flex items-center gap-2 disabled:opacity-60">
-            {rebuilding ? <><Loader2 className="w-4 h-4 animate-spin" /> Triggering…</> : <><RefreshCw className="w-4 h-4" /> Rebuild site</>}
+          <button type="button" onClick={onRebuild} disabled={rebuilding || pubState === 'in_progress'}
+            className="btn-outline inline-flex items-center gap-2 disabled:opacity-60">
+            {rebuilding ? <><Loader2 className="w-4 h-4 animate-spin" /> Triggering…</> : <><RefreshCw className="w-4 h-4" /> Retry rebuild</>}
           </button>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center flex-wrap gap-3">
           <StatusPill status={status} />
+          <PublicationStatePill state={pubState} reason={pubReason} run={pubRun} />
           <span className="text-[13px] text-slate">
             Confirmed placements: {meta?.confirmedPlacements ?? 0}
             {meta?.maxCapacity ? ` / ${meta.maxCapacity}` : ''}
@@ -572,10 +631,15 @@ function OpportunityEditor({ slug }: { slug: string }) {
           </button>
         </div>
         <p className="text-[12px] text-slate/80">
-          Status changes propagate to the public API immediately. Static
-          HTML pages update on the next rebuild. Unpublish / archive
-          removes the opportunity&apos;s HTML from S3 on the next rebuild
-          via <code>aws s3 sync --delete</code>.
+          Publish / Unpublish / Archive <strong>automatically trigger a
+          rebuild</strong>. The <em>Retry rebuild</em> button is only
+          for recovery if the auto-rebuild didn&apos;t fire (e.g. GitHub
+          API transient failure). The status change takes effect on the
+          public API immediately; the static HTML catches up when the
+          rebuild finishes (~2 minutes). While HTML removal is pending
+          after an unpublish, the public apply endpoint continues to
+          reject new submissions because it reads the live status, not
+          the stale HTML.
         </p>
       </section>
 
@@ -651,6 +715,56 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       <span className="text-[12px] uppercase tracking-wider font-bold text-slate/80">{label}</span>
       {children}
     </label>
+  );
+}
+
+function PublicationStatePill({
+  state,
+  reason,
+  run,
+}: {
+  state: PublicationState | 'idle';
+  reason: string | null;
+  run: null | { htmlUrl?: string; conclusion?: string | null };
+}) {
+  if (state === 'idle' || state === 'no_runs') return null;
+  if (state === 'unknown') {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border bg-mist text-slate border-line">
+        publication state unknown{reason ? ` (${reason})` : ''}
+      </span>
+    );
+  }
+  if (state === 'in_progress') {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border bg-accent-tint text-navy border-accent/40">
+        <Loader2 className="w-3 h-3 animate-spin" /> publishing…
+      </span>
+    );
+  }
+  if (state === 'published') {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border bg-[#E6F4EA] text-[#1F6F3F] border-[#1F6F3F]/20">
+        <CheckCircle2 className="w-3 h-3" /> published
+      </span>
+    );
+  }
+  if (state === 'published_propagating') {
+    return (
+      <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border bg-accent-tint text-navy border-accent/40">
+        published (CDN propagating)
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border bg-[#fdecec] text-red border-red/30">
+      <AlertCircle className="w-3 h-3" /> publication failed
+      {run?.htmlUrl && (
+        <a href={run.htmlUrl} target="_blank" rel="noopener noreferrer" className="underline normal-case font-semibold">
+          view run
+        </a>
+      )}
+    </span>
   );
 }
 
