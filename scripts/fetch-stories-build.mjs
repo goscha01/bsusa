@@ -85,6 +85,7 @@ async function fetchFromDdb() {
     const m = bucket.meta;
     if (!m) continue;
     if (m.publicationStatus?.S !== 'published') continue;
+    if (m.isSynthetic?.BOOL === true) continue; // audit §1
     const consentName = m.consentPublishName?.BOOL === true;
     const consentPhoto = m.consentPublishPhoto?.BOOL === true;
     const i18n = {};

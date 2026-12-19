@@ -73,9 +73,16 @@ async function compute() {
   ]);
 
   const activeStatuses = new Set(['open', 'limited', 'waitlist']);
-  const successStatuses = new Set([
+  const referralStatuses = new Set([
     'referred_to_partner',
     'assessment_scheduled',
+    'placement_confirmed',
+    'service_in_progress',
+    'completed',
+  ]);
+  // Audit §2: "supported" requires actual assistance delivered, not
+  // just a referral. Threshold = placement_confirmed or later.
+  const assistanceDeliveredStatuses = new Set([
     'placement_confirmed',
     'service_in_progress',
     'completed',
@@ -83,15 +90,21 @@ async function compute() {
 
   const statusOf = (it) => it.status?.S || '';
   const appStatus = (it) => it.currentStatus?.S || '';
+  // Audit §1: isSynthetic=true rows are excluded from every aggregate.
+  const notSynthetic = (it) => it.isSynthetic?.BOOL !== true;
+
+  const liveApps = apps.filter(notSynthetic);
+  const liveOpps = opps.filter(notSynthetic);
+  const livePartners = partners.filter(notSynthetic);
 
   const computed = {
-    applicationsReceived: apps.length,
-    uniqueFamiliesSupported: apps.filter((a) => successStatuses.has(appStatus(a))).length,
-    referralsMade: apps.filter((a) => successStatuses.has(appStatus(a))).length,
-    placementsConfirmed: apps.filter((a) => appStatus(a) === 'placement_confirmed').length,
-    completedAssistance: apps.filter((a) => appStatus(a) === 'completed').length,
-    activeOpportunities: opps.filter((o) => activeStatuses.has(statusOf(o))).length,
-    activePartners: partners.filter((p) => p.published?.BOOL === true && (p.resourceType?.S || 'partner') === 'partner').length,
+    applicationsReceived: liveApps.length,
+    uniqueFamiliesSupported: liveApps.filter((a) => assistanceDeliveredStatuses.has(appStatus(a))).length,
+    referralsMade: liveApps.filter((a) => referralStatuses.has(appStatus(a))).length,
+    placementsConfirmed: liveApps.filter((a) => appStatus(a) === 'placement_confirmed').length,
+    completedAssistance: liveApps.filter((a) => appStatus(a) === 'completed').length,
+    activeOpportunities: liveOpps.filter((o) => activeStatuses.has(statusOf(o))).length,
+    activePartners: livePartners.filter((p) => p.published?.BOOL === true && (p.resourceType?.S || 'partner') === 'partner').length,
   };
 
   // Manual metrics — keep only publicVisible, group META + I18N by slug.
@@ -120,6 +133,7 @@ async function compute() {
     const m = bucket.meta;
     if (!m) continue;
     if (m.publicVisible?.BOOL !== true) continue;
+    if (m.isSynthetic?.BOOL === true) continue; // audit §1
     const value = m.value?.N !== undefined ? Number(m.value.N) : (m.value?.S || null);
     manual.push({
       slug,

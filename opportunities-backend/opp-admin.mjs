@@ -2862,21 +2862,39 @@ async function handleImpactComputed(ctx) {
   ]);
 
   const activeStatuses = new Set(['open', 'limited', 'waitlist']);
-  const successStatuses = new Set([
+  // Referrals = sent to a provider or later. Includes the "assessment
+  // scheduled" step because that confirms the beneficiary engaged.
+  const referralStatuses = new Set([
     'referred_to_partner',
     'assessment_scheduled',
     'placement_confirmed',
     'service_in_progress',
     'completed',
   ]);
+  // Supported = actual assistance delivered (post-placement). Referral
+  // alone does NOT qualify (audit §2: "Referral alone must not qualify").
+  const assistanceDeliveredStatuses = new Set([
+    'placement_confirmed',
+    'service_in_progress',
+    'completed',
+  ]);
 
-  const applicationsReceived = apps.length;
-  const referralsMade = apps.filter((a) => successStatuses.has(a.currentStatus)).length;
-  const uniqueFamiliesSupported = referralsMade; // one row per application
-  const placementsConfirmed = apps.filter((a) => a.currentStatus === 'placement_confirmed').length;
-  const completedAssistance = apps.filter((a) => a.currentStatus === 'completed').length;
-  const activeOpportunities = opps.filter((o) => activeStatuses.has(o.status)).length;
-  const activePartners = partners.filter((p) => p.published === true && (p.resourceType || 'partner') === 'partner').length;
+  // Synthetic-record exclusion (audit §1). Any row flagged
+  // `isSynthetic: true` is skipped from every aggregate. The admin UI
+  // doesn't expose this flag — it's reserved for test data inserted
+  // outside the UI (direct DDB puts for QA fixtures).
+  const notSynthetic = (it) => it?.isSynthetic !== true;
+  const liveApps = apps.filter(notSynthetic);
+  const liveOpps = opps.filter(notSynthetic);
+  const livePartners = partners.filter(notSynthetic);
+
+  const applicationsReceived = liveApps.length;
+  const referralsMade = liveApps.filter((a) => referralStatuses.has(a.currentStatus)).length;
+  const uniqueFamiliesSupported = liveApps.filter((a) => assistanceDeliveredStatuses.has(a.currentStatus)).length;
+  const placementsConfirmed = liveApps.filter((a) => a.currentStatus === 'placement_confirmed').length;
+  const completedAssistance = liveApps.filter((a) => a.currentStatus === 'completed').length;
+  const activeOpportunities = liveOpps.filter((o) => activeStatuses.has(o.status)).length;
+  const activePartners = livePartners.filter((p) => p.published === true && (p.resourceType || 'partner') === 'partner').length;
 
   return reply(
     200,

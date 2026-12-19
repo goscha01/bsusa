@@ -23,9 +23,22 @@ export default function ImpactPage() {
     activeOpportunities: 0,
     activePartners: 0,
   };
+  // Audit §3 + spec §3 "Keep internal operational statistics separate
+  // from public impact reporting": applicationsReceived is an
+  // operational count (not an outcome), so it is deliberately excluded
+  // from the public /impact page. It stays visible in the admin
+  // dashboard at /admin/impact for operator oversight.
+  const PUBLIC_COMPUTED_KEYS: Array<keyof typeof computed> = [
+    'uniqueFamiliesSupported',
+    'referralsMade',
+    'placementsConfirmed',
+    'completedAssistance',
+    'activeOpportunities',
+    'activePartners',
+  ];
   // Only show computed metrics with positive values — spec §3
   // "hide unavailable metrics rather than inventing figures".
-  const computedEntries = (Object.keys(computed) as Array<keyof typeof computed>)
+  const computedEntries = PUBLIC_COMPUTED_KEYS
     .filter((k) => computed[k] > 0)
     .map((k) => ({ key: k, value: computed[k] }));
 

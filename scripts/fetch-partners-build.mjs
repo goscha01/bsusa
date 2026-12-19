@@ -93,6 +93,7 @@ async function fetchFromDdb() {
   for (const [id, bucket] of bySlug) {
     if (!bucket.meta) continue;
     if (!bucket.meta.published) continue;
+    if (bucket.meta.isSynthetic === true) continue; // audit §1
     items.push({ id, ...bucket.meta, i18n: bucket.i18n });
   }
   // Stable order so the prebuild manifest + public API agree.

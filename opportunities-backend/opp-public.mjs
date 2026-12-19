@@ -282,6 +282,7 @@ async function handlePublicPartners(corsHeaders) {
     const m = bucket.meta;
     if (!m) continue;
     if (!m.published) continue; // admin-only until explicitly published
+    if (m.isSynthetic === true) continue; // audit §1 — never leak test records
     const publicShape = {
       id: slug,
       legalName: m.legalName || '',
@@ -504,6 +505,7 @@ async function handlePublicStories(corsHeaders) {
   for (const [id, bucket] of bySlug) {
     const m = bucket.meta;
     if (!m || m.publicationStatus !== 'published') continue;
+    if (m.isSynthetic === true) continue; // audit §1
     // Enforce the declared publication scope at read time too — defense
     // in depth. An admin who sets consentPublishName=false but populates
     // `displayAttribution` will see the attribution stripped at the API
