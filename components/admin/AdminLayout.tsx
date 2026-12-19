@@ -72,7 +72,7 @@ export default function AdminLayout({
               <AdminNavLink href="/admin/applications" icon={<UsersIcon className="w-4 h-4" />} label="Applications" active={basePath.startsWith('/admin/applications')} />
               <AdminNavLink href="/admin/partners" icon={<Users2 className="w-4 h-4" />} label="Partners" active={basePath.startsWith('/admin/partners')} />
               <AdminNavLink href="/admin/stories" icon={<MessageCircle className="w-4 h-4" />} label="Stories" active={basePath.startsWith('/admin/stories')} />
-              <AdminNavLink href="/admin/impact" icon={<BarChart3 className="w-4 h-4" />} label="Impact" badge="soon" active={basePath.startsWith('/admin/impact')} />
+              <AdminNavLink href="/admin/impact" icon={<BarChart3 className="w-4 h-4" />} label="Impact" active={basePath.startsWith('/admin/impact')} />
               <div className="my-1 border-t border-line lg:block hidden" />
               <AdminNavLink href="/admin/audit" icon={<Shield className="w-4 h-4" />} label="Audit log" active={basePath === '/admin/audit'} />
             </nav>

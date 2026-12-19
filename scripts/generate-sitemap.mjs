@@ -93,6 +93,7 @@ const PATHS = [
   '/ways-to-help',
   '/donate',
   '/stories',
+  '/impact',
   '/privacy',
   '/terms',
 ];

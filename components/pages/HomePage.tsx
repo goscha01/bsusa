@@ -10,6 +10,7 @@ import { useDict, useLocale, useLocaleHref } from '../../lib/i18n';
 import SeoHead from '../SeoHead';
 import StoryCard from '../StoryCard';
 import { listFeaturedStories } from '../../lib/stories';
+import { getImpactSnapshot, describeManual } from '../../lib/impact';
 
 function ProgramCard({ program }: { program: ProgramEntry }) {
   const dict = useDict();
@@ -46,6 +47,34 @@ export default function HomePage() {
   const href = useLocaleHref();
   const locale = useLocale() as 'en' | 'ru' | 'es';
   const featuredStories = listFeaturedStories(3);
+  const impact = getImpactSnapshot();
+  // Pick up to 4 figures for the homepage band — manual public-visible
+  // metrics first (operator-curated), then fall through to the two
+  // most-concrete computed ones. Only include non-zero values.
+  const homepageMetrics: Array<{ label: string; value: string }> = [];
+  for (const m of impact.manual.slice(0, 4)) {
+    const content = describeManual(m, locale);
+    const v = typeof m.value === 'number' ? m.value.toLocaleString(locale) : (m.value || '');
+    if (!v) continue;
+    homepageMetrics.push({ label: content.label || m.slug, value: m.unit ? `${v} ${m.unit}` : v });
+  }
+  if (homepageMetrics.length < 4 && impact.computed) {
+    const fallbackOrder: Array<keyof typeof impact.computed> = [
+      'uniqueFamiliesSupported',
+      'placementsConfirmed',
+      'activePartners',
+      'activeOpportunities',
+    ];
+    for (const key of fallbackOrder) {
+      if (homepageMetrics.length >= 4) break;
+      const v = impact.computed[key];
+      if (!v) continue;
+      homepageMetrics.push({
+        label: dict.pages.impact.metricLabels[key as keyof typeof dict.pages.impact.metricLabels] || String(key),
+        value: v.toLocaleString(locale),
+      });
+    }
+  }
   const t = dict.pages.home;
 
   return (
@@ -154,6 +183,31 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Verified impact band. Spec §3: hide entirely when there are
+          no figures — no fabricated numbers. */}
+      {homepageMetrics.length > 0 && (
+        <section>
+          <div className="container-page py-14 md:py-16 flex flex-col gap-6">
+            <div className="flex items-end justify-between flex-wrap gap-3">
+              <h2 className="text-3xl md:text-[40px] font-extrabold tracking-[-0.02em] text-navy">
+                {dict.pages.impact.homepageHeading}
+              </h2>
+              <Link href={href('/impact')} className="text-[14px] font-bold text-navy hover:text-red underline decoration-red underline-offset-4">
+                {dict.pages.impact.homepageCtaLabel} →
+              </Link>
+            </div>
+            <ul className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {homepageMetrics.map((m) => (
+                <li key={m.label} className="bg-white border border-line rounded-2xl p-6 flex flex-col gap-1 text-center">
+                  <div className="text-[32px] md:text-[36px] font-extrabold text-red leading-none">{m.value}</div>
+                  <div className="text-[12px] uppercase tracking-wider font-bold text-slate/80">{m.label}</div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {/* Featured stories. Spec §7: hide the block entirely when there
           are no published featured stories — no empty carousel. */}

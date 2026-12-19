@@ -689,3 +689,83 @@ export function uploadStoryPhoto(
 export function deleteStoryPhoto(a: Authed, id: string) {
   return request<{ ok: true }>(a, 'DELETE', `/admin/stories/${encodeURIComponent(id)}/photo`);
 }
+
+// ─────────────────────────── Impact (PR-G) ─────────────────────────
+
+export interface ComputedImpactMetrics {
+  applicationsReceived: number;
+  uniqueFamiliesSupported: number;
+  referralsMade: number;
+  placementsConfirmed: number;
+  completedAssistance: number;
+  activeOpportunities: number;
+  activePartners: number;
+}
+
+export interface AdminManualMetric {
+  pk: string;
+  sk: string;
+  slug: string;
+  metricKey?: string;
+  value: number | string | null;
+  unit?: string;
+  source?: string;
+  reportingPeriodStart?: string;
+  reportingPeriodEnd?: string;
+  attestedBy?: string;
+  verifiedAt?: string;
+  internalExplanation?: string;
+  publicVisible: boolean;
+  displayOrder?: number;
+}
+
+export function getComputedImpact(a: Authed) {
+  return request<{ computedAt: string; metrics: ComputedImpactMetrics }>(
+    a,
+    'GET',
+    '/admin/impact/computed',
+  );
+}
+
+export function listManualMetrics(a: Authed) {
+  return request<{ items: AdminManualMetric[]; i18n: Array<Record<string, unknown>> }>(
+    a,
+    'GET',
+    '/admin/impact/manual',
+  );
+}
+
+export function createManualMetric(
+  a: Authed,
+  body: {
+    slug: string;
+    value: number | string | null;
+    unit?: string;
+    source?: string;
+    reportingPeriodStart?: string;
+    reportingPeriodEnd?: string;
+    attestedBy?: string;
+    verifiedAt?: string;
+    internalExplanation?: string;
+    publicVisible?: boolean;
+    displayOrder?: number;
+    i18n?: Partial<Record<'en' | 'ru' | 'es', { label?: string; context?: string }>>;
+  },
+) {
+  return request<{ slug: string; item: AdminManualMetric }>(a, 'POST', '/admin/impact/manual', body);
+}
+
+export function patchManualMetric(
+  a: Authed,
+  slug: string,
+  body: {
+    meta?: Partial<AdminManualMetric>;
+    i18n?: Partial<Record<'en' | 'ru' | 'es', { label?: string; context?: string }>>;
+  },
+) {
+  return request<{ ok: true }>(a, 'PATCH', `/admin/impact/manual/${encodeURIComponent(slug)}`, body);
+}
+
+export function deleteManualMetric(a: Authed, slug: string) {
+  return request<{ ok: true }>(a, 'DELETE', `/admin/impact/manual/${encodeURIComponent(slug)}`);
+}

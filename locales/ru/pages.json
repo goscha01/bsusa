@@ -496,6 +496,31 @@
     "successBackHome": "На главную",
     "successExplorePrograms": "Посмотреть программы"
   },
+  "impact": {
+    "metaTitle": "Наше проверенное воздействие — Better Start USA Foundation",
+    "metaDescription": "Измеренные результаты Better Start USA Foundation: семьи, которым оказана помощь; подтверждённые направления; активные партнёры.",
+    "heroEyebrow": "Воздействие",
+    "heroTitle": "Наше проверенное воздействие",
+    "heroIntro": "Каждая цифра здесь либо вычислена напрямую из наших рабочих записей, либо подтверждена именованным сотрудником со ссылкой на источник. Ничего не выдумано.",
+    "sectionComputedHeading": "Измерено по нашим записям",
+    "sectionAttestedHeading": "Подтверждено нашей командой",
+    "emptyHeading": "Показатели готовятся",
+    "emptyBody": "Мы публикуем только цифры, которые можем проверить. По мере накопления данных эта страница покажет актуальный срез.",
+    "metricLabels": {
+      "applicationsReceived": "Заявок получено",
+      "uniqueFamiliesSupported": "Семей, получивших помощь",
+      "referralsMade": "Направлений выдано",
+      "placementsConfirmed": "Подтверждённых мест",
+      "completedAssistance": "Завершённых случаев помощи",
+      "activeOpportunities": "Активных возможностей",
+      "activePartners": "Активных партнёров"
+    },
+    "lastUpdatedLabel": "Обновлено",
+    "sourceLabel": "Источник",
+    "reportingPeriodLabel": "Отчётный период",
+    "homepageHeading": "Наши результаты",
+    "homepageCtaLabel": "Подробная статистика"
+  },
   "stories": {
     "index": {
       "metaTitle": "Истории людей, которым мы помогли — Better Start USA Foundation",

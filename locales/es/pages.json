@@ -496,6 +496,31 @@
     "successBackHome": "Volver al inicio",
     "successExplorePrograms": "Ver los programas"
   },
+  "impact": {
+    "metaTitle": "Nuestro impacto verificado — Better Start USA Foundation",
+    "metaDescription": "Resultados medidos de Better Start USA Foundation: familias atendidas, colocaciones confirmadas, socios comunitarios activos.",
+    "heroEyebrow": "Impacto",
+    "heroTitle": "Nuestro impacto verificado",
+    "heroIntro": "Cada cifra aquí se calcula directamente de nuestros registros operativos o la atestigua un miembro del personal nombrado con una fuente documentada. Nada se fabrica.",
+    "sectionComputedHeading": "Medido a partir de nuestros registros",
+    "sectionAttestedHeading": "Informado por nuestro equipo",
+    "emptyHeading": "Las cifras de impacto se están preparando",
+    "emptyBody": "Solo publicamos números que podemos verificar. A medida que recopilemos suficientes datos, esta página mostrará la instantánea actual.",
+    "metricLabels": {
+      "applicationsReceived": "Solicitudes recibidas",
+      "uniqueFamiliesSupported": "Familias apoyadas",
+      "referralsMade": "Derivaciones realizadas",
+      "placementsConfirmed": "Colocaciones confirmadas",
+      "completedAssistance": "Asistencia completada",
+      "activeOpportunities": "Oportunidades activas",
+      "activePartners": "Socios comunitarios activos"
+    },
+    "lastUpdatedLabel": "Última actualización",
+    "sourceLabel": "Fuente",
+    "reportingPeriodLabel": "Período informado",
+    "homepageHeading": "Nuestro impacto",
+    "homepageCtaLabel": "Ver desglose completo"
+  },
   "stories": {
     "index": {
       "metaTitle": "Historias de las personas a quienes servimos — Better Start USA Foundation",

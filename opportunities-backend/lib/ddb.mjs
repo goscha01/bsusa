@@ -31,6 +31,7 @@ export const TABLES = {
   adminAudit: process.env.ADMIN_AUDIT_TABLE || '',
   stories: process.env.STORIES_TABLE || '',
   storyInvitations: process.env.STORY_INVITATIONS_TABLE || '',
+  impactMetrics: process.env.IMPACT_METRICS_TABLE || '',
 };
 
 /** Keys used inside the opportunities table. */

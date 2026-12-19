@@ -116,6 +116,8 @@ jobs:
         OPPORTUNITIES_TABLE: bsusa-opportunities-prod
         PARTNERS_TABLE: bsusa-partners-prod
         STORIES_TABLE: bsusa-stories-prod
+        APPLICATIONS_TABLE: bsusa-opp-applications-prod
+        IMPACT_METRICS_TABLE: bsusa-impact-metrics-prod
       run: npm run build
 
     - name: Deploy to S3

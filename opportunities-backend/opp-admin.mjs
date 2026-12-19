@@ -224,6 +224,20 @@ async function route(method, path, body, ctx) {
     return handleStoriesList(ctx);
   }
 
+  // /admin/impact
+  if (method === 'GET' && /^\/admin\/impact\/computed\/?$/.test(path)) {
+    return handleImpactComputed(ctx);
+  }
+  if (method === 'GET' && /^\/admin\/impact\/manual\/?$/.test(path)) {
+    return handleImpactManualList(ctx);
+  }
+  if (method === 'POST' && /^\/admin\/impact\/manual\/?$/.test(path)) {
+    return handleImpactManualCreate(body, ctx);
+  }
+  m = path.match(/^\/admin\/impact\/manual\/([^/]+)\/?$/);
+  if (method === 'PATCH' && m) return handleImpactManualPatch(m[1], body, ctx);
+  if (method === 'DELETE' && m) return handleImpactManualDelete(m[1], ctx);
+
   // /admin/audit
   if (method === 'GET' && /^\/admin\/audit\/?$/.test(path)) {
     return handleAuditList(ctx);
@@ -2807,6 +2821,295 @@ async function handleStoryDelete(id, body, ctx) {
   });
   fireRebuildDispatch(id, ctx, 'story:delete').catch(() => undefined);
   return reply(200, { ok: true, deletedRowCount: keys.length }, ctx.corsHeaders);
+}
+
+// ────────────────────────── impact handlers (PR-G) ────────────────
+
+/**
+ * GET /admin/impact/computed
+ *
+ * Returns live counts computed from existing records. These are the
+ * authoritative numbers for the public /impact page (they re-derive
+ * on every build). Exposed to the admin UI so the operator sees the
+ * current state when deciding what to publish alongside manual
+ * attested metrics.
+ *
+ * Counting rules (spec §2):
+ *  - applicationsReceived: all applications ever submitted (including
+ *    withdrawn / declined — it's a submission count, not success).
+ *  - uniqueFamiliesSupported: distinct applicants whose status reached
+ *    at least referred_to_partner. Approximates families (one per
+ *    application record; we don't dedupe by email to avoid surfacing
+ *    email as an attribute to the admin UI).
+ *  - referralsMade: applications that reached referred_to_partner or
+ *    beyond.
+ *  - placementsConfirmed: status=placement_confirmed (includes
+ *    pre-existing — spec §2 "may count toward verified impact when
+ *    assistance has actually been provided, regardless of whether they
+ *    consumed an opportunity slot").
+ *  - completedAssistance: status=completed.
+ *  - activeOpportunities: status in {open, limited, waitlist}.
+ *  - activePartners: published=true AND resourceType='partner'.
+ *
+ * The response excludes beneficiary identifiers — only aggregate counts.
+ */
+async function handleImpactComputed(ctx) {
+  const now = new Date().toISOString();
+  const [opps, apps, partners] = await Promise.all([
+    scanAll(TABLES.opportunities, { FilterExpression: 'sk = :meta', ExpressionAttributeValues: { ':meta': 'META' } }),
+    scanAll(TABLES.applications),
+    scanAll(TABLES.partners, { FilterExpression: 'sk = :meta', ExpressionAttributeValues: { ':meta': 'META' } }),
+  ]);
+
+  const activeStatuses = new Set(['open', 'limited', 'waitlist']);
+  const successStatuses = new Set([
+    'referred_to_partner',
+    'assessment_scheduled',
+    'placement_confirmed',
+    'service_in_progress',
+    'completed',
+  ]);
+
+  const applicationsReceived = apps.length;
+  const referralsMade = apps.filter((a) => successStatuses.has(a.currentStatus)).length;
+  const uniqueFamiliesSupported = referralsMade; // one row per application
+  const placementsConfirmed = apps.filter((a) => a.currentStatus === 'placement_confirmed').length;
+  const completedAssistance = apps.filter((a) => a.currentStatus === 'completed').length;
+  const activeOpportunities = opps.filter((o) => activeStatuses.has(o.status)).length;
+  const activePartners = partners.filter((p) => p.published === true && (p.resourceType || 'partner') === 'partner').length;
+
+  return reply(
+    200,
+    {
+      computedAt: now,
+      metrics: {
+        applicationsReceived,
+        uniqueFamiliesSupported,
+        referralsMade,
+        placementsConfirmed,
+        completedAssistance,
+        activeOpportunities,
+        activePartners,
+      },
+    },
+    ctx.corsHeaders,
+  );
+}
+
+async function scanAll(table, extra = {}) {
+  const items = [];
+  let lastKey;
+  do {
+    const res = await ddb.send(
+      new ScanCommand({ TableName: table, ExclusiveStartKey: lastKey, ...extra }),
+    );
+    for (const it of res.Items || []) items.push(it);
+    lastKey = res.LastEvaluatedKey;
+  } while (lastKey);
+  return items;
+}
+
+const MANUAL_METRIC_FIELDS = new Set([
+  'slug',
+  'metricKey',          // one of a controlled vocabulary or a free-form key
+  'value',              // number or string ("500+")
+  'unit',               // optional label like "families", "lessons"
+  'source',             // "Annual report 2026, p.14"
+  'reportingPeriodStart',
+  'reportingPeriodEnd',
+  'attestedBy',
+  'verifiedAt',
+  'internalExplanation', // admin-only; never public
+  'publicVisible',
+  'displayOrder',
+]);
+
+async function handleImpactManualList(ctx) {
+  const items = await scanAll(TABLES.impactMetrics, {
+    FilterExpression: 'sk = :meta',
+    ExpressionAttributeValues: { ':meta': 'META' },
+  });
+  // Include i18n rows too so the admin UI can edit translations.
+  const i18n = await scanAll(TABLES.impactMetrics, {
+    FilterExpression: 'begins_with(sk, :i)',
+    ExpressionAttributeValues: { ':i': 'I18N#' },
+  });
+  return reply(200, { items, i18n }, ctx.corsHeaders);
+}
+
+async function handleImpactManualCreate(body, ctx) {
+  if (!body?.slug) return reply(400, { error: 'missing_slug' }, ctx.corsHeaders);
+  const slug = cleanSlug(body.slug);
+  if (!slug) return reply(400, { error: 'invalid_slug' }, ctx.corsHeaders);
+  const now = new Date().toISOString();
+  const meta = {
+    pk: `METRIC#${slug}`,
+    sk: 'META',
+    slug,
+    metricKey: str(body.metricKey, 60),
+    value: body.value !== undefined ? body.value : null,
+    unit: str(body.unit, 40),
+    source: str(body.source, 500),
+    reportingPeriodStart: str(body.reportingPeriodStart, 10),
+    reportingPeriodEnd: str(body.reportingPeriodEnd, 10),
+    attestedBy: str(body.attestedBy, 254) || ctx.actorEmail,
+    verifiedAt: str(body.verifiedAt, 10) || now.slice(0, 10),
+    internalExplanation: str(body.internalExplanation, 2000),
+    publicVisible: body.publicVisible === true,
+    displayOrder: Number.isFinite(Number(body.displayOrder)) ? Number(body.displayOrder) : 0,
+    createdAt: now,
+    updatedAt: now,
+    createdBy: ctx.actorEmail,
+  };
+  try {
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLES.impactMetrics,
+        Item: meta,
+        ConditionExpression: 'attribute_not_exists(pk)',
+      }),
+    );
+  } catch (e) {
+    if (e?.name === 'ConditionalCheckFailedException') {
+      return reply(409, { error: 'already_exists' }, ctx.corsHeaders);
+    }
+    throw e;
+  }
+  // Seed i18n rows for all three locales if provided.
+  for (const loc of ['en', 'ru', 'es']) {
+    const raw = body?.i18n?.[loc];
+    if (!raw) continue;
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLES.impactMetrics,
+        Item: {
+          pk: `METRIC#${slug}`,
+          sk: `I18N#${loc}`,
+          label: str(raw.label, 160),
+          context: str(raw.context, 500),
+          updatedAt: now,
+        },
+      }),
+    );
+  }
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'impact_metric_create',
+    resourceType: 'impact_metric',
+    resourceId: slug,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+  if (meta.publicVisible) {
+    fireRebuildDispatch(slug, ctx, 'impact:create').catch(() => undefined);
+  }
+  return reply(201, { slug, item: meta }, ctx.corsHeaders);
+}
+
+async function handleImpactManualPatch(slug, body, ctx) {
+  const s = cleanSlug(slug);
+  if (!s) return reply(400, { error: 'invalid_slug' }, ctx.corsHeaders);
+  const metaPatch = body?.meta && typeof body.meta === 'object' ? body.meta : body || {};
+  const i18nPatch = body?.i18n && typeof body.i18n === 'object' ? body.i18n : null;
+  const now = new Date().toISOString();
+
+  const sets = ['updatedAt = :now'];
+  const values = { ':now': now };
+  const names = {};
+  for (const [k, v] of Object.entries(metaPatch)) {
+    if (!MANUAL_METRIC_FIELDS.has(k)) continue;
+    sets.push(`#${k} = :${k}`);
+    names[`#${k}`] = k;
+    values[`:${k}`] = typeof v === 'string' ? str(v, 2000) : v;
+  }
+  if (sets.length > 1) {
+    try {
+      await ddb.send(
+        new UpdateCommand({
+          TableName: TABLES.impactMetrics,
+          Key: { pk: `METRIC#${s}`, sk: 'META' },
+          UpdateExpression: `SET ${sets.join(', ')}`,
+          ExpressionAttributeNames: Object.keys(names).length ? names : undefined,
+          ExpressionAttributeValues: values,
+          ConditionExpression: 'attribute_exists(pk)',
+        }),
+      );
+    } catch (e) {
+      if (e?.name === 'ConditionalCheckFailedException') {
+        return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+      }
+      throw e;
+    }
+  }
+  if (i18nPatch) {
+    for (const [loc, record] of Object.entries(i18nPatch)) {
+      if (loc !== 'en' && loc !== 'ru' && loc !== 'es') continue;
+      if (!record || typeof record !== 'object') continue;
+      await ddb.send(
+        new PutCommand({
+          TableName: TABLES.impactMetrics,
+          Item: {
+            pk: `METRIC#${s}`,
+            sk: `I18N#${loc}`,
+            label: str(record.label, 160),
+            context: str(record.context, 500),
+            updatedAt: now,
+          },
+        }),
+      );
+    }
+  }
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'impact_metric_patch',
+    resourceType: 'impact_metric',
+    resourceId: s,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+  fireRebuildDispatch(s, ctx, 'impact:patch').catch(() => undefined);
+  return reply(200, { ok: true }, ctx.corsHeaders);
+}
+
+async function handleImpactManualDelete(slug, ctx) {
+  const s = cleanSlug(slug);
+  if (!s) return reply(400, { error: 'invalid_slug' }, ctx.corsHeaders);
+  let keys = [];
+  let lastKey;
+  do {
+    const page = await ddb.send(
+      new QueryCommand({
+        TableName: TABLES.impactMetrics,
+        KeyConditionExpression: 'pk = :pk',
+        ExpressionAttributeValues: { ':pk': `METRIC#${s}` },
+        ProjectionExpression: 'pk, sk',
+        ExclusiveStartKey: lastKey,
+      }),
+    );
+    for (const it of page.Items || []) keys.push({ pk: it.pk, sk: it.sk });
+    lastKey = page.LastEvaluatedKey;
+  } while (lastKey);
+  if (keys.length === 0) return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+  for (let n = 0; n < keys.length; n += 25) {
+    const chunk = keys.slice(n, n + 25);
+    await ddb.send(
+      new BatchWriteCommand({
+        RequestItems: {
+          [TABLES.impactMetrics]: chunk.map((k) => ({ DeleteRequest: { Key: { pk: k.pk, sk: k.sk } } })),
+        },
+      }),
+    );
+  }
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'impact_metric_delete',
+    resourceType: 'impact_metric',
+    resourceId: s,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+  fireRebuildDispatch(s, ctx, 'impact:delete').catch(() => undefined);
+  return reply(200, { ok: true }, ctx.corsHeaders);
 }
 
 // ────────────────────────── audit handler ──────────────────────────

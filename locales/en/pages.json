@@ -562,6 +562,31 @@
     "successBackHome": "Back to homepage",
     "successExplorePrograms": "Explore programs"
   },
+  "impact": {
+    "metaTitle": "Our verified impact — Better Start USA Foundation",
+    "metaDescription": "Measured outcomes from Better Start USA Foundation: families supported, placements confirmed, active community partners.",
+    "heroEyebrow": "Impact",
+    "heroTitle": "Our verified impact",
+    "heroIntro": "Every number here is either computed directly from our operational records or attested by a named staff member with a documented source. Nothing is fabricated.",
+    "sectionComputedHeading": "Measured from our records",
+    "sectionAttestedHeading": "Reported by our team",
+    "emptyHeading": "Impact figures are being prepared",
+    "emptyBody": "We publish only numbers we can verify. As we collect enough data, this page will show the current snapshot.",
+    "metricLabels": {
+      "applicationsReceived": "Applications received",
+      "uniqueFamiliesSupported": "Families supported",
+      "referralsMade": "Referrals made",
+      "placementsConfirmed": "Placements confirmed",
+      "completedAssistance": "Completed assistance",
+      "activeOpportunities": "Active opportunities",
+      "activePartners": "Active community partners"
+    },
+    "lastUpdatedLabel": "Last updated",
+    "sourceLabel": "Source",
+    "reportingPeriodLabel": "Reporting period",
+    "homepageHeading": "Our impact",
+    "homepageCtaLabel": "See the full breakdown"
+  },
   "stories": {
     "index": {
       "metaTitle": "Stories from the people we serve — Better Start USA Foundation",

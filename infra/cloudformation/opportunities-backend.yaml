@@ -221,6 +221,26 @@ Resources:
         - { Key: Env, Value: !Ref EnvName }
         - { Key: Component, Value: stories }
 
+  ImpactMetricsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "bsusa-impact-metrics-${EnvName}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env, Value: !Ref EnvName }
+        - { Key: Component, Value: impact }
+
   StoryPhotosBucket:
     Type: AWS::S3::Bucket
     DeletionPolicy: Retain
@@ -411,6 +431,7 @@ Resources:
                   - !GetAtt StoriesTable.Arn
                   - !Sub "${StoriesTable.Arn}/index/*"
                   - !GetAtt StoryInvitationsTable.Arn
+                  - !GetAtt ImpactMetricsTable.Arn
               # TransactWriteItems is a separate action and requires *all*
               # participant tables in the Resource list.
               - Effect: Allow
@@ -556,6 +577,7 @@ Resources:
           STORIES_TABLE: !Ref StoriesTable
           STORY_INVITATIONS_TABLE: !Ref StoryInvitationsTable
           STORY_PHOTOS_BUCKET: !Ref StoryPhotosBucket
+          IMPACT_METRICS_TABLE: !Ref ImpactMetricsTable
           ALLOWED_ORIGIN: !Join [",", !Ref AllowedOrigin]
           NOTIFY_FROM: !Ref NotifyFrom
           IP_HASH_SALT_SSM_PATH: !Sub "/bsusa/opp/${EnvName}/ip_hash_salt"
