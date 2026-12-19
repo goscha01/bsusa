@@ -59,10 +59,24 @@ import {
   EMAIL_RE,
   sanitizeFormSchema,
 } from './lib/validate.mjs';
-import { newInvitationToken, CONSENT_VERSION, INVITATION_TTL_DAYS } from './lib/stories.mjs';
+import {
+  newInvitationToken,
+  CONSENT_VERSION,
+  INVITATION_TTL_DAYS,
+  isJpegBuffer,
+  stripJpegMetadata,
+} from './lib/stories.mjs';
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
+import {
+  S3Client,
+  PutObjectCommand,
+  DeleteObjectCommand,
+  ListObjectsV2Command,
+  DeleteObjectsCommand,
+} from '@aws-sdk/client-s3';
 
 const ses = new SESClient({});
+const s3 = new S3Client({});
 
 export async function handler(event) {
   const corsHeaders = cors(event);
@@ -192,6 +206,11 @@ async function route(method, path, body, ctx) {
   }
   m = path.match(/^\/admin\/stories\/invitations\/([A-Za-z0-9_-]+)\/?$/);
   if (method === 'DELETE' && m) return handleStoryInvitationRevoke(m[1], ctx);
+
+  // /admin/stories/{id}/photo — upload or remove the published photo
+  m = path.match(/^\/admin\/stories\/([^/]+)\/photo\/?$/);
+  if (method === 'POST' && m) return handleStoryPhotoUpload(m[1], body, ctx);
+  if (method === 'DELETE' && m) return handleStoryPhotoDelete(m[1], ctx);
 
   // /admin/stories/{id}
   m = path.match(/^\/admin\/stories\/([^/]+)\/(publish|unpublish|revoke|feature|unfeature|anonymize)\/?$/);
@@ -2449,10 +2468,15 @@ async function handleStoryAction(id, verb, body, ctx) {
       new UpdateCommand({
         TableName: TABLES.stories,
         Key: key,
-        UpdateExpression: 'SET publicationStatus = :s, unpublishedAt = :now, updatedAt = :now',
+        UpdateExpression: 'SET publicationStatus = :s, unpublishedAt = :now, updatedAt = :now REMOVE publicPhotoUrl',
         ExpressionAttributeValues: { ':s': 'draft', ':now': now },
       }),
     );
+    // Remove the public derivative so unpublish actually makes the
+    // photo unreachable within the rebuild window.
+    s3.send(
+      new DeleteObjectCommand({ Bucket: process.env.STORY_PHOTOS_BUCKET, Key: `published/${id}/photo.jpg` }),
+    ).catch(() => undefined);
   } else if (verb === 'revoke') {
     const reason = str(body?.reason, 500);
     const entry = { at: now, by: ctx.actorEmail, reason, scope: meta.publicationScope || {} };
@@ -2462,10 +2486,13 @@ async function handleStoryAction(id, verb, body, ctx) {
         TableName: TABLES.stories,
         Key: key,
         UpdateExpression:
-          'SET publicationStatus = :s, revokedAt = :now, updatedAt = :now, revocationLog = :log',
+          'SET publicationStatus = :s, revokedAt = :now, updatedAt = :now, revocationLog = :log REMOVE publicPhotoUrl',
         ExpressionAttributeValues: { ':s': 'revoked', ':now': now, ':log': log },
       }),
     );
+    // Revoke is terminal — remove the public derivative AND the private
+    // original per spec §6 (revocation removes published content).
+    deleteAllStoryPhotos(id).catch(() => undefined);
   } else if (verb === 'feature') {
     const order = Number.isFinite(Number(body?.featuredOrder)) ? Number(body.featuredOrder) : 0;
     await ddb.send(
@@ -2522,6 +2549,219 @@ async function handleStoryAction(id, verb, body, ctx) {
   return reply(200, { ok: true }, ctx.corsHeaders);
 }
 
+/**
+ * POST /admin/stories/{id}/photo
+ *
+ * Body: { photoBase64, contentType, filename }
+ *
+ * - Rejects unless the story has consentPublishPhoto=true + isMinor=false
+ *   (minors never get a photo, regardless of other flags).
+ * - JPEG only. First-byte check + content-type check.
+ * - Max 7 MB post-decode (API Gateway HTTP v2 body cap is ~10 MB; base64
+ *   inflates by ~33%, so 7 MB raw is the realistic ceiling).
+ * - Writes the EXIF-stripped original to `originals/<id>/<timestamp>-<filename>`
+ *   (private — no bucket-policy allow for this prefix).
+ * - Writes the public derivative to `published/<id>/photo.jpg` (bucket
+ *   policy exposes `published/*` for public read).
+ * - Records publicPhotoUrl on the story META.
+ *
+ * Phase-2 scope: no resizing. Admins are expected to upload reasonable
+ * dimensions. Spec: validate type + size, remove EXIF.
+ */
+async function handleStoryPhotoUpload(id, body, ctx) {
+  if (!body?.photoBase64) {
+    return reply(400, { error: 'missing_photo' }, ctx.corsHeaders);
+  }
+  const bucket = process.env.STORY_PHOTOS_BUCKET;
+  if (!bucket) return reply(500, { error: 'bucket_not_configured' }, ctx.corsHeaders);
+
+  const contentType = String(body.contentType || '').toLowerCase();
+  if (contentType !== 'image/jpeg' && contentType !== 'image/jpg') {
+    return reply(400, { error: 'only_jpeg_supported' }, ctx.corsHeaders);
+  }
+
+  // Load story to enforce consent + minor policy.
+  const key = { pk: `STORY#${id}`, sk: 'META' };
+  const storyRes = await ddb.send(new GetCommand({ TableName: TABLES.stories, Key: key }));
+  if (!storyRes.Item) return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+  const story = storyRes.Item;
+  if (story.isMinor === true) {
+    return reply(409, { error: 'minor_photo_blocked' }, ctx.corsHeaders);
+  }
+  if (story.consentPublishPhoto !== true) {
+    return reply(409, { error: 'consent_missing_photo' }, ctx.corsHeaders);
+  }
+
+  let buf;
+  try {
+    buf = Buffer.from(body.photoBase64, 'base64');
+  } catch {
+    return reply(400, { error: 'invalid_base64' }, ctx.corsHeaders);
+  }
+  // Raw cap of 4.5 MB keeps the base64-encoded payload under Lambda's
+  // 6 MB synchronous-invocation body limit.
+  if (buf.length > 4.5 * 1024 * 1024) {
+    return reply(413, { error: 'photo_too_large' }, ctx.corsHeaders);
+  }
+  if (!isJpegBuffer(buf)) {
+    return reply(400, { error: 'not_jpeg' }, ctx.corsHeaders);
+  }
+
+  let stripped;
+  try {
+    stripped = stripJpegMetadata(buf);
+  } catch (e) {
+    console.error('exif_strip_failed', e?.message || e);
+    return reply(400, { error: 'invalid_jpeg' }, ctx.corsHeaders);
+  }
+
+  const now = new Date();
+  const ts = now.toISOString().replace(/[:.]/g, '-');
+  const safeName = String(body.filename || 'photo.jpg').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+  const originalKey = `originals/${id}/${ts}-${safeName}`;
+  const derivativeKey = `published/${id}/photo.jpg`;
+
+  try {
+    // Write original (private) — retention of the raw upload for audit.
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: originalKey,
+        Body: stripped,
+        ContentType: 'image/jpeg',
+        CacheControl: 'private, max-age=0, no-store',
+      }),
+    );
+    // Write public derivative. Same bytes (no resize this phase) but
+    // under a different prefix that the bucket policy exposes.
+    await s3.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: derivativeKey,
+        Body: stripped,
+        ContentType: 'image/jpeg',
+        CacheControl: 'public, max-age=300',
+      }),
+    );
+  } catch (e) {
+    console.error('photo_upload_s3_failed', e?.message || e);
+    return reply(500, { error: 'upload_failed' }, ctx.corsHeaders);
+  }
+
+  const publicUrl = `https://${bucket}.s3.amazonaws.com/${derivativeKey}`;
+  try {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLES.stories,
+        Key: key,
+        UpdateExpression: 'SET publicPhotoUrl = :u, photoOriginalKey = :o, photoUpdatedAt = :now, updatedAt = :now',
+        ExpressionAttributeValues: {
+          ':u': publicUrl,
+          ':o': originalKey,
+          ':now': now.toISOString(),
+        },
+      }),
+    );
+  } catch (e) {
+    console.error('photo_meta_update_failed', e?.message || e);
+    return reply(500, { error: 'meta_update_failed' }, ctx.corsHeaders);
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'story_photo_upload',
+    resourceType: 'story',
+    resourceId: id,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+
+  // If the story is published, fire a rebuild so the new photo URL
+  // appears in the static manifest. Draft/revoked stories aren't in the
+  // public manifest at all, so no rebuild needed.
+  if (story.publicationStatus === 'published') {
+    fireRebuildDispatch(id, ctx, 'story:photo_upload').catch(() => undefined);
+  }
+
+  return reply(200, { ok: true, publicUrl }, ctx.corsHeaders);
+}
+
+/**
+ * DELETE /admin/stories/{id}/photo
+ *
+ * Removes the public derivative (and the DDB reference). Keeps the
+ * private original for audit. Admin can re-upload a replacement.
+ */
+async function handleStoryPhotoDelete(id, ctx) {
+  const bucket = process.env.STORY_PHOTOS_BUCKET;
+  if (!bucket) return reply(500, { error: 'bucket_not_configured' }, ctx.corsHeaders);
+
+  const key = { pk: `STORY#${id}`, sk: 'META' };
+  const storyRes = await ddb.send(new GetCommand({ TableName: TABLES.stories, Key: key }));
+  if (!storyRes.Item) return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+
+  try {
+    await s3.send(
+      new DeleteObjectCommand({ Bucket: bucket, Key: `published/${id}/photo.jpg` }),
+    );
+  } catch (e) {
+    // Idempotent — missing object is fine.
+    if (e?.name !== 'NoSuchKey') console.error('photo_delete_s3_failed', e?.message || e);
+  }
+
+  try {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLES.stories,
+        Key: key,
+        UpdateExpression: 'REMOVE publicPhotoUrl SET updatedAt = :now',
+        ExpressionAttributeValues: { ':now': new Date().toISOString() },
+      }),
+    );
+  } catch (e) {
+    console.error('photo_meta_remove_failed', e?.message || e);
+    return reply(500, { error: 'meta_update_failed' }, ctx.corsHeaders);
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'story_photo_delete',
+    resourceType: 'story',
+    resourceId: id,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+
+  if (storyRes.Item.publicationStatus === 'published') {
+    fireRebuildDispatch(id, ctx, 'story:photo_delete').catch(() => undefined);
+  }
+
+  return reply(200, { ok: true }, ctx.corsHeaders);
+}
+
+/**
+ * Helper: delete all S3 objects under a story's originals + published
+ * prefixes. Called on hard-delete and revoke. Idempotent.
+ */
+async function deleteAllStoryPhotos(storyId) {
+  const bucket = process.env.STORY_PHOTOS_BUCKET;
+  if (!bucket) return;
+  for (const prefix of [`published/${storyId}/`, `originals/${storyId}/`]) {
+    try {
+      const list = await s3.send(
+        new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix }),
+      );
+      const keys = (list.Contents || []).map((o) => ({ Key: o.Key }));
+      if (keys.length === 0) continue;
+      await s3.send(
+        new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys, Quiet: true } }),
+      );
+    } catch (e) {
+      console.error('story_photos_cleanup_failed', prefix, e?.message || e);
+    }
+  }
+}
+
 async function handleStoryDelete(id, body, ctx) {
   if (body?.confirm !== 'delete') {
     return reply(400, { error: 'confirmation_required' }, ctx.corsHeaders);
@@ -2553,6 +2793,9 @@ async function handleStoryDelete(id, body, ctx) {
       }),
     );
   }
+
+  // Remove any S3 photos along with the DDB rows.
+  deleteAllStoryPhotos(id).catch(() => undefined);
 
   await writeAudit({
     actorEmail: ctx.actorEmail,

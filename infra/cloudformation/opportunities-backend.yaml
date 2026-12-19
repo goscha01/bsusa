@@ -221,6 +221,49 @@ Resources:
         - { Key: Env, Value: !Ref EnvName }
         - { Key: Component, Value: stories }
 
+  StoryPhotosBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "bsusa-story-photos-${EnvName}"
+      # Admin Lambda strips EXIF server-side before write. Originals land
+      # under `originals/` (never publicly readable); published
+      # derivatives land under `published/` (publicly readable via the
+      # bucket policy below — no CloudFront needed, we serve directly).
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: !Ref AllowedOrigin
+            AllowedMethods: [GET, HEAD]
+            AllowedHeaders: ["*"]
+            MaxAge: 3600
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env, Value: !Ref EnvName }
+        - { Key: Component, Value: stories }
+
+  StoryPhotosBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref StoryPhotosBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: PublishedDerivativesPublicRead
+            Effect: Allow
+            Principal: "*"
+            Action: s3:GetObject
+            Resource: !Sub "${StoryPhotosBucket.Arn}/published/*"
+
   StoryInvitationsTable:
     Type: AWS::DynamoDB::Table
     DeletionPolicy: Retain
@@ -377,6 +420,19 @@ Resources:
                   - !GetAtt OpportunitiesTable.Arn
                   - !GetAtt ApplicationsTable.Arn
                   - !GetAtt AdminAuditTable.Arn
+        - PolicyName: s3-story-photos
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                  - s3:DeleteObject
+                  - s3:ListBucket
+                Resource:
+                  - !GetAtt StoryPhotosBucket.Arn
+                  - !Sub "${StoryPhotosBucket.Arn}/*"
         - PolicyName: ses
           PolicyDocument:
             Version: "2012-10-17"
@@ -499,6 +555,7 @@ Resources:
           ADMIN_AUDIT_TABLE: !Ref AdminAuditTable
           STORIES_TABLE: !Ref StoriesTable
           STORY_INVITATIONS_TABLE: !Ref StoryInvitationsTable
+          STORY_PHOTOS_BUCKET: !Ref StoryPhotosBucket
           ALLOWED_ORIGIN: !Join [",", !Ref AllowedOrigin]
           NOTIFY_FROM: !Ref NotifyFrom
           IP_HASH_SALT_SSM_PATH: !Sub "/bsusa/opp/${EnvName}/ip_hash_salt"

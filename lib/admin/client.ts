@@ -672,3 +672,20 @@ export function storyAction(
 export function deleteStory(a: Authed, id: string) {
   return request<{ ok: true }>(a, 'DELETE', `/admin/stories/${encodeURIComponent(id)}`, { confirm: 'delete' });
 }
+
+export function uploadStoryPhoto(
+  a: Authed,
+  id: string,
+  body: { photoBase64: string; contentType: string; filename: string },
+) {
+  return request<{ ok: true; publicUrl: string }>(
+    a,
+    'POST',
+    `/admin/stories/${encodeURIComponent(id)}/photo`,
+    body,
+  );
+}
+
+export function deleteStoryPhoto(a: Authed, id: string) {
+  return request<{ ok: true }>(a, 'DELETE', `/admin/stories/${encodeURIComponent(id)}/photo`);
+}

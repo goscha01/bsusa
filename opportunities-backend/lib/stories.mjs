@@ -134,3 +134,63 @@ export function applyMinorOverrides(data) {
     consentPublishPhoto: false,
   };
 }
+
+// ────────────────────────── JPEG EXIF strip ────────────────────────
+//
+// Pure-JS JPEG parser that strips EXIF (APP1), Photoshop (APP13), and
+// Adobe (APP14) markers. Smaller + safer than pulling in `sharp` for
+// the Lambda bundle. Only JPEG is supported — admin UI rejects other
+// types client-side AND server-side.
+//
+// References:
+//   - JPEG spec ISO/IEC 10918-1, segment markers 0xFFXX
+//   - APP1 = 0xFFE1 carries EXIF (and XMP); APP13 = 0xFFED carries IPTC
+//   - APP14 = 0xFFEE carries Adobe metadata including color transform
+//   - SOS = 0xFFDA begins compressed image data; stop parsing markers
+//     and copy the rest verbatim.
+//
+// Throws on malformed JPEG. Returns a Buffer with the stripped bytes.
+
+export function isJpegBuffer(buf) {
+  return buf && buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+}
+
+export function stripJpegMetadata(buf) {
+  if (!isJpegBuffer(buf)) throw new Error('not_jpeg');
+  const out = [0xff, 0xd8]; // SOI
+  let i = 2;
+  const KILL = new Set([0xe1 /* APP1 EXIF */, 0xed /* APP13 */, 0xee /* APP14 */]);
+  while (i < buf.length) {
+    if (buf[i] !== 0xff) throw new Error('bad_marker');
+    let marker = buf[i + 1];
+    // Fill bytes: skip 0xFF padding before next marker.
+    while (marker === 0xff) {
+      i += 1;
+      marker = buf[i + 1];
+    }
+    // Start-of-scan — copy the rest verbatim (compressed image data).
+    if (marker === 0xda) {
+      for (let j = i; j < buf.length; j++) out.push(buf[j]);
+      break;
+    }
+    // Markers without a length payload (RST0..RST7, SOI, EOI, TEM).
+    if (marker === 0x00 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) {
+      out.push(0xff, marker);
+      i += 2;
+      continue;
+    }
+    // Everything else has a 16-bit big-endian segment length (inclusive).
+    if (i + 4 > buf.length) throw new Error('truncated_segment');
+    const segLen = (buf[i + 2] << 8) | buf[i + 3];
+    if (segLen < 2) throw new Error('bad_segment_length');
+    if (i + 2 + segLen > buf.length) throw new Error('segment_exceeds_buffer');
+    if (KILL.has(marker)) {
+      // Drop the whole segment (marker + length + payload).
+      i += 2 + segLen;
+      continue;
+    }
+    for (let j = i; j < i + 2 + segLen; j++) out.push(buf[j]);
+    i += 2 + segLen;
+  }
+  return Buffer.from(out);
+}

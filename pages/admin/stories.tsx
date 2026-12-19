@@ -13,6 +13,8 @@ import {
   patchStory,
   storyAction,
   deleteStory,
+  uploadStoryPhoto,
+  deleteStoryPhoto,
   type AdminStory,
   type AdminStoryInvitation,
 } from '../../lib/admin/client';
@@ -495,6 +497,8 @@ function StoryEditor({ id }: { id: string }) {
         </div>
       </form>
 
+      <PhotoSection meta={meta} onChange={reload} setFeedback={setFeedback} />
+
       <section className="bg-white border border-red/30 rounded-2xl p-5 flex flex-col gap-2">
         <h3 className="text-sm font-extrabold text-red">Danger zone</h3>
         <p className="text-[12px] text-slate">Permanent deletion removes all rows under this story id. Prefer Anonymize or Revoke unless the record was created by mistake.</p>
@@ -502,6 +506,106 @@ function StoryEditor({ id }: { id: string }) {
       </section>
     </div>
   );
+}
+
+function PhotoSection({ meta, onChange, setFeedback }: { meta: AdminStory; onChange: () => Promise<void>; setFeedback: (f: { kind: 'ok' | 'err'; text: string } | null) => void }) {
+  const authed = useAuthed();
+  const id = meta.pk.slice('STORY#'.length);
+  const [busy, setBusy] = useState(false);
+  const canPublish = !meta.isMinor && meta.consentPublishPhoto === true;
+
+  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    if (!/^image\/jpe?g$/i.test(file.type)) {
+      setFeedback({ kind: 'err', text: 'Photo must be a JPEG (.jpg / .jpeg). The backend EXIF-strips server-side; PNG / HEIC are rejected.' });
+      return;
+    }
+    if (file.size > 4.5 * 1024 * 1024) {
+      setFeedback({ kind: 'err', text: `Photo is ${(file.size / 1024 / 1024).toFixed(1)} MB — max is 4.5 MB (Lambda request-body limit after base64 encoding).` });
+      return;
+    }
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const buf = await file.arrayBuffer();
+      const b64 = arrayBufferToBase64(buf);
+      await uploadStoryPhoto(authed, id, { photoBase64: b64, contentType: 'image/jpeg', filename: file.name });
+      setFeedback({ kind: 'ok', text: 'Photo uploaded. EXIF stripped. The public derivative is live immediately; static HTML updates on the next rebuild.' });
+      await onChange();
+    } catch (ex) {
+      const err = (ex as { error?: string }).error || 'unknown';
+      setFeedback({ kind: 'err', text:
+        err === 'consent_missing_photo' ? 'Beneficiary did not consent to photo publication.'
+        : err === 'minor_photo_blocked' ? 'Cannot upload: this story is about a child; photos are permanently blocked.'
+        : err === 'not_jpeg' ? 'File is not a valid JPEG (magic-byte check failed).'
+        : err === 'photo_too_large' ? 'Photo exceeds 7 MB.'
+        : `Upload failed: ${err}`,
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onRemove() {
+    if (!confirm('Remove the published photo? The private original is retained for audit.')) return;
+    setBusy(true);
+    try {
+      await deleteStoryPhoto(authed, id);
+      setFeedback({ kind: 'ok', text: 'Photo removed from the public site.' });
+      await onChange();
+    } catch (ex) {
+      setFeedback({ kind: 'err', text: `Remove failed: ${(ex as { error?: string }).error || 'unknown'}` });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="bg-white border border-line rounded-2xl p-6 flex flex-col gap-4">
+      <h2 className="text-lg font-extrabold text-navy">Photograph</h2>
+      {!canPublish ? (
+        <p className="text-[13px] text-slate">
+          Photo uploads are {meta.isMinor ? 'permanently blocked for stories about children' : 'unavailable because the beneficiary did not consent to photo publication'}. No upload surface shown.
+        </p>
+      ) : (
+        <>
+          <p className="text-[12px] text-slate">JPEG only, max 4.5 MB. The backend removes EXIF metadata (GPS, device info) before writing. Private original is retained for audit; public derivative is removed on unpublish or revoke.</p>
+          {meta.publicPhotoUrl && (
+            <div className="flex items-start gap-4 bg-mist p-3 rounded-xl">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={meta.publicPhotoUrl} alt="" className="w-32 h-32 object-cover rounded-lg" />
+              <div className="flex flex-col gap-2 min-w-0">
+                <div className="text-[12px] uppercase tracking-wider font-bold text-slate/80">Public URL</div>
+                <a href={meta.publicPhotoUrl} target="_blank" rel="noopener noreferrer" className="text-[12px] text-navy underline break-all">{meta.publicPhotoUrl}</a>
+                <button type="button" onClick={onRemove} disabled={busy} className="btn-outline inline-flex items-center gap-2 border-red/30 text-red disabled:opacity-60 self-start">
+                  <Trash2 className="w-4 h-4" /> Remove photo
+                </button>
+              </div>
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <label className="btn-primary inline-flex items-center gap-2 cursor-pointer">
+              {busy ? <><Loader2 className="w-4 h-4 animate-spin" />Uploading…</> : meta.publicPhotoUrl ? 'Replace photo' : 'Upload photo'}
+              <input type="file" accept="image/jpeg" onChange={onPick} className="hidden" disabled={busy} />
+            </label>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+function arrayBufferToBase64(buf: ArrayBuffer): string {
+  // Chunked base64 to avoid stack overflow on large files.
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunk)));
+  }
+  return btoa(binary);
 }
 
 function KV({ k, v, multiline }: { k: string; v?: string | number | null; multiline?: boolean }) {
