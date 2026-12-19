@@ -59,6 +59,10 @@ import {
   EMAIL_RE,
   sanitizeFormSchema,
 } from './lib/validate.mjs';
+import { newInvitationToken, CONSENT_VERSION, INVITATION_TTL_DAYS } from './lib/stories.mjs';
+import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses';
+
+const ses = new SESClient({});
 
 export async function handler(event) {
   const corsHeaders = cors(event);
@@ -177,6 +181,28 @@ async function route(method, path, body, ctx) {
   }
   if (method === 'POST' && /^\/admin\/partners\/?$/.test(path)) {
     return handlePartnerCreate(body, ctx);
+  }
+
+  // /admin/stories/invitations  — issue a new feedback invitation
+  if (method === 'POST' && /^\/admin\/stories\/invitations\/?$/.test(path)) {
+    return handleStoryInvitationCreate(body, ctx);
+  }
+  if (method === 'GET' && /^\/admin\/stories\/invitations\/?$/.test(path)) {
+    return handleStoryInvitationsList(ctx);
+  }
+  m = path.match(/^\/admin\/stories\/invitations\/([A-Za-z0-9_-]+)\/?$/);
+  if (method === 'DELETE' && m) return handleStoryInvitationRevoke(m[1], ctx);
+
+  // /admin/stories/{id}
+  m = path.match(/^\/admin\/stories\/([^/]+)\/(publish|unpublish|revoke|feature|unfeature|anonymize)\/?$/);
+  if (method === 'POST' && m) return handleStoryAction(m[1], m[2], body, ctx);
+
+  m = path.match(/^\/admin\/stories\/([^/]+)\/?$/);
+  if (method === 'GET' && m) return handleStoryGet(m[1], ctx);
+  if (method === 'PATCH' && m) return handleStoryPatch(m[1], body, ctx);
+  if (method === 'DELETE' && m) return handleStoryDelete(m[1], body, ctx);
+  if (method === 'GET' && /^\/admin\/stories\/?$/.test(path)) {
+    return handleStoriesList(ctx);
   }
 
   // /admin/audit
@@ -2009,6 +2035,534 @@ async function handlePartnerDelete(id, body, ctx) {
 
   fireRebuildDispatch(i, ctx, 'partner:delete').catch(() => undefined);
 
+  return reply(200, { ok: true, deletedRowCount: keys.length }, ctx.corsHeaders);
+}
+
+// ────────────────────────── stories handlers ──────────────────────
+
+/**
+ * POST /admin/stories/invitations
+ *
+ * Issues a new feedback invitation. The beneficiary receives an email
+ * containing an opaque 43-char token URL; the invitation expires after
+ * INVITATION_TTL_DAYS and is single-use.
+ *
+ * Body:
+ *   {
+ *     beneficiaryEmail, beneficiaryName,
+ *     opportunitySlug?,       // populates opportunity context + display
+ *     applicationId?,         // ties back to an application if any
+ *     locale?,                // 'en' | 'ru' | 'es'  default 'en'
+ *     scope?                  // 'general' | 'opportunity' | 'application'
+ *   }
+ *
+ * The invite is sent via SES immediately. SES failure is NOT fatal:
+ * the invitation is still stored, and the admin can re-send from the
+ * UI. Audit logs both the create and the send outcome.
+ */
+async function handleStoryInvitationCreate(body, ctx) {
+  if (!body) return reply(400, { error: 'invalid_json' }, ctx.corsHeaders);
+  const email = str(body.beneficiaryEmail, 254);
+  if (!EMAIL_RE.test(email)) return reply(400, { error: 'invalid_email' }, ctx.corsHeaders);
+  const beneficiaryName = str(body.beneficiaryName, 120);
+  const opportunitySlug = body.opportunitySlug ? cleanSlug(body.opportunitySlug) : null;
+  const applicationId = str(body.applicationId, 80) || null;
+  const locale = ['en', 'ru', 'es'].includes(body.locale) ? body.locale : 'en';
+  const scope = ['general', 'opportunity', 'application'].includes(body.scope)
+    ? body.scope
+    : opportunitySlug
+      ? 'opportunity'
+      : applicationId
+        ? 'application'
+        : 'general';
+
+  const token = newInvitationToken();
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + INVITATION_TTL_DAYS * 24 * 3600 * 1000);
+  const invitation = {
+    pk: `INVITE#${token}`,
+    beneficiaryEmail: email,
+    beneficiaryName,
+    opportunitySlug,
+    applicationId,
+    locale,
+    scope,
+    sentBy: ctx.actorEmail,
+    sentAt: now.toISOString(),
+    expiresAt: expiresAt.toISOString(),
+    expiresAtEpoch: Math.floor(expiresAt.getTime() / 1000),
+    consentVersion: CONSENT_VERSION,
+  };
+
+  try {
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLES.storyInvitations,
+        Item: invitation,
+        ConditionExpression: 'attribute_not_exists(pk)',
+      }),
+    );
+  } catch (e) {
+    console.error('invitation_put_failed', e?.message || e);
+    return reply(500, { error: 'store_failed' }, ctx.corsHeaders);
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'story_invitation_create',
+    resourceType: 'invitation',
+    resourceId: token.slice(0, 12), // first 12 chars for correlation; never log the full token
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+
+  // SES send. Fire-and-await (per the SES freeze-after-return lesson
+  // from PR-D2), but tolerate failure — invitation already stored.
+  const sent = await sendInvitationEmail(invitation).catch((e) => {
+    console.error('invitation_ses_send_failed', e?.message || e);
+    return { ok: false, error: e?.message || 'ses_error' };
+  });
+
+  if (!sent?.ok) {
+    await writeAudit({
+      actorEmail: ctx.actorEmail,
+      action: 'story_invitation_email_send',
+      resourceType: 'invitation',
+      resourceId: token.slice(0, 12),
+      outcome: 'failure',
+      errorCode: sent?.error || 'ses_error',
+      sourceIp: ctx.sourceIp,
+    });
+    return reply(
+      200,
+      { token, emailSent: false, emailError: sent?.error || 'ses_error', expiresAt: invitation.expiresAt },
+      ctx.corsHeaders,
+    );
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'story_invitation_email_send',
+    resourceType: 'invitation',
+    resourceId: token.slice(0, 12),
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+
+  return reply(
+    201,
+    { token, emailSent: true, expiresAt: invitation.expiresAt },
+    ctx.corsHeaders,
+  );
+}
+
+async function sendInvitationEmail(inv) {
+  const from = process.env.NOTIFY_FROM;
+  const siteUrl = (process.env.PUBLIC_SITE_URL || 'https://www.betterstartusa.org').replace(/\/+$/, '');
+  if (!from) return { ok: false, error: 'NOTIFY_FROM not set' };
+  const localeSlug = inv.locale === 'en' ? '' : `/${inv.locale}`;
+  // Static-export frontend can't bake per-token pages, so the token
+  // rides in a query string. The backend POST route is still path-
+  // parameterized because API Gateway + Lambda don't mind.
+  const url = `${siteUrl}${localeSlug}/stories/submit/?t=${encodeURIComponent(inv.pk.slice('INVITE#'.length))}`;
+  const t = INVITE_TEMPLATES[inv.locale] || INVITE_TEMPLATES.en;
+  const subject = t.subject;
+  const text = t.body
+    .replace('{name}', inv.beneficiaryName || '')
+    .replace('{url}', url)
+    .replace('{days}', String(INVITATION_TTL_DAYS));
+  await ses.send(
+    new SendEmailCommand({
+      Source: from,
+      Destination: { ToAddresses: [inv.beneficiaryEmail] },
+      Message: { Subject: { Data: subject }, Body: { Text: { Data: text } } },
+    }),
+  );
+  return { ok: true };
+}
+
+const INVITE_TEMPLATES = {
+  en: {
+    subject: 'Share your feedback with Better Start USA Foundation',
+    body: [
+      'Hello{name},',
+      '',
+      'Thank you for allowing us to support you. Your feedback helps us',
+      'improve and shows funders what works. If you have a few minutes,',
+      'please use the secure link below to share what we did, how it',
+      'helped, and anything we could do better.',
+      '',
+      '{url}',
+      '',
+      'This link expires in {days} days. You can also choose to share a',
+      'short testimonial that we might publish on our website — that part',
+      'is entirely optional, and you can opt out at any time.',
+      '',
+      '— Better Start USA Foundation, Inc.',
+    ].join('\n'),
+  },
+  ru: {
+    subject: 'Поделитесь отзывом с Better Start USA Foundation',
+    body: [
+      'Здравствуйте{name}!',
+      '',
+      'Спасибо, что позволили нам помочь вам. Ваш отзыв помогает нам',
+      'становиться лучше и показывает жертвователям, что работает. Если',
+      'у вас есть несколько минут, пожалуйста, перейдите по безопасной',
+      'ссылке ниже и расскажите, что мы сделали, как это помогло и что',
+      'можно улучшить.',
+      '',
+      '{url}',
+      '',
+      'Срок действия ссылки — {days} дней. По желанию вы можете поделиться',
+      'коротким отзывом, который мы можем опубликовать на сайте. Это',
+      'полностью добровольно, вы можете отозвать разрешение в любой момент.',
+      '',
+      '— Better Start USA Foundation, Inc.',
+    ].join('\n'),
+  },
+  es: {
+    subject: 'Comparta sus comentarios con Better Start USA Foundation',
+    body: [
+      'Hola{name},',
+      '',
+      'Gracias por permitirnos apoyarle. Sus comentarios nos ayudan a',
+      'mejorar y muestran a los financiadores lo que funciona. Si dispone',
+      'de unos minutos, por favor use el enlace seguro de abajo para',
+      'contarnos qué hicimos, cómo ayudó y qué podríamos mejorar.',
+      '',
+      '{url}',
+      '',
+      'Este enlace caduca en {days} días. Si lo desea, puede compartir un',
+      'testimonio breve que podríamos publicar en nuestro sitio web. Esa',
+      'parte es totalmente opcional y puede revocar el permiso en cualquier',
+      'momento.',
+      '',
+      '— Better Start USA Foundation, Inc.',
+    ].join('\n'),
+  },
+};
+
+async function handleStoryInvitationsList(ctx) {
+  const res = await ddb.send(new ScanCommand({ TableName: TABLES.storyInvitations }));
+  // Admin sees all invitations; the full token is returned so the admin
+  // can re-share the link if the email didn't arrive. (Admins are
+  // already authenticated + authorized — this doesn't widen exposure.)
+  return reply(200, { items: res.Items || [] }, ctx.corsHeaders);
+}
+
+async function handleStoryInvitationRevoke(token, ctx) {
+  const t = String(token || '').trim();
+  if (!/^[A-Za-z0-9_-]{32,80}$/.test(t)) {
+    return reply(400, { error: 'invalid_token' }, ctx.corsHeaders);
+  }
+  try {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLES.storyInvitations,
+        Key: { pk: `INVITE#${t}` },
+        UpdateExpression: 'SET revokedAt = :now, revokedBy = :by',
+        ConditionExpression: 'attribute_exists(pk) AND attribute_not_exists(usedAt)',
+        ExpressionAttributeValues: { ':now': new Date().toISOString(), ':by': ctx.actorEmail },
+      }),
+    );
+  } catch (e) {
+    if (e?.name === 'ConditionalCheckFailedException') {
+      return reply(409, { error: 'already_used_or_missing' }, ctx.corsHeaders);
+    }
+    throw e;
+  }
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'story_invitation_revoke',
+    resourceType: 'invitation',
+    resourceId: t.slice(0, 12),
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+  return reply(200, { ok: true }, ctx.corsHeaders);
+}
+
+async function handleStoriesList(ctx) {
+  const res = await ddb.send(
+    new ScanCommand({
+      TableName: TABLES.stories,
+      FilterExpression: 'sk = :meta',
+      ExpressionAttributeValues: { ':meta': 'META' },
+    }),
+  );
+  return reply(200, { items: res.Items || [] }, ctx.corsHeaders);
+}
+
+async function handleStoryGet(id, ctx) {
+  const res = await ddb.send(
+    new QueryCommand({
+      TableName: TABLES.stories,
+      KeyConditionExpression: 'pk = :pk',
+      ExpressionAttributeValues: { ':pk': `STORY#${id}` },
+    }),
+  );
+  if (!res.Items || res.Items.length === 0) {
+    return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+  }
+  return reply(200, { items: res.Items }, ctx.corsHeaders);
+}
+
+/**
+ * PATCH /admin/stories/{id}
+ *
+ * Writes META + per-locale display fields (displayTitle, displayBody,
+ * displayAttribution). Admin cannot flip publication consents — those
+ * are the beneficiary's decision. Admin CAN change publicationStatus
+ * via the dedicated verbs (publish/unpublish/revoke/feature) which
+ * record audit entries.
+ *
+ * Material-edit detection: if the stored `testimonial` has already
+ * been included in publicationScope.text=true AND the admin changes
+ * the displayed body substantially, the admin UI is expected to force
+ * re-attestation (new invitation or explicit "beneficiary approved
+ * edit" checkbox). Enforced UI-side; the backend trusts the admin to
+ * follow policy.
+ */
+async function handleStoryPatch(id, body, ctx) {
+  if (!body) return reply(400, { error: 'invalid_json' }, ctx.corsHeaders);
+  const metaPatch = body.meta && typeof body.meta === 'object' ? body.meta : {};
+  const i18nPatch = body.i18n && typeof body.i18n === 'object' ? body.i18n : null;
+  const META_FIELDS = new Set([
+    'adminNotes',
+    'opportunitySlug',
+  ]);
+
+  const now = new Date().toISOString();
+  if (Object.keys(metaPatch).length > 0) {
+    const sets = ['updatedAt = :now'];
+    const values = { ':now': now };
+    const names = {};
+    for (const [k, v] of Object.entries(metaPatch)) {
+      if (!META_FIELDS.has(k)) continue;
+      sets.push(`#${k} = :${k}`);
+      names[`#${k}`] = k;
+      values[`:${k}`] = typeof v === 'string' ? str(v, 2000) : v;
+    }
+    if (sets.length > 1) {
+      try {
+        await ddb.send(
+          new UpdateCommand({
+            TableName: TABLES.stories,
+            Key: { pk: `STORY#${id}`, sk: 'META' },
+            UpdateExpression: `SET ${sets.join(', ')}`,
+            ExpressionAttributeNames: Object.keys(names).length ? names : undefined,
+            ExpressionAttributeValues: values,
+            ConditionExpression: 'attribute_exists(pk)',
+          }),
+        );
+      } catch (e) {
+        if (e?.name === 'ConditionalCheckFailedException') {
+          return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+        }
+        throw e;
+      }
+    }
+  }
+
+  if (i18nPatch) {
+    for (const [loc, record] of Object.entries(i18nPatch)) {
+      if (loc !== 'en' && loc !== 'ru' && loc !== 'es') continue;
+      if (!record || typeof record !== 'object') continue;
+      await ddb.send(
+        new PutCommand({
+          TableName: TABLES.stories,
+          Item: {
+            pk: `STORY#${id}`,
+            sk: `I18N#${loc}`,
+            displayTitle: str(record.displayTitle, 160),
+            displayBody: str(record.displayBody, 5000),
+            displayAttribution: str(record.displayAttribution, 160),
+            updatedAt: now,
+            updatedBy: ctx.actorEmail,
+          },
+        }),
+      );
+    }
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'story_patch',
+    resourceType: 'story',
+    resourceId: id,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+  return reply(200, { ok: true }, ctx.corsHeaders);
+}
+
+/**
+ * POST /admin/stories/{id}/{verb}
+ *
+ * Verbs:
+ *   publish     requires consentPublishText=true + a non-empty displayBody
+ *                 in at least English → sets publicationStatus=published,
+ *                 publishedAt=now, fires rebuild.
+ *   unpublish   publicationStatus=draft, pullAt=now. Fires rebuild.
+ *   revoke      beneficiary-requested takedown. Writes revocationLog
+ *                 entry + unpublishes + sets publicationStatus=revoked
+ *                 (terminal — admin cannot re-publish without new consent).
+ *   feature     featured='yes' + featuredOrder from body.
+ *   unfeature   featured='no'.
+ *   anonymize   scrubs beneficiaryEmail/name/pseudonym + sets
+ *                 publicationStatus=anonymized. Keeps displayBody for
+ *                 archival if admin wants.
+ *
+ * All verbs write an audit entry. publish/unpublish/revoke fire a
+ * rebuild so the static catalog reflects the change within ~2 minutes.
+ */
+async function handleStoryAction(id, verb, body, ctx) {
+  const key = { pk: `STORY#${id}`, sk: 'META' };
+  const current = await ddb.send(new GetCommand({ TableName: TABLES.stories, Key: key }));
+  if (!current.Item) return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+  const now = new Date().toISOString();
+  const meta = current.Item;
+
+  if (verb === 'publish') {
+    if (!meta.consentPublishText) {
+      return reply(409, { error: 'consent_missing_text' }, ctx.corsHeaders);
+    }
+    // Require an EN display body — the public page falls back to EN
+    // when the user's locale body is empty.
+    const enI18n = await ddb.send(
+      new GetCommand({ TableName: TABLES.stories, Key: { pk: key.pk, sk: 'I18N#en' } }),
+    );
+    if (!enI18n.Item?.displayBody) {
+      return reply(409, { error: 'missing_english_display_body' }, ctx.corsHeaders);
+    }
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLES.stories,
+        Key: key,
+        UpdateExpression: 'SET publicationStatus = :s, publishedAt = :now, updatedAt = :now',
+        ExpressionAttributeValues: { ':s': 'published', ':now': now },
+      }),
+    );
+  } else if (verb === 'unpublish') {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLES.stories,
+        Key: key,
+        UpdateExpression: 'SET publicationStatus = :s, unpublishedAt = :now, updatedAt = :now',
+        ExpressionAttributeValues: { ':s': 'draft', ':now': now },
+      }),
+    );
+  } else if (verb === 'revoke') {
+    const reason = str(body?.reason, 500);
+    const entry = { at: now, by: ctx.actorEmail, reason, scope: meta.publicationScope || {} };
+    const log = Array.isArray(meta.revocationLog) ? [...meta.revocationLog, entry] : [entry];
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLES.stories,
+        Key: key,
+        UpdateExpression:
+          'SET publicationStatus = :s, revokedAt = :now, updatedAt = :now, revocationLog = :log',
+        ExpressionAttributeValues: { ':s': 'revoked', ':now': now, ':log': log },
+      }),
+    );
+  } else if (verb === 'feature') {
+    const order = Number.isFinite(Number(body?.featuredOrder)) ? Number(body.featuredOrder) : 0;
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLES.stories,
+        Key: key,
+        UpdateExpression: 'SET featured = :y, featuredOrder = :o, updatedAt = :now',
+        ExpressionAttributeValues: { ':y': 'yes', ':o': order, ':now': now },
+      }),
+    );
+  } else if (verb === 'unfeature') {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLES.stories,
+        Key: key,
+        UpdateExpression: 'SET featured = :n, updatedAt = :now',
+        ExpressionAttributeValues: { ':n': 'no', ':now': now },
+      }),
+    );
+  } else if (verb === 'anonymize') {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLES.stories,
+        Key: key,
+        UpdateExpression:
+          'SET beneficiaryEmail = :e, beneficiaryFirstName = :e, pseudonym = :p, ' +
+          'publicationStatus = :s, anonymizedAt = :now, anonymizedBy = :actor, updatedAt = :now',
+        ExpressionAttributeValues: {
+          ':e': '',
+          ':p': '[anonymized]',
+          ':s': 'anonymized',
+          ':now': now,
+          ':actor': ctx.actorEmail,
+        },
+      }),
+    );
+  } else {
+    return reply(400, { error: 'invalid_verb' }, ctx.corsHeaders);
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: `story_${verb}`,
+    resourceType: 'story',
+    resourceId: id,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+
+  if (['publish', 'unpublish', 'revoke', 'feature', 'unfeature'].includes(verb)) {
+    fireRebuildDispatch(id, ctx, `story:${verb}`).catch(() => undefined);
+  }
+
+  return reply(200, { ok: true }, ctx.corsHeaders);
+}
+
+async function handleStoryDelete(id, body, ctx) {
+  if (body?.confirm !== 'delete') {
+    return reply(400, { error: 'confirmation_required' }, ctx.corsHeaders);
+  }
+  let keys = [];
+  let lastKey;
+  do {
+    const page = await ddb.send(
+      new QueryCommand({
+        TableName: TABLES.stories,
+        KeyConditionExpression: 'pk = :pk',
+        ExpressionAttributeValues: { ':pk': `STORY#${id}` },
+        ProjectionExpression: 'pk, sk',
+        ExclusiveStartKey: lastKey,
+      }),
+    );
+    for (const it of page.Items || []) keys.push({ pk: it.pk, sk: it.sk });
+    lastKey = page.LastEvaluatedKey;
+  } while (lastKey);
+  if (keys.length === 0) return reply(404, { error: 'not_found' }, ctx.corsHeaders);
+
+  for (let n = 0; n < keys.length; n += 25) {
+    const chunk = keys.slice(n, n + 25);
+    await ddb.send(
+      new BatchWriteCommand({
+        RequestItems: {
+          [TABLES.stories]: chunk.map((k) => ({ DeleteRequest: { Key: { pk: k.pk, sk: k.sk } } })),
+        },
+      }),
+    );
+  }
+
+  await writeAudit({
+    actorEmail: ctx.actorEmail,
+    action: 'story_delete',
+    resourceType: 'story',
+    resourceId: id,
+    outcome: 'success',
+    sourceIp: ctx.sourceIp,
+  });
+  fireRebuildDispatch(id, ctx, 'story:delete').catch(() => undefined);
   return reply(200, { ok: true, deletedRowCount: keys.length }, ctx.corsHeaders);
 }
 

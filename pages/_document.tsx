@@ -54,6 +54,10 @@ export function isSensitivePathname(pathname: string | undefined | null): boolea
   if (!pathname) return false;
   if (/^\/(ru\/|es\/)?opportunities(\/|$|\[)/.test(pathname)) return true;
   if (/^\/admin(\/|$|\[)/.test(pathname)) return true;
+  // Story submission carries a beneficiary token in the query string and
+  // their written feedback in the body — treat the whole /stories/submit
+  // surface as sensitive so GTM never fires and the referrer is stripped.
+  if (/^\/(ru\/|es\/)?stories\/submit(\/|$)/.test(pathname)) return true;
   return false;
 }
 

@@ -22,10 +22,16 @@
  */
 
 import { createHash, randomUUID } from 'node:crypto';
-import { GetCommand, QueryCommand, PutCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { GetCommand, QueryCommand, PutCommand, ScanCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { SSMClient, GetParameterCommand } from '@aws-sdk/client-ssm';
 
 import { ddb, TABLES, OPP_SK, oppPk, appPk } from './lib/ddb.mjs';
+import {
+  sanitizeFeedbackSubmission,
+  validateFeedbackSubmission,
+  applyMinorOverrides,
+  CONSENT_VERSION,
+} from './lib/stories.mjs';
 import { cors, reply } from './lib/cors.mjs';
 import {
   MAX_BODY_BYTES,
@@ -107,6 +113,24 @@ export async function handler(event) {
     // /public/partners  → published partners + community resources
     if (method === 'GET' && /^\/public\/partners\/?$/.test(rawPath)) {
       return handlePublicPartners(corsHeaders);
+    }
+
+    // /public/stories  → published stories (featured + general)
+    if (method === 'GET' && /^\/public\/stories\/?$/.test(rawPath)) {
+      return handlePublicStories(corsHeaders);
+    }
+
+    // /public/stories/invitation/{token} → validate invitation + return
+    // scoped context for the submission form
+    const inviteMatch = rawPath.match(/^\/public\/stories\/invitation\/([A-Za-z0-9_-]+)\/?$/);
+    if (method === 'GET' && inviteMatch) {
+      return handleInvitationValidate(inviteMatch[1], corsHeaders);
+    }
+
+    // /public/stories/submit/{token} → feedback submission
+    const submitMatch = rawPath.match(/^\/public\/stories\/submit\/([A-Za-z0-9_-]+)\/?$/);
+    if (method === 'POST' && submitMatch) {
+      return handleStorySubmit(event, submitMatch[1], corsHeaders);
     }
 
     return reply(404, { error: 'unknown_endpoint' }, corsHeaders);
@@ -435,4 +459,236 @@ async function readOpportunityTitle(slug, locale) {
   } catch {
     return null;
   }
+}
+
+// ──────────────────────── stories (PR-F) ─────────────────────────────
+
+/**
+ * GET /public/stories
+ *
+ * Returns published stories, split into { featured: [...], all: [...] }.
+ * Featured subset is bounded by the sparse GSI on `featured=yes`.
+ * Strips admin-only fields; only the display-safe projection crosses
+ * the API boundary — never the raw feedback (satisfaction, outcome,
+ * suggestions) or the un-translated testimonial. The admin publishes
+ * a per-locale display body; if a locale is missing, falls back to
+ * English at render time on the client.
+ */
+async function handlePublicStories(corsHeaders) {
+  // Scan is cheap at phase-2 scale (dozens of stories). Avoids a
+  // separate GSI for the simpler "all published" read path.
+  const res = await ddb.send(new ScanCommand({ TableName: TABLES.stories }));
+  const items = res.Items || [];
+  const bySlug = new Map();
+  for (const it of items) {
+    const pk = typeof it.pk === 'string' ? it.pk : '';
+    const sk = typeof it.sk === 'string' ? it.sk : '';
+    if (!pk.startsWith('STORY#')) continue;
+    const id = pk.slice('STORY#'.length);
+    if (!bySlug.has(id)) bySlug.set(id, { meta: null, i18n: {} });
+    const bucket = bySlug.get(id);
+    if (sk === 'META') bucket.meta = it;
+    else if (sk.startsWith('I18N#')) {
+      const loc = sk.slice('I18N#'.length);
+      if (loc === 'en' || loc === 'ru' || loc === 'es') {
+        bucket.i18n[loc] = {
+          displayTitle: it.displayTitle || '',
+          displayBody: it.displayBody || '',
+          displayAttribution: it.displayAttribution || '',
+        };
+      }
+    }
+  }
+
+  const all = [];
+  for (const [id, bucket] of bySlug) {
+    const m = bucket.meta;
+    if (!m || m.publicationStatus !== 'published') continue;
+    // Enforce the declared publication scope at read time too — defense
+    // in depth. An admin who sets consentPublishName=false but populates
+    // `displayAttribution` will see the attribution stripped at the API
+    // boundary.
+    const publicShape = {
+      id,
+      opportunitySlug: m.opportunitySlug || null,
+      featured: m.featured === 'yes',
+      featuredOrder: typeof m.featuredOrder === 'number' ? m.featuredOrder : 0,
+      publishedAt: m.publishedAt || m.updatedAt || '',
+      hasPhoto: !!m.publicPhotoUrl && m.consentPublishPhoto === true,
+      photoUrl: m.consentPublishPhoto === true ? (m.publicPhotoUrl || '') : '',
+      i18n: {},
+    };
+    for (const loc of ['en', 'ru', 'es']) {
+      const entry = bucket.i18n[loc];
+      if (!entry) continue;
+      publicShape.i18n[loc] = {
+        displayTitle: entry.displayTitle,
+        displayBody: entry.displayBody,
+        // Strip the attribution when consentPublishName is false,
+        // regardless of what the admin stored.
+        displayAttribution: m.consentPublishName ? entry.displayAttribution : '',
+      };
+    }
+    all.push(publicShape);
+  }
+
+  all.sort((a, b) => (b.publishedAt || '').localeCompare(a.publishedAt || ''));
+  const featured = all
+    .filter((s) => s.featured)
+    .sort((a, b) => a.featuredOrder - b.featuredOrder);
+
+  return reply(200, { featured, all }, corsHeaders);
+}
+
+/**
+ * GET /public/stories/invitation/{token}
+ *
+ * Validates a token; returns the scoped context (beneficiary name hint
+ * + opportunity slug if any) so the submission form can render the
+ * right opportunity-specific labels. Never returns the beneficiary
+ * email (the applicant already has it).
+ *
+ * Status codes:
+ *   200  valid
+ *   404  token unknown
+ *   410  expired / revoked / already used
+ */
+async function handleInvitationValidate(token, corsHeaders) {
+  const t = String(token || '').trim();
+  if (!/^[A-Za-z0-9_-]{32,80}$/.test(t)) {
+    return reply(400, { error: 'invalid_token' }, corsHeaders);
+  }
+  const res = await ddb.send(
+    new GetCommand({ TableName: TABLES.storyInvitations, Key: { pk: `INVITE#${t}` } }),
+  );
+  if (!res.Item) return reply(404, { error: 'not_found' }, corsHeaders);
+  const inv = res.Item;
+  const now = Date.now();
+  if (inv.revokedAt) return reply(410, { error: 'revoked' }, corsHeaders);
+  if (inv.usedAt) return reply(410, { error: 'already_used' }, corsHeaders);
+  if (inv.expiresAt && Date.parse(inv.expiresAt) < now) {
+    return reply(410, { error: 'expired' }, corsHeaders);
+  }
+  return reply(
+    200,
+    {
+      beneficiaryName: inv.beneficiaryName || '',
+      opportunitySlug: inv.opportunitySlug || null,
+      consentVersion: inv.consentVersion || CONSENT_VERSION,
+    },
+    corsHeaders,
+  );
+}
+
+/**
+ * POST /public/stories/submit/{token}
+ *
+ * Accepts feedback. Token is single-use: first successful submit marks
+ * usedAt + stores the story id on the invitation. Honeypot `hp` field
+ * silently 200s on bot fill (no DDB write). All consent flags default
+ * false server-side; the client UI defaults them unchecked too (spec
+ * §3).
+ */
+async function handleStorySubmit(event, token, corsHeaders) {
+  const t = String(token || '').trim();
+  if (!/^[A-Za-z0-9_-]{32,80}$/.test(t)) {
+    return reply(400, { error: 'invalid_token' }, corsHeaders);
+  }
+
+  const raw = event.body || '{}';
+  if (Buffer.byteLength(raw, 'utf8') > MAX_BODY_BYTES) {
+    return reply(413, { error: 'payload_too_large' }, corsHeaders);
+  }
+  let payload;
+  try {
+    payload = JSON.parse(raw);
+  } catch {
+    return reply(400, { error: 'invalid_json' }, corsHeaders);
+  }
+  if (isHoneypot(payload)) {
+    return reply(200, { id: 'accepted' }, corsHeaders);
+  }
+
+  // Validate the token BEFORE sanitizing so we don't persist records
+  // that can't be attributed to a real invitation.
+  const invRes = await ddb.send(
+    new GetCommand({ TableName: TABLES.storyInvitations, Key: { pk: `INVITE#${t}` } }),
+  );
+  if (!invRes.Item) return reply(404, { error: 'not_found' }, corsHeaders);
+  const inv = invRes.Item;
+  if (inv.revokedAt) return reply(410, { error: 'revoked' }, corsHeaders);
+  if (inv.usedAt) return reply(410, { error: 'already_used' }, corsHeaders);
+  if (inv.expiresAt && Date.parse(inv.expiresAt) < Date.now()) {
+    return reply(410, { error: 'expired' }, corsHeaders);
+  }
+
+  const sanitized = sanitizeFeedbackSubmission(payload);
+  if (!sanitized) return reply(400, { error: 'invalid_payload' }, corsHeaders);
+  const err = validateFeedbackSubmission(sanitized);
+  if (err) return reply(400, { error: err }, corsHeaders);
+
+  const policyApplied = applyMinorOverrides(sanitized);
+  const storyId = randomUUID();
+  const now = new Date().toISOString();
+
+  // Mark invitation used FIRST (conditional). This is the atomicity
+  // gate — if two submissions race, the second observes `usedAt` and
+  // bounces with 410.
+  try {
+    await ddb.send(
+      new UpdateCommand({
+        TableName: TABLES.storyInvitations,
+        Key: { pk: `INVITE#${t}` },
+        UpdateExpression: 'SET usedAt = :now, storyId = :sid',
+        ConditionExpression: 'attribute_not_exists(usedAt) AND attribute_not_exists(revokedAt)',
+        ExpressionAttributeValues: { ':now': now, ':sid': storyId },
+      }),
+    );
+  } catch (e) {
+    if (e?.name === 'ConditionalCheckFailedException') {
+      return reply(410, { error: 'already_used' }, corsHeaders);
+    }
+    console.error('invitation_update_failed', e?.message || e);
+    return reply(500, { error: 'store_failed' }, corsHeaders);
+  }
+
+  // Store the story record. publicationStatus starts as 'draft' so the
+  // admin must explicitly publish — publication consent on the record
+  // is the beneficiary's authorization, publication_status is the
+  // admin's workflow gate.
+  try {
+    await ddb.send(
+      new PutCommand({
+        TableName: TABLES.stories,
+        Item: {
+          pk: `STORY#${storyId}`,
+          sk: 'META',
+          invitationToken: t,
+          beneficiaryEmail: inv.beneficiaryEmail || '',
+          opportunitySlug: inv.opportunitySlug || null,
+          applicationId: inv.applicationId || null,
+          ...policyApplied,
+          consentVersion: inv.consentVersion || CONSENT_VERSION,
+          consentCapturedAt: now,
+          publicationStatus: 'draft',
+          publicationScope: {
+            text: policyApplied.consentPublishText,
+            name: policyApplied.consentPublishName,
+            photo: policyApplied.consentPublishPhoto,
+          },
+          featured: 'no',
+          featuredOrder: 0,
+          revocationLog: [],
+          createdAt: now,
+          submittedAt: now,
+          updatedAt: now,
+        },
+      }),
+    );
+  } catch (e) {
+    console.error('story_put_failed', e?.message || e);
+    return reply(500, { error: 'store_failed' }, corsHeaders);
+  }
+
+  return reply(201, { id: storyId }, corsHeaders);
 }

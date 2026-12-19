@@ -16,6 +16,8 @@ import {
 import PageHero from '../PageHero';
 import SeoHead from '../SeoHead';
 import OpportunityApplicationForm from '../OpportunityApplicationForm';
+import StoryCard from '../StoryCard';
+import { listStoriesForOpportunity } from '../../lib/stories';
 import {
   getOpportunityBySlug,
   resolveOpportunityI18n,
@@ -342,6 +344,26 @@ export default function OpportunityDetailPage({ slug }: { slug: string }) {
               </p>
             </div>
           </div>
+
+          {/* Opportunity-scoped stories. Spec §7: show real stories on
+              the detail page; show NOTHING when there are none (no
+              placeholder carousel). */}
+          {(() => {
+            const stories = listStoriesForOpportunity(slug);
+            if (stories.length === 0) return null;
+            return (
+              <div className="bg-white border border-line rounded-2xl p-6 md:p-7 flex flex-col gap-5">
+                <h2 className="text-lg font-extrabold text-navy">{dict.pages.stories.index.heroTitle}</h2>
+                <ul className="flex flex-col gap-4">
+                  {stories.slice(0, 3).map((s) => (
+                    <li key={s.id}>
+                      <StoryCard story={s} locale={locale as 'en' | 'ru' | 'es'} anonymousLabel={dict.pages.stories.index.anonymousLabel} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })()}
 
           {/* Back link (bottom) */}
           <div>

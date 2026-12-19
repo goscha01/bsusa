@@ -218,6 +218,68 @@ export async function submitApplication(
   }
 }
 
+// ─────────────────────── Story submission (PR-F) ───────────────────────
+
+export interface InvitationContext {
+  beneficiaryName: string;
+  opportunitySlug: string | null;
+  consentVersion: string;
+}
+
+export interface StorySubmissionPayload {
+  hp: string;
+  satisfaction: number;
+  assistanceDescription: string;
+  outcome: string;
+  suggestions: string;
+  testimonial: string;
+  beneficiaryFirstName: string;
+  pseudonym: string;
+  consentPublishText: boolean;
+  consentPublishName: boolean;
+  consentPublishPhoto: boolean;
+  isMinor: boolean;
+  parentAuthorized: boolean;
+}
+
+export async function fetchInvitationContext(
+  token: string,
+): Promise<{ ok: boolean; configured: boolean; context?: InvitationContext; error?: string }> {
+  const base = baseUrl();
+  if (!base) return { ok: false, configured: false, error: 'service_unavailable' };
+  try {
+    const res = await fetch(`${base}/public/stories/invitation/${encodeURIComponent(token)}`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    const data = (await res.json().catch(() => ({}))) as InvitationContext & { error?: string };
+    if (!res.ok) return { ok: false, configured: true, error: data.error || `http_${res.status}` };
+    return { ok: true, configured: true, context: data };
+  } catch {
+    return { ok: false, configured: true, error: 'network_error' };
+  }
+}
+
+export async function submitStory(
+  token: string,
+  payload: StorySubmissionPayload,
+): Promise<{ ok: boolean; configured: boolean; id?: string; error?: string }> {
+  const base = baseUrl();
+  if (!base) return { ok: false, configured: false, error: 'service_unavailable' };
+  try {
+    const res = await fetch(`${base}/public/stories/submit/${encodeURIComponent(token)}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
+    if (!res.ok) return { ok: false, configured: true, error: data.error || `http_${res.status}` };
+    return { ok: true, configured: true, id: data.id };
+  } catch {
+    return { ok: false, configured: true, error: 'network_error' };
+  }
+}
+
 export function makeIdempotencyKey(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();

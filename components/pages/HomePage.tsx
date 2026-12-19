@@ -6,8 +6,10 @@ import {
   economicDevelopmentPrograms,
   ProgramEntry,
 } from '../../lib/programs';
-import { useDict, useLocaleHref } from '../../lib/i18n';
+import { useDict, useLocale, useLocaleHref } from '../../lib/i18n';
 import SeoHead from '../SeoHead';
+import StoryCard from '../StoryCard';
+import { listFeaturedStories } from '../../lib/stories';
 
 function ProgramCard({ program }: { program: ProgramEntry }) {
   const dict = useDict();
@@ -42,6 +44,8 @@ function ProgramCard({ program }: { program: ProgramEntry }) {
 export default function HomePage() {
   const dict = useDict();
   const href = useLocaleHref();
+  const locale = useLocale() as 'en' | 'ru' | 'es';
+  const featuredStories = listFeaturedStories(3);
   const t = dict.pages.home;
 
   return (
@@ -150,6 +154,30 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Featured stories. Spec §7: hide the block entirely when there
+          are no published featured stories — no empty carousel. */}
+      {featuredStories.length > 0 && (
+        <section className="bg-mist">
+          <div className="container-page py-16 md:py-20 flex flex-col gap-8">
+            <div className="flex items-end justify-between flex-wrap gap-3">
+              <h2 className="text-3xl md:text-[40px] font-extrabold tracking-[-0.02em] text-navy">
+                {dict.pages.stories.index.heroTitle}
+              </h2>
+              <Link href={href('/stories')} className="text-[14px] font-bold text-navy hover:text-red underline decoration-red underline-offset-4">
+                {dict.pages.stories.index.heroTitle} →
+              </Link>
+            </div>
+            <ul className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              {featuredStories.map((s) => (
+                <li key={s.id}>
+                  <StoryCard story={s} locale={locale} anonymousLabel={dict.pages.stories.index.anonymousLabel} />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       <section>
         <div className="container-page py-20">

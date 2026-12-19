@@ -63,6 +63,13 @@ Parameters:
       application reference. Shipped as parameter so test/prod deploys can
       point at different review surfaces during development.
 
+  PublicSiteUrl:
+    Type: String
+    Default: "https://www.betterstartusa.org"
+    Description: >
+      Public site origin used for building absolute URLs in invitation
+      emails (e.g. https://www.betterstartusa.org/stories/submit/<token>).
+
 Resources:
   # ─────────────────────────── DynamoDB ────────────────────────────
 
@@ -177,6 +184,66 @@ Resources:
         - { Key: Env, Value: !Ref EnvName }
         - { Key: Component, Value: admin-audit }
 
+  # ───────────────────── Stories + invitations (PR-F) ─────────────────
+
+  StoriesTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "bsusa-stories-${EnvName}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+        - { AttributeName: publicationStatus, AttributeType: S }
+        - { AttributeName: updatedAt, AttributeType: S }
+        - { AttributeName: featured, AttributeType: S }
+        - { AttributeName: featuredOrder, AttributeType: N }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: status-updatedAt
+          KeySchema:
+            - { AttributeName: publicationStatus, KeyType: HASH }
+            - { AttributeName: updatedAt, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+        - IndexName: featured-order
+          KeySchema:
+            - { AttributeName: featured, KeyType: HASH }
+            - { AttributeName: featuredOrder, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env, Value: !Ref EnvName }
+        - { Key: Component, Value: stories }
+
+  StoryInvitationsTable:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      TableName: !Sub "bsusa-story-invitations-${EnvName}"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+      # Lambda sets expiresAtEpoch (unix seconds). DynamoDB prunes
+      # expired invitations so stale tokens cannot be used or enumerated.
+      TimeToLiveSpecification:
+        AttributeName: expiresAtEpoch
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      Tags:
+        - { Key: Project, Value: !Ref ProjectTag }
+        - { Key: Env, Value: !Ref EnvName }
+        - { Key: Component, Value: stories }
+
   # ───────────────────────────── IAM ───────────────────────────────
 
   PublicLambdaRole:
@@ -217,6 +284,20 @@ Resources:
                 Action:
                   - dynamodb:PutItem
                 Resource: !GetAtt ApplicationsTable.Arn
+              # Stories: public reads the published subset via Scan +
+              # GetItem; public submission via token writes a new STORY
+              # row + marks the invitation as used.
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:Query
+                  - dynamodb:Scan
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                Resource:
+                  - !GetAtt StoriesTable.Arn
+                  - !Sub "${StoriesTable.Arn}/index/*"
+                  - !GetAtt StoryInvitationsTable.Arn
         - PolicyName: ses
           PolicyDocument:
             Version: "2012-10-17"
@@ -284,6 +365,9 @@ Resources:
                   - !GetAtt PartnersTable.Arn
                   - !Sub "${PartnersTable.Arn}/index/*"
                   - !GetAtt AdminAuditTable.Arn
+                  - !GetAtt StoriesTable.Arn
+                  - !Sub "${StoriesTable.Arn}/index/*"
+                  - !GetAtt StoryInvitationsTable.Arn
               # TransactWriteItems is a separate action and requires *all*
               # participant tables in the Resource list.
               - Effect: Allow
@@ -380,12 +464,15 @@ Resources:
           OPPORTUNITIES_TABLE: !Ref OpportunitiesTable
           APPLICATIONS_TABLE: !Ref ApplicationsTable
           PARTNERS_TABLE: !Ref PartnersTable
+          STORIES_TABLE: !Ref StoriesTable
+          STORY_INVITATIONS_TABLE: !Ref StoryInvitationsTable
           ALLOWED_ORIGIN: !Join [",", !Ref AllowedOrigin]
           NOTIFY_TO_DEFAULT: !Ref NotifyTo
           NOTIFY_TO_SSM_PATH: !Sub "/bsusa/opp/${EnvName}/notify_to"
           NOTIFY_FROM: !Ref NotifyFrom
           IP_HASH_SALT_SSM_PATH: !Sub "/bsusa/opp/${EnvName}/ip_hash_salt"
           ADMIN_SITE_URL: !Ref AdminSiteUrl
+          PUBLIC_SITE_URL: !Ref PublicSiteUrl
           ENV_NAME: !Ref EnvName
       Tags:
         - { Key: Project, Value: !Ref ProjectTag }
@@ -410,9 +497,12 @@ Resources:
           APPLICATIONS_TABLE: !Ref ApplicationsTable
           PARTNERS_TABLE: !Ref PartnersTable
           ADMIN_AUDIT_TABLE: !Ref AdminAuditTable
+          STORIES_TABLE: !Ref StoriesTable
+          STORY_INVITATIONS_TABLE: !Ref StoryInvitationsTable
           ALLOWED_ORIGIN: !Join [",", !Ref AllowedOrigin]
           NOTIFY_FROM: !Ref NotifyFrom
           IP_HASH_SALT_SSM_PATH: !Sub "/bsusa/opp/${EnvName}/ip_hash_salt"
+          PUBLIC_SITE_URL: !Ref PublicSiteUrl
           ENV_NAME: !Ref EnvName
       Tags:
         - { Key: Project, Value: !Ref ProjectTag }
@@ -542,6 +632,27 @@ Resources:
     Properties:
       ApiId: !Ref Api
       RouteKey: "GET /public/partners"
+      Target: !Sub "integrations/${PublicIntegration}"
+
+  PublicStoriesRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "GET /public/stories"
+      Target: !Sub "integrations/${PublicIntegration}"
+
+  PublicStoryInvitationRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "GET /public/stories/invitation/{token}"
+      Target: !Sub "integrations/${PublicIntegration}"
+
+  PublicStorySubmitRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: "POST /public/stories/submit/{token}"
       Target: !Sub "integrations/${PublicIntegration}"
 
   # One route key per HTTP method on /admin/{proxy+}. HTTP API doesn't

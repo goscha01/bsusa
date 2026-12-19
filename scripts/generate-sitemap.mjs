@@ -92,6 +92,7 @@ const PATHS = [
   ...OPPORTUNITY_SLUGS.map((slug) => `/opportunities/${slug}`),
   '/ways-to-help',
   '/donate',
+  '/stories',
   '/privacy',
   '/terms',
 ];

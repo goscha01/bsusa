@@ -554,3 +554,121 @@ export interface AuditEntry {
 export function listAudit(a: Authed) {
   return request<{ items: AuditEntry[] }>(a, 'GET', '/admin/audit');
 }
+
+// ─────────────────────────── Stories (PR-F) ────────────────────────
+
+export interface AdminStoryInvitation {
+  pk: string;
+  beneficiaryEmail: string;
+  beneficiaryName: string;
+  opportunitySlug?: string | null;
+  applicationId?: string | null;
+  locale?: 'en' | 'ru' | 'es';
+  scope?: 'general' | 'opportunity' | 'application';
+  sentBy: string;
+  sentAt: string;
+  expiresAt: string;
+  usedAt?: string;
+  storyId?: string;
+  revokedAt?: string;
+  revokedBy?: string;
+  consentVersion?: string;
+}
+
+export interface AdminStory {
+  pk: string;
+  sk: string;
+  satisfaction?: number;
+  assistanceDescription?: string;
+  outcome?: string;
+  suggestions?: string;
+  testimonial?: string;
+  beneficiaryFirstName?: string;
+  pseudonym?: string;
+  beneficiaryEmail?: string;
+  opportunitySlug?: string | null;
+  applicationId?: string | null;
+  isMinor?: boolean;
+  parentAuthorized?: boolean;
+  consentPublishText?: boolean;
+  consentPublishName?: boolean;
+  consentPublishPhoto?: boolean;
+  publicationStatus: 'draft' | 'published' | 'revoked' | 'anonymized';
+  publicationScope?: { text?: boolean; name?: boolean; photo?: boolean };
+  featured?: 'yes' | 'no';
+  featuredOrder?: number;
+  adminNotes?: string;
+  consentVersion?: string;
+  consentCapturedAt?: string;
+  submittedAt?: string;
+  publishedAt?: string;
+  unpublishedAt?: string;
+  revokedAt?: string;
+  anonymizedAt?: string;
+  updatedAt?: string;
+  revocationLog?: Array<{ at: string; by: string; reason?: string; scope?: unknown }>;
+  publicPhotoUrl?: string;
+}
+
+export function createStoryInvitation(
+  a: Authed,
+  body: {
+    beneficiaryEmail: string;
+    beneficiaryName: string;
+    opportunitySlug?: string;
+    applicationId?: string;
+    locale?: 'en' | 'ru' | 'es';
+    scope?: 'general' | 'opportunity' | 'application';
+  },
+) {
+  return request<{ token: string; emailSent: boolean; emailError?: string; expiresAt: string }>(
+    a,
+    'POST',
+    '/admin/stories/invitations',
+    body,
+  );
+}
+
+export function listStoryInvitations(a: Authed) {
+  return request<{ items: AdminStoryInvitation[] }>(a, 'GET', '/admin/stories/invitations');
+}
+
+export function revokeStoryInvitation(a: Authed, token: string) {
+  return request<{ ok: true }>(a, 'DELETE', `/admin/stories/invitations/${encodeURIComponent(token)}`);
+}
+
+export function listStories(a: Authed) {
+  return request<{ items: AdminStory[] }>(a, 'GET', '/admin/stories');
+}
+
+export function getStory(a: Authed, id: string) {
+  return request<{ items: Array<AdminStory | Record<string, unknown>> }>(
+    a,
+    'GET',
+    `/admin/stories/${encodeURIComponent(id)}`,
+  );
+}
+
+export function patchStory(
+  a: Authed,
+  id: string,
+  body: {
+    meta?: Partial<AdminStory>;
+    i18n?: Partial<Record<'en' | 'ru' | 'es', { displayTitle?: string; displayBody?: string; displayAttribution?: string }>>;
+  },
+) {
+  return request<{ ok: true }>(a, 'PATCH', `/admin/stories/${encodeURIComponent(id)}`, body);
+}
+
+export function storyAction(
+  a: Authed,
+  id: string,
+  verb: 'publish' | 'unpublish' | 'revoke' | 'feature' | 'unfeature' | 'anonymize',
+  body?: Record<string, unknown>,
+) {
+  return request<{ ok: true }>(a, 'POST', `/admin/stories/${encodeURIComponent(id)}/${verb}`, body || {});
+}
+
+export function deleteStory(a: Authed, id: string) {
+  return request<{ ok: true }>(a, 'DELETE', `/admin/stories/${encodeURIComponent(id)}`, { confirm: 'delete' });
+}

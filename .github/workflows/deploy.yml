@@ -115,6 +115,7 @@ jobs:
       env:
         OPPORTUNITIES_TABLE: bsusa-opportunities-prod
         PARTNERS_TABLE: bsusa-partners-prod
+        STORIES_TABLE: bsusa-stories-prod
       run: npm run build
 
     - name: Deploy to S3

@@ -29,6 +29,8 @@ export const TABLES = {
   applications: process.env.APPLICATIONS_TABLE || '',
   partners: process.env.PARTNERS_TABLE || '',
   adminAudit: process.env.ADMIN_AUDIT_TABLE || '',
+  stories: process.env.STORIES_TABLE || '',
+  storyInvitations: process.env.STORY_INVITATIONS_TABLE || '',
 };
 
 /** Keys used inside the opportunities table. */
