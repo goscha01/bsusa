@@ -28,7 +28,14 @@
  */
 
 import { ddb, TABLE, GetCommand, UpdateCommand } from "./lib/ddb.mjs";
-import { flDisclosurePlainText } from "./lib/fl-disclosure.mjs";
+import {
+  FL_PHONE_DIGITS,
+  FL_PHONE_WORDS,
+  FL_STATUTORY_EN,
+  FL_WEBSITE,
+  flDisclosurePlainText,
+  flRegistrationNumber,
+} from "./lib/fl-disclosure.mjs";
 import { buildAcknowledgmentPdf, buildAckReference } from "./lib/pdf.mjs";
 import { putAcknowledgmentPdf } from "./lib/docs-store.mjs";
 import { sendAcknowledgmentEmail } from "./lib/mailer.mjs";
@@ -154,6 +161,7 @@ async function processMessage(msg) {
     : `Your donation acknowledgment — Better Start USA Foundation`;
 
   const textBody = buildEmailBody(record, donor, reference);
+  const htmlBody = buildEmailHtml(record, donor, reference);
 
   let messageId = null;
   try {
@@ -163,6 +171,7 @@ async function processMessage(msg) {
       to: donor.receiptEmail,
       subject,
       textBody,
+      htmlBody,
       pdfFilename: filename,
       pdfBytes,
       configurationSetName: SES_CONFIGURATION_SET,
@@ -304,4 +313,134 @@ function buildEmailBody(record, donor, reference) {
     flDisclosurePlainText(),
   ];
   return lines.join("\n");
+}
+
+/**
+ * HTML counterpart of buildEmailBody. Table-based layout for maximum
+ * email-client compatibility (Outlook desktop remains the lowest common
+ * denominator). Inline CSS only; no external stylesheets, no web fonts;
+ * the logo is loaded from the public www bucket by URL so SES does not
+ * have to attach a second image. Donor-controlled fields are HTML-escaped
+ * so adversarial names can't inject markup.
+ */
+export function buildEmailHtml(record, donor, reference) {
+  const amountCents = record.amountReceivedCents ?? record.amountPaidCents ?? record.amountCents ?? 0;
+  const dollars = (amountCents / 100).toLocaleString("en-US", {
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
+  });
+  const amount = `$${dollars} USD`;
+  const dateIso = record.paidAt || record.completedAt || record.createdAt || new Date().toISOString();
+  const dateDisplay = new Date(dateIso).toLocaleDateString("en-US", {
+    year: "numeric", month: "long", day: "numeric", timeZone: "America/New_York",
+  });
+  const isOrg = (record.donorType === "organization");
+  const isMonthly = record.frequency === "monthly" || record.mode === "subscription";
+  const ch = flRegistrationNumber();
+
+  const greeting = donor.anonymous
+    ? "Dear friend,"
+    : (isOrg && donor.contactName)
+      ? `Dear ${escapeHtml(firstWord(donor.contactName))},`
+      : (donor.legalName && !donor.anonymous)
+        ? `Dear ${escapeHtml(firstWord(donor.legalName))},`
+        : "Dear friend,";
+
+  const thanks = isOrg
+    ? `On behalf of the Board and the newcomers we serve, thank you to <strong>${escapeHtml(donor.legalName || "your organization")}</strong> for this ${isMonthly ? "ongoing " : ""}contribution.`
+    : `Thank you for your ${isMonthly ? "monthly " : ""}gift. Your support goes directly to adult education for immigrants and refugees — English classes, trade training, career pathways, and small-business workshops.`;
+
+  const regLine = ch
+    ? `<div style="margin-top:8px;font-weight:700;color:#0C2748;">Florida Registration #${ch}</div>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Donation acknowledgment — Better Start USA Foundation</title>
+</head>
+<body style="margin:0;padding:0;background:#F5F7FA;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#1F2733;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">Receipt for your ${amount} contribution — reference ${escapeHtml(reference)}.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F5F7FA;">
+  <tr><td align="center" style="padding:24px 12px;">
+    <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;width:100%;background:#FFFFFF;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(12,39,72,.08);">
+      <!-- header with logo on navy -->
+      <tr><td style="background:#0C2748;padding:24px 28px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td align="left" valign="middle"><img src="https://www.betterstartusa.org/better-start-usa-logo-white.png" alt="Better Start USA Foundation" width="200" style="display:block;border:0;outline:none;text-decoration:none;max-width:200px;height:auto;"></td>
+          <td align="right" valign="middle" style="color:#C9D4E5;font-size:12px;line-height:1.4;">
+            EIN 43-2597508<br>501(c)(3) public charity
+          </td>
+        </tr></table>
+      </td></tr>
+      <!-- gold accent rule -->
+      <tr><td style="background:#FFB21C;height:4px;line-height:4px;font-size:0;">&nbsp;</td></tr>
+      <!-- greeting + thank you -->
+      <tr><td style="padding:32px 28px 8px 28px;">
+        <div style="font-size:14px;color:#526174;letter-spacing:.02em;">DONATION ACKNOWLEDGMENT</div>
+        <h1 style="margin:8px 0 0 0;font-size:28px;line-height:1.2;color:#0C2748;font-weight:700;">Thank you.</h1>
+      </td></tr>
+      <tr><td style="padding:16px 28px 0 28px;font-size:15px;line-height:1.55;color:#1F2733;">
+        <p style="margin:0 0 14px 0;">${greeting}</p>
+        <p style="margin:0 0 14px 0;">${thanks}</p>
+      </td></tr>
+      <!-- donation summary panel -->
+      <tr><td style="padding:12px 28px 0 28px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F5F7FA;border:1px solid #E2E8F0;border-radius:10px;">
+          <tr>
+            <td style="padding:20px 20px 10px 20px;">
+              <div style="font-size:12px;color:#526174;letter-spacing:.08em;font-weight:700;">CONTRIBUTION</div>
+              <div style="margin-top:4px;font-size:30px;line-height:1.1;color:#BF2034;font-weight:800;">${escapeHtml(amount)}${isMonthly ? ` <span style="display:inline-block;margin-left:8px;padding:3px 10px;background:#FFF4D6;color:#8A5E07;font-size:11px;font-weight:700;letter-spacing:.06em;border-radius:999px;vertical-align:middle;">RECURRING MONTHLY</span>` : ""}</div>
+            </td>
+          </tr>
+          <tr><td style="padding:0 20px 18px 20px;font-size:14px;color:#1F2733;line-height:1.6;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr><td width="130" style="color:#526174;padding:4px 0;">Date</td><td style="padding:4px 0;">${escapeHtml(dateDisplay)}</td></tr>
+              <tr><td width="130" style="color:#526174;padding:4px 0;">Reference</td><td style="padding:4px 0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">${escapeHtml(reference)}</td></tr>
+              <tr><td width="130" style="color:#526174;padding:4px 0;">Donor</td><td style="padding:4px 0;">${escapeHtml(donor.anonymous ? "Anonymous donor" : (donor.legalName || "Individual donor"))}</td></tr>
+            </table>
+          </td></tr>
+        </table>
+      </td></tr>
+      <!-- attachment note -->
+      <tr><td style="padding:22px 28px 0 28px;font-size:15px;line-height:1.55;color:#1F2733;">
+        <p style="margin:0 0 14px 0;"><strong>A branded PDF acknowledgment is attached</strong> (<code style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;">${escapeHtml(reference)}.pdf</code>). Keep it with your tax records. This letter is intended to help you substantiate the contribution for federal income tax purposes under IRC §170; actual deductibility depends on applicable law and your tax situation.</p>
+        <p style="margin:0 0 14px 0;">No goods or services were provided in exchange for this contribution. Better Start USA Foundation, Inc. is a 501(c)(3) public charity (EIN 43-2597508). Questions? Reply to this email or write <a href="mailto:donations@betterstartusa.org" style="color:#0C2748;">donations@betterstartusa.org</a>.</p>
+      </td></tr>
+      <!-- Florida §496.411 disclosure -->
+      <tr><td style="padding:14px 28px 0 28px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#F8FAFD;border:1px solid #E2E8F0;border-radius:10px;">
+          <tr><td style="padding:16px 18px;font-size:12px;line-height:1.55;color:#1F2733;">
+            <div style="font-size:11px;letter-spacing:.06em;font-weight:700;color:#0C2748;">FLORIDA CHARITABLE SOLICITATION DISCLOSURE (FS §496.411)</div>
+            <p style="margin:8px 0 0 0;">${FL_STATUTORY_EN}</p>
+            ${regLine}
+            <div style="margin-top:8px;color:#526174;">${FL_PHONE_WORDS} (${FL_PHONE_DIGITS}) &middot; <a href="https://${FL_WEBSITE}" style="color:#526174;">${FL_WEBSITE}</a></div>
+          </td></tr>
+        </table>
+      </td></tr>
+      <!-- footer -->
+      <tr><td style="padding:24px 28px 28px 28px;font-size:12px;color:#526174;line-height:1.55;">
+        <div><strong>Better Start USA Foundation, Inc.</strong> — adult education for immigrants and refugees.</div>
+        <div>2501 S Ocean Dr Apt 1104, Hollywood, FL 33019 &middot; <a href="https://www.betterstartusa.org" style="color:#526174;">www.betterstartusa.org</a></div>
+        <div style="margin-top:6px;color:#8A94A5;">Florida nonprofit corporation &middot; IRS determination letter dated November 10, 2026.</div>
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body></html>`;
+}
+
+function firstWord(s) {
+  if (!s) return "";
+  const m = String(s).trim().match(/^[^\s,]+/);
+  return m ? m[0] : "";
+}
+
+function escapeHtml(s) {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
