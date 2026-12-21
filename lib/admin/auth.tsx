@@ -44,6 +44,18 @@ const AdminAuthContext = createContext<AdminAuthValue | null>(null);
 export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
   const [idToken, setIdToken] = useState<string | null>(null);
 
+  // E2E fixture — tree-shaken out of production bundles by Next's
+  // dead-code elimination (NODE_ENV === 'production' becomes a
+  // compile-time constant). Playwright sets `window.__e2e_admin_token`
+  // via addInitScript BEFORE the app mounts; this hook promotes it to
+  // the auth context so admin screens render without Google sign-in.
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production') return;
+    if (typeof window === 'undefined') return;
+    const w = window as unknown as { __e2e_admin_token?: string };
+    if (w.__e2e_admin_token) setIdToken(w.__e2e_admin_token);
+  }, []);
+
   const profile = useMemo(() => (idToken ? decodeJwtClaimsUnsafe(idToken) : null), [idToken]);
 
   const signOut = useCallback(() => {

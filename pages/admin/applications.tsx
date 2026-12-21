@@ -363,17 +363,7 @@ function ApplicationDetail({ id }: { id: string }) {
           {app.placementCancelledAt && <KV k="Placement cancelled" v={app.placementCancelledAt?.slice(0, 19).replace('T', ' ')} />}
         </div>
         {app.opportunityAnswers && Object.keys(app.opportunityAnswers).length > 0 && (
-          <div className="mt-2">
-            <div className="text-[11px] uppercase tracking-wider font-bold text-slate/80 mb-1">Opportunity answers</div>
-            <dl className="text-[13px] grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
-              {Object.entries(app.opportunityAnswers).map(([k, v]) => (
-                <React.Fragment key={k}>
-                  <dt className="text-slate">{k}</dt>
-                  <dd className="text-ink">{String(v)}</dd>
-                </React.Fragment>
-              ))}
-            </dl>
-          </div>
+          <AnswersPanel app={app} />
         )}
       </section>
 
@@ -1072,6 +1062,92 @@ function SmallField({ label, children }: { label: string; children: React.ReactN
       <span className="text-[11px] uppercase tracking-wider font-bold text-slate/80">{label}</span>
       {children}
     </label>
+  );
+}
+
+/**
+ * Renders opportunity answers using the schema snapshot captured at
+ * submit time — so even if the admin later renamed questions or
+ * changed dropdown options, the record shown here matches what the
+ * beneficiary actually saw + answered.
+ *
+ * Fallback for legacy pre-snapshot applications: render as raw
+ * key/value (previous behavior). The schema version + capture time is
+ * surfaced in a small caption so the reviewer knows which labels they
+ * are looking at.
+ */
+function AnswersPanel({ app }: { app: AdminApplication }) {
+  const answers = app.opportunityAnswers || {};
+  const snapshot = app.formSchemaSnapshot;
+  const snapshotFields = snapshot?.fields || [];
+  const snapshotById = new Map(snapshotFields.map((f) => [f.id, f]));
+
+  // Render every snapshot field (even when the applicant didn't answer
+  // it — "—" is a signal that the question was shown but skipped).
+  // Also render any unexpected keys from answers that aren't in the
+  // snapshot (defensive — shouldn't happen but surfaces drift).
+  const unknownKeys = Object.keys(answers).filter((k) => !snapshotById.has(k));
+
+  function labelFor(field: AdminFormField): string {
+    return field.i18n?.en?.label || field.i18nLabelKey || field.id;
+  }
+  function optionLabelFor(field: AdminFormField, value: unknown): string {
+    if (field.type === 'select') {
+      const opt = (field.options || []).find((o) => o.value === String(value));
+      return opt?.i18n?.en?.label || String(value);
+    }
+    if (field.type === 'checkbox') {
+      return value === true || value === 'true' ? 'Yes' : 'No';
+    }
+    return String(value);
+  }
+
+  return (
+    <div className="mt-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
+        <div className="text-[11px] uppercase tracking-wider font-bold text-slate/80">Opportunity answers</div>
+        {snapshot?.capturedAt ? (
+          <div className="text-[11px] text-slate italic">
+            Rendered using the schema snapshot captured {snapshot.capturedAt.slice(0, 10)}
+          </div>
+        ) : (
+          <div className="text-[11px] text-slate italic">Legacy application — no schema snapshot captured; raw keys shown.</div>
+        )}
+      </div>
+      {snapshotFields.length > 0 ? (
+        <dl className="text-[13px] grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
+          {snapshotFields.map((field) => {
+            const raw = answers[field.id];
+            const empty = raw === undefined || raw === null || raw === '';
+            return (
+              <React.Fragment key={field.id}>
+                <dt className="text-slate">{labelFor(field)}</dt>
+                <dd className={`text-ink ${empty ? 'italic opacity-60' : ''}`}>
+                  {empty ? '—' : optionLabelFor(field, raw)}
+                </dd>
+              </React.Fragment>
+            );
+          })}
+          {unknownKeys.map((k) => (
+            <React.Fragment key={`unknown-${k}`}>
+              <dt className="text-slate" title="Not in the application's schema snapshot">
+                {k} <span className="text-[10px] text-red">(orphan)</span>
+              </dt>
+              <dd className="text-ink">{String(answers[k])}</dd>
+            </React.Fragment>
+          ))}
+        </dl>
+      ) : (
+        <dl className="text-[13px] grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
+          {Object.entries(answers).map(([k, v]) => (
+            <React.Fragment key={k}>
+              <dt className="text-slate">{k}</dt>
+              <dd className="text-ink">{String(v)}</dd>
+            </React.Fragment>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }
 

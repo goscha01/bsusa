@@ -1180,6 +1180,25 @@ async function handleApplicationCreate(body, ctx) {
         },
       ];
 
+  // Schema snapshot (PR-D3-UX §4). Freeze the FORM row's field
+  // definitions at admin-create time so the record remains readable
+  // in the admin viewer even if the schema is later renamed / removed.
+  let formSchemaSnapshot = null;
+  try {
+    const formRes = await ddb.send(
+      new GetCommand({ TableName: TABLES.opportunities, Key: { pk: oppPk(slug), sk: OPP_SK.FORM } }),
+    );
+    if (formRes.Item) {
+      formSchemaSnapshot = {
+        fields: Array.isArray(formRes.Item.fields) ? formRes.Item.fields : [],
+        capturedAt: now,
+        sourceUpdatedAt: formRes.Item.updatedAt || null,
+      };
+    }
+  } catch {
+    /* non-fatal — snapshot absent means admin viewer falls back to live FORM */
+  }
+
   const item = {
     pk: `APP#${idempotencyKey}`,
     opportunitySlug: slug,
@@ -1188,6 +1207,7 @@ async function handleApplicationCreate(body, ctx) {
     statusHistory: initialHistory,
     applicant,
     opportunityAnswers: answers,
+    formSchemaSnapshot,
     consents: {
       privacy: true,
       contactByFoundation: true,
