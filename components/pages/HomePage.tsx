@@ -81,34 +81,77 @@ export default function HomePage() {
     <>
       <SeoHead pagePath="/" title={t.title} description={t.description} />
 
+      {/* ============ Hero ============
+          - Header + hero occupy ~1 viewport height under normal conditions
+            (min-height uses 100svh minus the sticky-header height defined
+            in globals.css; `svh` avoids mobile browser-chrome jitter).
+          - Natural expansion for longer translations / short screens:
+            min-height, not fixed height, and content sits in normal flex
+            flow with no absolute positioning for text or buttons.
+          - Flag and bottom-waves are two INDEPENDENT decorative layers.
+            Each SVG preserves its own aspect ratio (no 100%/100% stretch)
+            and never distorts the stars. Content sits above both layers.
+          - Reserved bottom clearance (pb-32 → pb-44) ensures the CTA row
+            never intersects the decorative waves. */}
       <section
-        className="bsusa-hero relative isolate bg-white bg-no-repeat max-md:bg-[length:300%_auto] max-md:bg-right-bottom md:bg-cover md:bg-[position:85%_100%] lg:bg-[position:95%_100%] xl:bg-right-bottom"
-        style={{ backgroundImage: "url('/hero-background.svg?v=1')" }}
+        aria-label="Hero"
+        className="bsusa-hero relative isolate overflow-hidden bg-white"
+        style={{ minHeight: 'calc(100svh - var(--bsusa-header-h))' }}
       >
-        <div className="container-page pt-10 pb-12 md:pt-20 md:pb-20 lg:pt-28 lg:pb-28">
-          <div className="max-w-full md:max-w-[55%] md:w-[650px]">
-            <div className="flex flex-col gap-6">
-              <div className="eyebrow text-red">{t.heroEyebrow}</div>
-              <h1 className="text-[30px] md:text-[48px] lg:text-[56px] font-extrabold tracking-[-0.02em] leading-[1.12] text-navy">
-                {t.heroTitle}
-              </h1>
-              <p className="text-[18px] md:text-[19px] lg:text-[20px] leading-[1.6] text-slate">
-                {t.heroIntro}
-              </p>
-              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 md:gap-3.5 pt-2">
-                <Link
-                  href={href('/apply')}
-                  className="btn-primary text-base px-7 py-4 w-full sm:w-auto whitespace-nowrap"
-                >
-                  {dict.common.buttons.findMyPath}
-                </Link>
-                <Link
-                  href={href('/programs')}
-                  className="btn-secondary text-base px-7 py-[14px] w-full sm:w-auto whitespace-nowrap"
-                >
-                  {dict.common.buttons.explorePrograms}
-                </Link>
-              </div>
+        {/* Flag layer — proportionally scaled, pinned top-right.
+            On desktop it occupies up to the right half; on mobile it sits
+            in the upper-right behind the text, with reduced opacity so
+            the hero copy remains readable (Spec §5 mobile guidance). */}
+        <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/hero-flag-only.svg?v=2"
+            alt=""
+            className="absolute top-0 right-0 h-[62%] md:h-full w-auto opacity-60 md:opacity-100 object-contain object-right-top"
+          />
+        </div>
+
+        {/* Bottom-waves layer — pinned to the bottom of the hero,
+            full width, aspect-preserving. Height caps at 180px so the
+            waves don't swallow vertical space on tall / ultrawide hero
+            heights. */}
+        <div className="pointer-events-none absolute left-0 right-0 bottom-0 z-10" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/hero-bottom-waves.svg?v=1"
+            alt=""
+            className="block w-full h-auto max-h-[180px] object-contain object-bottom"
+          />
+        </div>
+
+        {/* Content column — normal document flow, vertically centered
+            within the hero so short-viewport landscape displays stay
+            balanced and long translations expand downward naturally. */}
+        <div
+          className="container-page relative z-20 flex flex-col justify-center pt-8 md:pt-12 pb-32 md:pb-40 lg:pb-44"
+          style={{ minHeight: 'calc(100svh - var(--bsusa-header-h))' }}
+        >
+          <div className="max-w-full md:max-w-[58%] lg:max-w-[55%] xl:max-w-[640px] flex flex-col gap-6">
+            <div className="eyebrow text-red">{t.heroEyebrow}</div>
+            <h1 className="text-[30px] sm:text-[36px] md:text-[48px] lg:text-[56px] font-extrabold tracking-[-0.02em] leading-[1.12] text-navy">
+              {t.heroTitle}
+            </h1>
+            <p className="text-[17px] md:text-[19px] lg:text-[20px] leading-[1.6] text-slate max-w-[62ch]">
+              {t.heroIntro}
+            </p>
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 md:gap-3.5 pt-2">
+              <Link
+                href={href('/apply')}
+                className="btn-primary text-base px-7 py-4 w-full sm:w-auto whitespace-nowrap"
+              >
+                {dict.common.buttons.findMyPath}
+              </Link>
+              <Link
+                href={href('/programs')}
+                className="btn-secondary text-base px-7 py-[14px] w-full sm:w-auto whitespace-nowrap"
+              >
+                {dict.common.buttons.explorePrograms}
+              </Link>
             </div>
           </div>
         </div>

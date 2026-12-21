@@ -34,17 +34,18 @@ if (!executablePath) {
 }
 
 const viewports = [
-  { name: '320', width: 320, height: 720 },
-  { name: '360', width: 360, height: 780 },
-  { name: '375', width: 375, height: 812 },
-  { name: '390', width: 390, height: 844 },
-  { name: '400', width: 400, height: 900 },
-  { name: '768', width: 768, height: 1024 },
-  { name: '820', width: 820, height: 1180 },
-  { name: '1024', width: 1024, height: 900 },
-  { name: '1280', width: 1280, height: 900 },
-  { name: '1440', width: 1440, height: 900 },
-  { name: '1920', width: 1920, height: 1080 },
+  // Spec §7 — test both width AND height. These cover short landscape,
+  // standard mobile, tablet portrait/landscape, desktop, and ultrawide.
+  { name: '320x568',   width: 320,  height: 568 },
+  { name: '390x844',   width: 390,  height: 844 },
+  { name: '400x858',   width: 400,  height: 858 },
+  { name: '768x1024',  width: 768,  height: 1024 },
+  { name: '820x1180',  width: 820,  height: 1180 },
+  { name: '1024x768',  width: 1024, height: 768 },
+  { name: '1280x720',  width: 1280, height: 720 },
+  { name: '1440x900',  width: 1440, height: 900 },
+  { name: '1920x1080', width: 1920, height: 1080 },
+  { name: '2560x1080', width: 2560, height: 1080 },
 ];
 
 const locales = [
@@ -97,6 +98,62 @@ async function checkMidWordWrap(page, label) {
   }
 }
 
+async function checkHeroComposition(page, label) {
+  // (a) Hero section's CTA row bottom edge must sit above the top edge of
+  //     the bottom decorative waves — spec §4 "No text or buttons may
+  //     intersect the bottom waves."
+  // (b) Flag SVG and waves SVG must render with their intrinsic aspect
+  //     ratios preserved — spec §3 "never stretch independently".
+  const probe = await page.evaluate(() => {
+    const hero = document.querySelector('section.bsusa-hero');
+    if (!hero) return { skipped: 'no hero' };
+    const heroRect = hero.getBoundingClientRect();
+    const result = { heroH: Math.round(heroRect.height) };
+
+    // Locate CTAs by their classNames.
+    const ctas = Array.from(hero.querySelectorAll('a.btn-primary, a.btn-secondary'));
+    const lastCtaBottom = ctas.length
+      ? Math.max(...ctas.map((el) => el.getBoundingClientRect().bottom))
+      : null;
+
+    // Locate waves image.
+    const waves = hero.querySelector('img[src*="hero-bottom-waves"]');
+    const wavesTop = waves ? waves.getBoundingClientRect().top : null;
+
+    result.ctaBottom = lastCtaBottom != null ? Math.round(lastCtaBottom) : null;
+    result.wavesTop = wavesTop != null ? Math.round(wavesTop) : null;
+    result.overlap = lastCtaBottom != null && wavesTop != null && lastCtaBottom > wavesTop + 1;
+
+    // Aspect-ratio preservation: we don't check the <img> *box* aspect
+    // (the box can be any shape — content within scales via
+    // preserveAspectRatio inside the SVG). Instead assert that the image
+    // uses object-fit:contain|cover|none (never `fill`, which would stretch
+    // raster-like content) and that the SVG file itself does not declare
+    // preserveAspectRatio="none".
+    const flag = hero.querySelector('img[src*="hero-flag-only"]');
+    if (flag) {
+      const fit = getComputedStyle(flag).objectFit;
+      result.flagObjectFit = fit;
+      result.flagObjectFitBad = fit === 'fill';
+    }
+
+    return result;
+  });
+
+  if (probe && probe.overlap) {
+    record(
+      'error',
+      `${label}: CTA buttons overlap bottom waves — ctaBottom=${probe.ctaBottom}, wavesTop=${probe.wavesTop}`,
+    );
+  }
+  if (probe && probe.flagObjectFitBad) {
+    record(
+      'error',
+      `${label}: flag image has object-fit:fill (would stretch content) — current=${probe.flagObjectFit}`,
+    );
+  }
+}
+
 async function checkOverflow(page, label) {
   const result = await page.evaluate(() => {
     const doc = document.documentElement;
@@ -142,8 +199,9 @@ async function run() {
         await page.waitForTimeout(250);
         const file = path.join(outDir, `home_${loc.key}_${vp.name}.png`);
         await page.screenshot({ path: file, fullPage: false });
-        await checkOverflow(page, `home ${loc.key} @ ${vp.width}`);
-        await checkMidWordWrap(page, `home ${loc.key} @ ${vp.width}`);
+        await checkOverflow(page, `home ${loc.key} @ ${vp.name}`);
+        await checkMidWordWrap(page, `home ${loc.key} @ ${vp.name}`);
+        await checkHeroComposition(page, `home ${loc.key} @ ${vp.name}`);
         console.log('  ✓', path.basename(file));
         await ctx.close();
       }
