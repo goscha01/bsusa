@@ -53,7 +53,8 @@ test("FL_STATUTORY_EN contains the mandatory statutory phrases", () => {
   // Three immutable substrings from FS §496.411(1)(a):
   assert.ok(FL_STATUTORY_EN.includes("DIVISION OF CONSUMER SERVICES"));
   assert.ok(FL_STATUTORY_EN.includes("REGISTRATION DOES NOT IMPLY ENDORSEMENT"));
-  assert.ok(FL_STATUTORY_EN.includes("CALLING TOLL-FREE WITHIN THE STATE"));
+  // FS §496.411 requires the toll-free number *inside* the statutory sentence.
+  assert.ok(FL_STATUTORY_EN.includes("CALLING TOLL-FREE (800-435-7352) WITHIN THE STATE"));
 });
 
 test("Phone + website constants are the authoritative FDACS values", () => {

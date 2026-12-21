@@ -7,6 +7,15 @@
 @layer base {
   html {
     font-family: 'Manrope', system-ui, sans-serif;
+    /* Disable Manrope's `liga` substitution of ASCII `(c)` with the `©`
+       glyph. The glyph swap is a font-level OpenType ligature (confirmed by
+       a per-feature probe: only disabling `liga` stops it; `dlig`/`calt`/
+       `hlig` do not affect it). The DOM text is always literal `(c)`; this
+       just prevents the font from drawing it as `©`, which was turning
+       `501(c)(3)` into `501©(3)` on-screen — a compliance regression for
+       tax/legal copy. The tradeoff is losing Manrope's standard typographic
+       ligatures like `fi`/`fl`, which are cosmetic only. */
+    font-feature-settings: 'liga' 0;
     /* Responsive sticky-header height. Used by hero / full-viewport
        sections as `min-height: calc(100svh - var(--bsusa-header-h))`.
        Default is mobile; md and xl overrides below match the actual

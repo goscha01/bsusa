@@ -60,7 +60,7 @@ if [ -z "${STACK_ONLY:-}" ]; then
   dry rm -rf dist dist.zip node_modules
   dry npm ci --omit=dev
   dry mkdir -p dist
-  dry cp -r checkout.mjs webhook.mjs session.mjs lib node_modules package.json dist/
+  dry cp -r checkout.mjs webhook.mjs session.mjs acknowledgment.mjs lib node_modules package.json dist/
   dry sh -c "(cd dist && zip -qr ../dist.zip .)"
   popd >/dev/null
 
