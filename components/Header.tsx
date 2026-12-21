@@ -26,15 +26,13 @@ function linkClass(active: boolean, extra = '') {
 }
 
 function mobileTabClass(active: boolean) {
-  // `break-words whitespace-normal hyphens-auto` + wrapped <span> allow long
-  // Russian labels ("Возможности", "Программы") to wrap onto two lines
-  // inside the 25% cell at 320px rather than overflow the viewport.
-  // Browser hyphenation dictionaries (lang="ru" on <html>) pick sane break
-  // points when hyphens-auto is set.
+  // Natural-width button; the mobile nav uses *compact* locale-specific
+  // labels (nav.*Short). `whitespace-nowrap` is the invariant that enforces
+  // "no mid-word wrap". Font + padding step down at narrow widths so the
+  // longest EN label ("Opportunities" = 13ch) still fits at 320px.
   return [
-    'flex-1 min-w-0 inline-flex items-center justify-center gap-0.5 min-h-[44px] px-1 py-1',
-    'text-[12px] leading-[1.15] font-semibold text-navy text-center',
-    'break-words whitespace-normal hyphens-auto',
+    'inline-flex items-center justify-center gap-0.5 min-h-[44px] px-1.5 py-1',
+    'text-[12px] max-[360px]:text-[11px] leading-[1.15] font-semibold text-navy text-center whitespace-nowrap',
     'rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-dark',
     active ? 'border-b-2 border-accent' : 'border-b-2 border-transparent',
   ].join(' ');
@@ -104,6 +102,7 @@ export default function Header() {
   const donateCta = (compact = false) => (
     <Link
       href={href('/donate')}
+      aria-label={t.nav.donate}
       className={
         compact
           ? 'btn-donation text-[14px] px-4 py-[9px] min-h-[40px] whitespace-nowrap'
@@ -111,7 +110,9 @@ export default function Header() {
       }
       onClick={() => closeAll()}
     >
-      {t.nav.donate}
+      {compact
+        ? ((t.nav as unknown as Record<string, string>).donateShort ?? t.nav.donate)
+        : t.nav.donate}
     </Link>
   );
 
@@ -333,17 +334,21 @@ export default function Header() {
             {donateCta(true)}
           </div>
         </div>
-        <div className="mx-auto max-w-[1200px] px-3 border-t border-line">
-          <nav aria-label="Main" className="flex items-stretch gap-0.5 py-1">
+        <div className="mx-auto max-w-[1200px] px-2 border-t border-line">
+          <nav
+            aria-label="Main"
+            className="flex items-stretch justify-between gap-0.5 py-1"
+          >
             <button
               type="button"
               onClick={(e) => toggleMobile('mobilePrograms', e)}
               aria-expanded={open === 'mobilePrograms'}
               aria-haspopup="menu"
               aria-controls={mobileProgramsPanelId}
-              className={`${mobileTabClass(programsActive)} justify-center`}
+              aria-label={t.nav.programs}
+              className={mobileTabClass(programsActive)}
             >
-              <span className="min-w-0 break-words">{t.nav.programs}</span>
+              {(t.nav as unknown as Record<string, string>).programsShort ?? t.nav.programs}
               <ChevronDown
                 className={`w-3.5 h-3.5 shrink-0 transition-transform ${
                   open === 'mobilePrograms' ? 'rotate-180' : ''
@@ -354,16 +359,18 @@ export default function Header() {
             <Link
               href={href('/opportunities')}
               onClick={() => closeAll()}
+              aria-label={t.nav.opportunities}
               className={mobileTabClass(basePath.startsWith('/opportunities'))}
             >
-              <span className="min-w-0 break-words">{t.nav.opportunities}</span>
+              {(t.nav as unknown as Record<string, string>).opportunitiesShort ?? t.nav.opportunities}
             </Link>
             <Link
               href={href('/apply')}
               onClick={() => closeAll()}
+              aria-label={t.nav.apply}
               className={mobileTabClass(basePath.startsWith('/apply'))}
             >
-              <span className="min-w-0 break-words">{t.nav.apply}</span>
+              {(t.nav as unknown as Record<string, string>).applyShort ?? t.nav.apply}
             </Link>
             <button
               type="button"
@@ -371,11 +378,12 @@ export default function Header() {
               aria-expanded={open === 'mobileMore'}
               aria-haspopup="menu"
               aria-controls={mobileMorePanelId}
-              className={`${mobileTabClass(moreActive)} justify-center`}
+              aria-label={navLabel(dict, 'more')}
+              className={mobileTabClass(moreActive)}
             >
-              <span className="min-w-0 break-words">{navLabel(dict, 'more')}</span>
+              {(t.nav as unknown as Record<string, string>).moreShort ?? navLabel(dict, 'more')}
               <ChevronDown
-                className={`w-3.5 h-3.5 ml-0.5 transition-transform ${
+                className={`w-3.5 h-3.5 shrink-0 transition-transform ${
                   open === 'mobileMore' ? 'rotate-180' : ''
                 }`}
                 aria-hidden="true"

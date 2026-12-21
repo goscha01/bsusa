@@ -60,6 +60,43 @@ function record(level, msg) {
   console[level === 'error' ? 'error' : 'log'](`[${level}] ${msg}`);
 }
 
+async function checkMidWordWrap(page, label) {
+  // Inspect the actual rendered text of each label in the *visible* nav row
+  // via Range.getClientRects(): if the text node spans more than one
+  // horizontal line, it wrapped. For single-word labels that means a
+  // mid-word break — strictly forbidden by the spec.
+  const wrapped = await page.evaluate(() => {
+    const rows = Array.from(document.querySelectorAll('nav[aria-label="Main"]'));
+    const visible = rows.find((r) => r.getBoundingClientRect().width > 0 && getComputedStyle(r).display !== 'none');
+    if (!visible) return null;
+    const items = Array.from(visible.querySelectorAll('a, button'));
+    const bad = [];
+    for (const el of items) {
+      // Find the direct text node (the label), not the chevron SVG.
+      let textNode = null;
+      for (const n of el.childNodes) {
+        if (n.nodeType === 3 && n.textContent && n.textContent.trim().length > 0) {
+          textNode = n; break;
+        }
+      }
+      if (!textNode) continue;
+      const range = document.createRange();
+      range.selectNode(textNode);
+      const rects = range.getClientRects();
+      // DOMRectList — more than one entry means the text wraps to multiple
+      // visual lines (with a tiny tolerance for sub-pixel rendering).
+      const lines = Array.from(rects).filter((r) => r.width > 1).length;
+      if (lines > 1) {
+        bad.push({ text: textNode.textContent.trim().slice(0, 30), lines });
+      }
+    }
+    return bad.length ? bad : null;
+  });
+  if (wrapped) {
+    record('error', `${label}: nav label wrapped to multiple lines — ${JSON.stringify(wrapped)}`);
+  }
+}
+
 async function checkOverflow(page, label) {
   const result = await page.evaluate(() => {
     const doc = document.documentElement;
@@ -106,6 +143,7 @@ async function run() {
         const file = path.join(outDir, `home_${loc.key}_${vp.name}.png`);
         await page.screenshot({ path: file, fullPage: false });
         await checkOverflow(page, `home ${loc.key} @ ${vp.width}`);
+        await checkMidWordWrap(page, `home ${loc.key} @ ${vp.width}`);
         console.log('  ✓', path.basename(file));
         await ctx.close();
       }

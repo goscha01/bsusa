@@ -43,6 +43,13 @@ const REQUIRED_NAV_KEYS = [
   'personalIntegration',
   'economicDevelopment',
   'homeAriaLabel',
+  // Compact per-locale labels used only on the mobile nav row, so that
+  // long translations fit on one line without mid-word wrapping.
+  'programsShort',
+  'opportunitiesShort',
+  'applyShort',
+  'moreShort',
+  'donateShort',
 ];
 
 /** Program routes referenced by the Programs dropdown (from lib/programs.ts). */
