@@ -346,13 +346,36 @@ async function handleOpportunityCreate(body, ctx) {
     }
   }
 
-  // Default FORM record so the application form can render. Admins
-  // can edit this later via PATCH /admin/opportunities/{slug}.
+  // Default FORM record so the application form can render. The one
+  // seed field is OPTIONAL "Additional information", labeled in all
+  // three locales inline so a brand-new opportunity's public form
+  // works with no admin editing. Admins can rename, translate, add
+  // more fields, or remove this one entirely via PATCH /admin/
+  // opportunities/{slug}/form.
   const defaultForm = {
     pk: oppPk(slug),
     sk: 'FORM',
     fields: [
-      { id: 'notes', type: 'longText', required: false, maxLength: 1000, i18nLabelKey: 'notesLabel' },
+      {
+        id: 'additionalInfo',
+        type: 'longText',
+        required: false,
+        maxLength: 1000,
+        i18n: {
+          en: {
+            label: 'Additional information (optional)',
+            placeholder: 'Anything else that would help us coordinate — leave blank if nothing to add.',
+          },
+          ru: {
+            label: 'Дополнительная информация (по желанию)',
+            placeholder: 'Всё, что поможет нам при координации — оставьте пустым, если добавить нечего.',
+          },
+          es: {
+            label: 'Información adicional (opcional)',
+            placeholder: 'Cualquier cosa que nos ayude a coordinar — deje en blanco si no hay nada que añadir.',
+          },
+        },
+      },
     ],
     updatedAt: now,
   };

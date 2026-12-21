@@ -284,10 +284,82 @@ export function sanitizeFormSchema(payload) {
       field.i18nLabelKey = str(raw.i18nLabelKey, 80);
     }
 
+    // Conditional visibility (PR-D3-UX §6). Accepts the admin shape
+    // `{ fieldId, equals }`. Validated AFTER all fields are collected
+    // (below) so we can reject references to unknown or later fields
+    // and break any circular dependency chain.
+    if (raw.showIf && typeof raw.showIf === 'object') {
+      const fid = typeof raw.showIf.fieldId === 'string' ? raw.showIf.fieldId.trim() : '';
+      if (FIELD_ID_RE.test(fid)) {
+        let eq = raw.showIf.equals;
+        if (typeof eq === 'string') eq = str(eq, 60);
+        else if (typeof eq === 'boolean') { /* keep */ }
+        else if (typeof eq === 'number' && Number.isFinite(eq)) { /* keep */ }
+        else eq = null;
+        if (eq !== null && eq !== '') field.showIf = { fieldId: fid, equals: eq };
+      }
+    }
+
     seenIds.add(id);
     fields.push(field);
   }
+
+  // Post-pass: strip showIf where the referenced field is unknown,
+  // where it points at a non-conditional-capable field, or where it
+  // forms a cycle. Conditional-capable = select | checkbox (the only
+  // types whose stored value is a stable identifier the UI picks from).
+  const byId = new Map(fields.map((f) => [f.id, f]));
+  function hasCycle(startId) {
+    const seen = new Set();
+    let cur = byId.get(startId);
+    while (cur?.showIf) {
+      if (seen.has(cur.id)) return true;
+      seen.add(cur.id);
+      cur = byId.get(cur.showIf.fieldId);
+    }
+    return false;
+  }
+  for (const f of fields) {
+    if (!f.showIf) continue;
+    const target = byId.get(f.showIf.fieldId);
+    if (!target) { delete f.showIf; continue; }
+    if (target.type !== 'select' && target.type !== 'checkbox') {
+      delete f.showIf;
+      continue;
+    }
+    if (target.type === 'select') {
+      const values = (target.options || []).map((o) => o.value);
+      if (!values.includes(String(f.showIf.equals))) { delete f.showIf; continue; }
+    }
+    if (target.type === 'checkbox') {
+      const eq = f.showIf.equals;
+      if (eq !== true && eq !== false) { delete f.showIf; continue; }
+    }
+    if (hasCycle(f.id)) { delete f.showIf; continue; }
+  }
+
   return { fields };
+}
+
+/**
+ * Evaluate whether a field is visible given the current `answers`.
+ * Fields without a `showIf` are always visible. A `showIf` field is
+ * visible iff the referenced field's answer matches the `equals`
+ * value exactly. Missing dependency answer → hidden.
+ *
+ * Exported so the public form and the admin preview can share logic.
+ */
+export function isFieldVisible(field, answers) {
+  if (!field?.showIf) return true;
+  const { fieldId, equals } = field.showIf;
+  const v = answers?.[fieldId];
+  if (typeof equals === 'boolean') {
+    return v === equals || v === String(equals);
+  }
+  if (typeof equals === 'number') {
+    return v === equals || Number(v) === equals;
+  }
+  return String(v ?? '') === String(equals);
 }
 
 /**
@@ -356,10 +428,17 @@ export function validateAnswerForField(field, value) {
  * where unexpected answer-keys surface for review. The purpose here
  * is to enforce required + per-type constraints that the UI advertises
  * to the applicant.
+ *
+ * Conditional fields: a field with a `showIf` whose dependency is
+ * NOT satisfied is skipped entirely — required-check does not fire
+ * and per-type validation does not fire. This mirrors the public
+ * form's render-time behavior so a hidden-required-field can never
+ * block a submission.
  */
 export function validateAnswersAgainstSchema(answers, formFields) {
   if (!Array.isArray(formFields) || formFields.length === 0) return null;
   for (const field of formFields) {
+    if (!isFieldVisible(field, answers)) continue;
     const err = validateAnswerForField(field, answers?.[field.id]);
     if (err) return err;
   }
