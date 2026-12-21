@@ -48,6 +48,7 @@ jobs:
           NEXT_PUBLIC_SUBMISSIONS_API_URL: ${{ secrets.NEXT_PUBLIC_SUBMISSIONS_API_URL }}
           NEXT_PUBLIC_OPPORTUNITIES_API_URL: ${{ secrets.NEXT_PUBLIC_OPPORTUNITIES_API_URL }}
           NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+          NEXT_PUBLIC_FL_CH_NUMBER: ${{ secrets.NEXT_PUBLIC_FL_CH_NUMBER }}
         run: npm run build
 
   deploy:
@@ -110,6 +111,12 @@ jobs:
         # preview/dev builds don't ship analytics pointing at a stale/wrong
         # container.
         echo "NEXT_PUBLIC_GTM_ID=${{ secrets.NEXT_PUBLIC_GTM_ID }}" >> .env.local
+        # Florida Charitable Solicitation Registration number — baked into
+        # the FloridaSolicitationDisclosure component at build time. When
+        # unset / malformed, the component suppresses the registration line
+        # and only the statutory English disclosure renders. See
+        # docs/fl-ch-number-activation.md.
+        echo "NEXT_PUBLIC_FL_CH_NUMBER=${{ secrets.NEXT_PUBLIC_FL_CH_NUMBER }}" >> .env.local
 
     - name: Build and export
       env:

@@ -1,5 +1,14 @@
 # Florida CH# activation — operator runbook
 
+**Current status (2026-12-21):** FDACS issued SOC Large Charity registration
+**CH150200** to Better Start USA Foundation, Inc. Issue date 2026-12-21,
+expiration 2027-12-21. The procedure below was executed on 2026-12-21 and
+is retained for next year's renewal / rotation. One correction applied in
+the same change: the CloudFormation template previously wired `FL_CH_NUMBER`
+only to `AckFn`; it now also flows into `CheckoutFn`, so the CH# appears in
+Stripe-rendered receipts too (which read `payment_intent.description` /
+`subscription.description` populated by `flDisclosureCompact()`).
+
 Procedure for publishing the Florida Charitable Solicitation Registration
 number (CH#) across every donor-facing surface once FDACS issues it.
 

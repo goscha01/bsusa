@@ -283,6 +283,11 @@ Resources:
           # Embedded checkout uses return_url (not success_url/cancel_url).
           # Stripe interpolates {CHECKOUT_SESSION_ID} at completion.
           RETURN_URL: !Sub "${FrontendUrl}/donate/success/?session_id={CHECKOUT_SESSION_ID}"
+          # CheckoutFn calls flDisclosureCompact() to inject the FL §496.411
+          # disclosure into payment_intent.description and subscription.description,
+          # which Stripe renders on its own donor receipt emails. Without this
+          # env var the CH# would be missing from Stripe-rendered receipts.
+          FL_CH_NUMBER: !Ref FlChNumber
       Tags:
         - { Key: Project, Value: !Ref ProjectTag }
         - { Key: Env,     Value: !Ref StripeMode }
