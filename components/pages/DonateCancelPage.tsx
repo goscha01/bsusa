@@ -20,8 +20,8 @@ export default function DonateCancelPage() {
           <h2 className="text-2xl font-extrabold text-navy">{t.heading}</h2>
           <p className="text-[17px] leading-[1.7]">{t.body}</p>
           <div className="flex flex-wrap gap-3 pt-2">
-            <Link href={href('/donate')} className="btn-primary">{t.retry}</Link>
-            <Link href={href('/contact')} className="btn-outline">{t.contact}</Link>
+            <Link href={href('/donate')} className="btn-donation">{t.retry}</Link>
+            <Link href={href('/contact')} className="btn-secondary">{t.contact}</Link>
           </div>
         </div>
       </section>

@@ -376,7 +376,7 @@ export default function OpportunityFormBuilder({ slug }: { slug: string }) {
       )}
 
       <div>
-        <button type="button" onClick={save} disabled={saving} className="btn-primary disabled:opacity-60 inline-flex items-center gap-2">
+        <button type="button" onClick={save} disabled={saving} className="btn-red disabled:opacity-60 inline-flex items-center gap-2">
           {saving ? (<><Loader2 className="w-4 h-4 animate-spin" />Saving…</>) : 'Save form'}
         </button>
       </div>

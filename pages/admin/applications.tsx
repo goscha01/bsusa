@@ -106,7 +106,7 @@ function ApplicationList() {
         </div>
         <Link
           href={{ pathname: '/admin/applications', query: { action: 'new' } }}
-          className="btn-primary inline-flex items-center gap-2"
+          className="btn-red inline-flex items-center gap-2"
         >
           <Plus className="w-4 h-4" aria-hidden="true" /> New application
         </Link>
@@ -438,7 +438,7 @@ function ApplicationDetail({ id }: { id: string }) {
               type="button"
               onClick={() => doConfirmPlacement(false)}
               disabled={busy || app.currentStatus === 'placement_confirmed'}
-              className="btn-primary disabled:opacity-60"
+              className="btn-red disabled:opacity-60"
             >
               Confirm placement (reduces capacity)
             </button>
@@ -778,7 +778,7 @@ function NewApplication() {
         </div>
       )}
 
-      <button type="submit" disabled={submitting} className="btn-primary self-start disabled:opacity-60">
+      <button type="submit" disabled={submitting} className="btn-red self-start disabled:opacity-60">
         {submitting ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Creating…
@@ -891,7 +891,7 @@ function ApplicantEditButton({
         </SmallField>
         <div className="flex gap-3 justify-end">
           <button type="button" onClick={() => setOpen(false)} className="btn-outline">Cancel</button>
-          <button type="button" onClick={save} disabled={busy || !reason.trim()} className="btn-primary disabled:opacity-60">
+          <button type="button" onClick={save} disabled={busy || !reason.trim()} className="btn-red disabled:opacity-60">
             {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving…</> : 'Save'}
           </button>
         </div>
@@ -979,7 +979,7 @@ function DangerZoneMenu({ app }: { app: AdminApplication }) {
             {err && <div className="text-[13px] text-red">{err}</div>}
             <div className="flex gap-3 justify-end">
               <button type="button" onClick={() => setMode('closed')} className="btn-outline">Cancel</button>
-              <button type="button" onClick={doDelete} disabled={busy} className="btn-primary bg-red hover:bg-red/90 disabled:opacity-60">
+              <button type="button" onClick={doDelete} disabled={busy} className="btn-red disabled:opacity-60">
                 {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Deleting…</> : 'Delete permanently'}
               </button>
             </div>
@@ -997,7 +997,7 @@ function DangerZoneMenu({ app }: { app: AdminApplication }) {
             {err && <div className="text-[13px] text-red">{err}</div>}
             <div className="flex gap-3 justify-end">
               <button type="button" onClick={() => setMode('closed')} className="btn-outline">Cancel</button>
-              <button type="button" onClick={doAnonymize} disabled={busy || !reason.trim()} className="btn-primary disabled:opacity-60">
+              <button type="button" onClick={doAnonymize} disabled={busy || !reason.trim()} className="btn-red disabled:opacity-60">
                 {busy ? <><Loader2 className="w-4 h-4 animate-spin" /> Anonymizing…</> : 'Anonymize'}
               </button>
             </div>

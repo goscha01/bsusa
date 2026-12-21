@@ -106,7 +106,7 @@ function OpportunityList() {
         </div>
       )}
       <div className="flex justify-end">
-        <Link href={{ pathname: '/admin/opportunities', query: { new: '1' } }} className="btn-primary inline-flex items-center gap-2">
+        <Link href={{ pathname: '/admin/opportunities', query: { new: '1' } }} className="btn-red inline-flex items-center gap-2">
           <Plus className="w-4 h-4" aria-hidden="true" /> New opportunity
         </Link>
       </div>
@@ -358,7 +358,7 @@ function NewOpportunity() {
       )}
 
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={submitting} className="btn-primary disabled:opacity-60">
+        <button type="submit" disabled={submitting} className="btn-red disabled:opacity-60">
           {submitting ? (<><Loader2 className="w-4 h-4 animate-spin" />Creating…</>) : 'Create opportunity'}
         </button>
         <span className="text-[13px] text-slate">The opportunity will be created in <code>{status}</code> status. Trigger a rebuild from the edit page when ready.</span>
@@ -635,7 +635,7 @@ function OpportunityEditor({ slug }: { slug: string }) {
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => onStatusAction('publish', 'open')} disabled={saving} className="btn-primary disabled:opacity-60">
+          <button type="button" onClick={() => onStatusAction('publish', 'open')} disabled={saving} className="btn-red disabled:opacity-60">
             Publish as Open
           </button>
           <button type="button" onClick={() => onStatusAction('publish', 'limited')} disabled={saving} className="btn-outline disabled:opacity-60">
@@ -722,7 +722,7 @@ function OpportunityEditor({ slug }: { slug: string }) {
       )}
 
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={saving} className="btn-primary disabled:opacity-60">
+        <button type="submit" disabled={saving} className="btn-red disabled:opacity-60">
           {saving ? (<><Loader2 className="w-4 h-4 animate-spin" />Saving…</>) : 'Save changes'}
         </button>
       </div>
@@ -874,7 +874,7 @@ function DangerZone({ slug, status }: { slug: string; status: string }) {
                 type="button"
                 onClick={doDelete}
                 disabled={busy || typed !== slug}
-                className="btn-primary bg-red hover:bg-red/90 disabled:opacity-60"
+                className="btn-red disabled:opacity-60"
               >
                 {busy ? (<><Loader2 className="w-4 h-4 animate-spin" /> Deleting…</>) : 'Delete permanently'}
               </button>

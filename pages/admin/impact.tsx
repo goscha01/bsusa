@@ -114,7 +114,7 @@ function ImpactDashboard() {
         <div className="flex items-center justify-between flex-wrap gap-2">
           <h2 className="text-lg font-extrabold text-navy">Attested metrics</h2>
           {!creating && (
-            <button type="button" onClick={() => setCreating(true)} className="btn-primary inline-flex items-center gap-2"><Plus className="w-4 h-4" />New metric</button>
+            <button type="button" onClick={() => setCreating(true)} className="btn-red inline-flex items-center gap-2"><Plus className="w-4 h-4" />New metric</button>
           )}
         </div>
         <p className="text-[12px] text-slate">Operator-entered figures with an attestation trail. The <code>publicVisible</code> toggle controls whether each appears on the public /impact page.</p>
@@ -274,7 +274,7 @@ function MetricEditor({
       {err && <div className="rounded-lg px-3 py-2 text-[13px] bg-[#fdecec] text-red border border-red/30 flex items-start gap-2"><AlertCircle className="w-4 h-4 mt-0.5" /><span>{err}</span></div>}
 
       <div className="flex gap-2">
-        <button type="submit" disabled={saving} className="btn-primary disabled:opacity-60 inline-flex items-center gap-2">{saving ? <><Loader2 className="w-4 h-4 animate-spin" />Saving…</> : 'Save'}</button>
+        <button type="submit" disabled={saving} className="btn-red disabled:opacity-60 inline-flex items-center gap-2">{saving ? <><Loader2 className="w-4 h-4 animate-spin" />Saving…</> : 'Save'}</button>
         <button type="button" onClick={onCancel} className="btn-outline">Cancel</button>
       </div>
     </form>

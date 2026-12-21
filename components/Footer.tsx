@@ -21,7 +21,7 @@ export default function Footer() {
             <LogoLockup tone="dark" size={52} className="self-start" />
             <p className="max-w-[440px] text-[15px] leading-relaxed text-[#C9D4E5]">{t.intro}</p>
             <div>
-              <Link href={href('/donate')} className="btn-primary">
+              <Link href={href('/donate')} className="btn-donation">
                 {dict.common.nav.donate}
               </Link>
             </div>

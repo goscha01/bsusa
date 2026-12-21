@@ -194,10 +194,10 @@ export default function AboutPage() {
             <p className="text-lg text-slate">{t.getInvolvedBody}</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href={`${href('/ways-to-help')}#donate`} className="btn-primary text-base py-4 px-7">
+            <Link href={`${href('/ways-to-help')}#donate`} className="btn-donation text-base py-4 px-7">
               {t.donate}
             </Link>
-            <Link href={href('/contact')} className="btn-outline text-base py-[14px] px-7">
+            <Link href={href('/contact')} className="btn-secondary text-base py-[14px] px-7">
               {t.contactUs}
             </Link>
           </div>

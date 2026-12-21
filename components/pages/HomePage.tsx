@@ -25,8 +25,8 @@ function ProgramCard({ program }: { program: ProgramEntry }) {
       href={href(program.href)}
       className="group bg-white border border-line rounded-2xl px-7 py-8 flex flex-col gap-4 hover:border-red hover:shadow-md transition"
     >
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-[22px] font-extrabold leading-tight text-navy">{label}</h3>
+      <div className="flex items-start justify-between gap-3 min-w-0">
+        <h3 className="min-w-0 break-words text-[22px] font-extrabold leading-tight text-navy">{label}</h3>
         {waitlist && (
           <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full bg-accent-tint text-navy border border-accent/40">
             {dict.common.availability.waitlistShort}
@@ -81,28 +81,111 @@ export default function HomePage() {
     <>
       <SeoHead pagePath="/" title={t.title} description={t.description} />
 
+      {/* ============ Hero ============
+          - Viewport-relative min-height (100svh − sticky header). svh avoids
+            mobile browser-chrome jitter. Natural expansion for longer
+            translations / short screens — content block can grow past
+            min-height.
+          - Two FULL-BLEED decorative layers, both anchored to the hero
+            section (which spans the viewport, no max-width). Only the
+            foreground content is inside `container-page`.
+          - Waves use a viewport-relative height (~18vh, bounded 96–220 px)
+            and object-fit:cover so they always span the full viewport
+            width — never clip to the content container.
+          - Flag has an inline style-driven bottom offset equal to the wave
+            reserve, so on mobile its lower edge meets the top of the wave
+            band instead of floating isolated in the upper-right.
+          - `--bsusa-wave-h` is the single source of truth for the wave
+            reserve and content clearance. */}
       <section
-        className="bsusa-hero relative isolate bg-white bg-no-repeat min-h-[calc(100vh+5px)] -mt-[80px] max-md:bg-[length:300%_auto] max-md:bg-right-bottom md:bg-cover md:bg-[position:85%_100%] lg:bg-[position:95%_100%] xl:bg-right-bottom"
-        style={{ backgroundImage: "url('/hero-background.svg?v=1')" }}
+        aria-label="Hero"
+        className="bsusa-hero relative isolate overflow-hidden bg-white"
+        style={{
+          minHeight: 'calc(100svh - var(--bsusa-header-h))',
+          // Wave band height, viewport-relative with bounds. Used by both
+          // the waves themselves and the CTA clearance below.
+          ['--bsusa-wave-h' as any]: 'clamp(96px, 18vh, 220px)',
+        }}
       >
-        <div className="container-page pt-[128px] pb-10 md:pt-[136px] md:pb-16 lg:pt-[160px] lg:pb-20">
-          <div className="max-w-full md:max-w-[55%] md:w-[650px]">
-            <div className="flex flex-col gap-6">
-              <div className="eyebrow text-red">{t.heroEyebrow}</div>
-              <h1 className="text-[30px] md:text-[48px] lg:text-[56px] font-extrabold tracking-[-0.02em] leading-[1.12] text-navy">
-                {t.heroTitle}
-              </h1>
-              <p className="text-[18px] md:text-[19px] lg:text-[20px] leading-[1.6] text-slate">
-                {t.heroIntro}
-              </p>
-              <div className="flex flex-nowrap gap-3 md:gap-3.5 pt-2">
-                <Link href={href('/apply')} className="btn-primary text-sm md:text-base px-5 md:px-7 py-3.5 md:py-4 whitespace-nowrap">
-                  {dict.common.buttons.findMyPath}
-                </Link>
-                <Link href={href('/programs')} className="btn-outline text-sm md:text-base px-5 md:px-7 py-[10px] md:py-[14px]">
-                  {dict.common.buttons.explorePrograms}
-                </Link>
-              </div>
+        {/* Flag layer — full-bleed, anchored right. Height spans from the
+            top of the hero down to the top of the wave band so the flag's
+            bottom edge visually connects to the waves at every width. */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 z-0"
+          style={{ bottom: 'var(--bsusa-wave-h)' }}
+          aria-hidden="true"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/hero-flag-only.svg?v=3"
+            alt=""
+            className="absolute right-0 top-0 h-full w-auto max-w-none object-contain object-right opacity-70 md:opacity-100"
+            style={{ aspectRatio: '774 / 790' }}
+          />
+        </div>
+
+        {/* Bottom-waves layer — full viewport width, viewport-relative
+            height. The waves SVG uses `preserveAspectRatio="none"` so it
+            stretches to exactly fill its container on every viewport.
+            Non-uniform scaling is safe here: the paths are abstract
+            curves with no stars/geometry that could appear distorted,
+            and letting them stretch is what keeps the navy and red
+            waves continuous from the left viewport edge to the right
+            at every width — including ultrawide (2560+), where
+            aspect-preserving `cover` previously cropped the upper
+            contours and exposed flat closing edges. */}
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10"
+          style={{ height: 'var(--bsusa-wave-h)' }}
+          aria-hidden="true"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/hero-bottom-waves.svg?v=3"
+            alt=""
+            className="block w-full h-full"
+          />
+        </div>
+
+        {/* Content column — inside container-page (left-aligned, max-width
+            constrained). Reserved bottom clearance = wave height + extra
+            gap so CTAs never intersect waves. Vertical balance: a `pt`
+            that's roughly half the reserved `pb` keeps content biased
+            slightly above center of the usable area. */}
+        <div
+          className="container-page relative z-20 flex flex-col justify-center"
+          style={{
+            minHeight: 'calc(100svh - var(--bsusa-header-h))',
+            paddingTop: 'clamp(24px, 6vh, 72px)',
+            paddingBottom: 'calc(var(--bsusa-wave-h) + clamp(24px, 6vh, 72px))',
+          }}
+        >
+          <div className="max-w-full md:max-w-[58%] lg:max-w-[55%] xl:max-w-[640px] flex flex-col gap-5 md:gap-6">
+            <div className="eyebrow text-red">{t.heroEyebrow}</div>
+            <h1 className="text-[30px] sm:text-[36px] md:text-[48px] lg:text-[56px] font-extrabold tracking-[-0.02em] leading-[1.12] text-navy">
+              {t.heroTitle}
+            </h1>
+            <p className="text-[17px] md:text-[19px] lg:text-[20px] leading-[1.6] text-slate max-w-[62ch]">
+              {t.heroIntro}
+            </p>
+            {/* CTAs — intrinsic widths (content-based). Horizontal row when
+                both labels fit on one line; stacks only when the narrow
+                container forces a wrap. When stacked, the CTA group is
+                capped at ~320px so neither button becomes an awkward
+                full-bleed slab. */}
+            <div className="flex flex-wrap gap-3 pt-1 max-w-[320px] sm:max-w-none">
+              <Link
+                href={href('/apply')}
+                className="btn-primary text-base px-7 py-[14px] whitespace-nowrap"
+              >
+                {dict.common.buttons.findMyPath}
+              </Link>
+              <Link
+                href={href('/programs')}
+                className="btn-secondary text-base px-7 py-[12px] whitespace-nowrap"
+              >
+                {dict.common.buttons.explorePrograms}
+              </Link>
             </div>
           </div>
         </div>
@@ -244,9 +327,9 @@ export default function HomePage() {
               <p className="text-lg leading-relaxed text-slate">{t.ctaBody}</p>
             </div>
             <div className="flex-[1_1_260px] flex flex-col gap-3">
-              <Link href={href('/donate')} className="btn-primary text-base py-4">{t.ctaDonate}</Link>
-              <Link href={href('/volunteer')} className="btn-navy text-base py-4">{t.ctaVolunteer}</Link>
-              <Link href={href('/partners')} className="btn-outline text-base py-[14px]">{t.ctaPartner}</Link>
+              <Link href={href('/donate')} className="btn-donation text-base py-4">{t.ctaDonate}</Link>
+              <Link href={href('/volunteer')} className="btn-primary text-base py-4">{t.ctaVolunteer}</Link>
+              <Link href={href('/partners')} className="btn-secondary text-base py-[14px]">{t.ctaPartner}</Link>
             </div>
           </div>
         </div>

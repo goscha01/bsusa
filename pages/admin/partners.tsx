@@ -68,7 +68,7 @@ function PartnerList() {
         </div>
       )}
       <div className="flex justify-end">
-        <Link href={{ pathname: '/admin/partners', query: { new: '1' } }} className="btn-primary inline-flex items-center gap-2">
+        <Link href={{ pathname: '/admin/partners', query: { new: '1' } }} className="btn-red inline-flex items-center gap-2">
           <Plus className="w-4 h-4" aria-hidden="true" /> New partner or resource
         </Link>
       </div>
@@ -218,7 +218,7 @@ function NewPartner() {
           </div>
         )}
         <div>
-          <button type="submit" disabled={saving} className="btn-primary disabled:opacity-60 inline-flex items-center gap-2">
+          <button type="submit" disabled={saving} className="btn-red disabled:opacity-60 inline-flex items-center gap-2">
             {saving ? (<><Loader2 className="w-4 h-4 animate-spin" />Creating…</>) : 'Create'}
           </button>
           <span className="text-[12px] text-slate ml-3">Starts in <code>draft</code>. Publish from the edit page.</span>
@@ -452,7 +452,7 @@ function PartnerEditor({ slug }: { slug: string }) {
       )}
 
       <div className="flex items-center gap-3">
-        <button type="submit" disabled={saving} className="btn-primary disabled:opacity-60 inline-flex items-center gap-2">
+        <button type="submit" disabled={saving} className="btn-red disabled:opacity-60 inline-flex items-center gap-2">
           {saving ? (<><Loader2 className="w-4 h-4 animate-spin" />Saving…</>) : 'Save changes'}
         </button>
       </div>
