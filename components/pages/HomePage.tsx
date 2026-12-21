@@ -125,10 +125,15 @@ export default function HomePage() {
         </div>
 
         {/* Bottom-waves layer — full viewport width, viewport-relative
-            height. `object-cover` + the SVG's own `xMidYMax slice`
-            preserveAspectRatio keep the waves anchored to the bottom and
-            spanning edge-to-edge without ever stretching individual paths
-            non-uniformly. */}
+            height. The waves SVG uses `preserveAspectRatio="none"` so it
+            stretches to exactly fill its container on every viewport.
+            Non-uniform scaling is safe here: the paths are abstract
+            curves with no stars/geometry that could appear distorted,
+            and letting them stretch is what keeps the navy and red
+            waves continuous from the left viewport edge to the right
+            at every width — including ultrawide (2560+), where
+            aspect-preserving `cover` previously cropped the upper
+            contours and exposed flat closing edges. */}
         <div
           className="pointer-events-none absolute inset-x-0 bottom-0 z-10"
           style={{ height: 'var(--bsusa-wave-h)' }}
@@ -136,9 +141,9 @@ export default function HomePage() {
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/hero-bottom-waves.svg?v=2"
+            src="/hero-bottom-waves.svg?v=3"
             alt=""
-            className="block w-full h-full object-cover object-bottom"
+            className="block w-full h-full"
           />
         </div>
 
