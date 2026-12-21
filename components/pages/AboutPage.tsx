@@ -4,8 +4,13 @@ import { Target, Users, ShieldCheck, ArrowRight, UserCircle, Scale } from 'lucid
 import PageHero from '../PageHero';
 import VideoSection from '../VideoSection';
 import SeoHead from '../SeoHead';
-import { useDict, useLocaleHref } from '../../lib/i18n';
+import { useDict, useLocaleHref, interpolate } from '../../lib/i18n';
 import { renderMarkup } from '../../lib/i18n/markup';
+import {
+  FL_CH_NUMBER,
+  FL_FDACS_CHECK_A_CHARITY_URL,
+  hasFlRegistrationNumber,
+} from '../FloridaSolicitationDisclosure';
 
 const stepHrefs = [
   '/programs/newcomer-orientation',
@@ -90,7 +95,22 @@ export default function AboutPage() {
               <div className="text-[13px] font-bold text-muted">{t.registration.taxLabel}</div>
               <div className="text-sm leading-relaxed text-navy">{t.registration.taxBody}</div>
             </div>
-            <RegistrationField label={t.registration.flLabel} value={t.registration.flValue} />
+            <div className="flex flex-col gap-1">
+              <div className="text-[13px] font-bold text-muted">{t.registration.flLabel}</div>
+              <div className="font-bold text-navy">
+                {interpolate(t.registration.flValue, { chNumber: FL_CH_NUMBER })}
+              </div>
+              {hasFlRegistrationNumber() ? (
+                <a
+                  href={FL_FDACS_CHECK_A_CHARITY_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[13px] text-red hover:underline"
+                >
+                  {t.registration.flVerifyLabel} →
+                </a>
+              ) : null}
+            </div>
             <div className="flex flex-col gap-1">
               <div className="text-[13px] font-bold text-muted">{t.registration.contactLabel}</div>
               <a href="mailto:info@betterstartusa.org" className="font-bold text-navy hover:underline">

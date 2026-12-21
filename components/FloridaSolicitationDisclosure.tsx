@@ -36,7 +36,12 @@ function isValidChNumber(raw: string | undefined): string {
   return /^CH\d{4,}$/.test(trimmed) ? trimmed : '';
 }
 
-const FL_CH_NUMBER = isValidChNumber(process.env.NEXT_PUBLIC_FL_CH_NUMBER);
+export const FL_CH_NUMBER = isValidChNumber(process.env.NEXT_PUBLIC_FL_CH_NUMBER);
+
+/** Canonical FDACS Check-A-Charity lookup URL. Opens a page where anyone
+ * can verify our registration by CH# or legal name. */
+export const FL_FDACS_CHECK_A_CHARITY_URL =
+  'https://www.fdacs.gov/CSPublicApp/CheckACharity/CheckACharity.aspx';
 
 export function hasFlRegistrationNumber(): boolean {
   return FL_CH_NUMBER.length > 0;

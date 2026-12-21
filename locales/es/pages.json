@@ -67,7 +67,8 @@
       "taxLabel": "Estatus fiscal federal",
       "taxBody": "Reconocida como una organización benéfica pública exenta de impuestos bajo la Sección 501(c)(3) del Código de Rentas Internas, clasificada bajo 170(b)(1)(A)(vi). Las contribuciones son deducibles según la Sección 170 del IRC. Carta de determinación del IRS fechada el 10 de noviembre de 2026; fecha efectiva de exención: 14 de octubre de 2026.",
       "flLabel": "Registro de solicitud benéfica de Florida",
-      "flValue": "#CH150200",
+      "flValue": "#{chNumber}",
+      "flVerifyLabel": "Verificar este registro con FDACS",
       "contactLabel": "Contacto",
       "annualNote": "Los informes anuales y los documentos adicionales de registro están disponibles bajo petición en info@betterstartusa.org y se publicarán aquí a medida que se emitan."
     },

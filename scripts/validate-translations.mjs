@@ -46,8 +46,6 @@ const IDENTICAL_ALLOWLIST = new Set([
   'about.officers', // handled below (array of same name values is OK)
   'donate.taxLegalValue',
   'donate.taxEinValue',
-  // Required verbatim statutory disclosures
-  'footer.flDisclosureEnglish',
 ]);
 
 function loadJson(file) {
