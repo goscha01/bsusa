@@ -309,7 +309,7 @@ export default function Header() {
         <div className="container-page border-t border-line">
           <nav
             aria-label="Main"
-            className="flex items-center justify-between gap-3 py-1 flex-wrap"
+            className="flex items-center justify-center flex-wrap gap-6 min-[1024px]:gap-8 py-1"
           >
             {renderPrimaryNav('md')}
           </nav>
@@ -335,9 +335,11 @@ export default function Header() {
           </div>
         </div>
         <div className="mx-auto max-w-[1200px] px-2 border-t border-line">
+          {/* Centered compact nav group. Content-based widths (no flex-1
+              distribution). Responsive gap widens with viewport. */}
           <nav
             aria-label="Main"
-            className="flex items-stretch justify-between gap-0.5 py-1"
+            className="flex items-stretch justify-center flex-wrap gap-2 min-[360px]:gap-3 min-[480px]:gap-5 py-1"
           >
             <button
               type="button"

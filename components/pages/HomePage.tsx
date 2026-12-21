@@ -82,56 +82,80 @@ export default function HomePage() {
       <SeoHead pagePath="/" title={t.title} description={t.description} />
 
       {/* ============ Hero ============
-          - Header + hero occupy ~1 viewport height under normal conditions
-            (min-height uses 100svh minus the sticky-header height defined
-            in globals.css; `svh` avoids mobile browser-chrome jitter).
-          - Natural expansion for longer translations / short screens:
-            min-height, not fixed height, and content sits in normal flex
-            flow with no absolute positioning for text or buttons.
-          - Flag and bottom-waves are two INDEPENDENT decorative layers.
-            Each SVG preserves its own aspect ratio (no 100%/100% stretch)
-            and never distorts the stars. Content sits above both layers.
-          - Reserved bottom clearance (pb-32 → pb-44) ensures the CTA row
-            never intersects the decorative waves. */}
+          - Viewport-relative min-height (100svh − sticky header). svh avoids
+            mobile browser-chrome jitter. Natural expansion for longer
+            translations / short screens — content block can grow past
+            min-height.
+          - Two FULL-BLEED decorative layers, both anchored to the hero
+            section (which spans the viewport, no max-width). Only the
+            foreground content is inside `container-page`.
+          - Waves use a viewport-relative height (~18vh, bounded 96–220 px)
+            and object-fit:cover so they always span the full viewport
+            width — never clip to the content container.
+          - Flag has an inline style-driven bottom offset equal to the wave
+            reserve, so on mobile its lower edge meets the top of the wave
+            band instead of floating isolated in the upper-right.
+          - `--bsusa-wave-h` is the single source of truth for the wave
+            reserve and content clearance. */}
       <section
         aria-label="Hero"
         className="bsusa-hero relative isolate overflow-hidden bg-white"
-        style={{ minHeight: 'calc(100svh - var(--bsusa-header-h))' }}
+        style={{
+          minHeight: 'calc(100svh - var(--bsusa-header-h))',
+          // Wave band height, viewport-relative with bounds. Used by both
+          // the waves themselves and the CTA clearance below.
+          ['--bsusa-wave-h' as any]: 'clamp(96px, 18vh, 220px)',
+        }}
       >
-        {/* Flag layer — proportionally scaled, pinned top-right.
-            On desktop it occupies up to the right half; on mobile it sits
-            in the upper-right behind the text, with reduced opacity so
-            the hero copy remains readable (Spec §5 mobile guidance). */}
-        <div className="pointer-events-none absolute inset-0 z-0" aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/hero-flag-only.svg?v=2"
-            alt=""
-            className="absolute top-0 right-0 h-[62%] md:h-full w-auto opacity-60 md:opacity-100 object-contain object-right-top"
-          />
-        </div>
-
-        {/* Bottom-waves layer — pinned to the bottom of the hero,
-            full width, aspect-preserving. Height caps at 180px so the
-            waves don't swallow vertical space on tall / ultrawide hero
-            heights. */}
-        <div className="pointer-events-none absolute left-0 right-0 bottom-0 z-10" aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/hero-bottom-waves.svg?v=1"
-            alt=""
-            className="block w-full h-auto max-h-[180px] object-contain object-bottom"
-          />
-        </div>
-
-        {/* Content column — normal document flow, vertically centered
-            within the hero so short-viewport landscape displays stay
-            balanced and long translations expand downward naturally. */}
+        {/* Flag layer — full-bleed, anchored right. Height spans from the
+            top of the hero down to the top of the wave band so the flag's
+            bottom edge visually connects to the waves at every width. */}
         <div
-          className="container-page relative z-20 flex flex-col justify-center pt-8 md:pt-12 pb-32 md:pb-40 lg:pb-44"
-          style={{ minHeight: 'calc(100svh - var(--bsusa-header-h))' }}
+          className="pointer-events-none absolute inset-x-0 top-0 z-0"
+          style={{ bottom: 'var(--bsusa-wave-h)' }}
+          aria-hidden="true"
         >
-          <div className="max-w-full md:max-w-[58%] lg:max-w-[55%] xl:max-w-[640px] flex flex-col gap-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/hero-flag-only.svg?v=3"
+            alt=""
+            className="absolute right-0 top-0 h-full w-auto max-w-none object-contain object-right opacity-70 md:opacity-100"
+            style={{ aspectRatio: '774 / 790' }}
+          />
+        </div>
+
+        {/* Bottom-waves layer — full viewport width, viewport-relative
+            height. `object-cover` + the SVG's own `xMidYMax slice`
+            preserveAspectRatio keep the waves anchored to the bottom and
+            spanning edge-to-edge without ever stretching individual paths
+            non-uniformly. */}
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10"
+          style={{ height: 'var(--bsusa-wave-h)' }}
+          aria-hidden="true"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/hero-bottom-waves.svg?v=2"
+            alt=""
+            className="block w-full h-full object-cover object-bottom"
+          />
+        </div>
+
+        {/* Content column — inside container-page (left-aligned, max-width
+            constrained). Reserved bottom clearance = wave height + extra
+            gap so CTAs never intersect waves. Vertical balance: a `pt`
+            that's roughly half the reserved `pb` keeps content biased
+            slightly above center of the usable area. */}
+        <div
+          className="container-page relative z-20 flex flex-col justify-center"
+          style={{
+            minHeight: 'calc(100svh - var(--bsusa-header-h))',
+            paddingTop: 'clamp(24px, 6vh, 72px)',
+            paddingBottom: 'calc(var(--bsusa-wave-h) + clamp(24px, 6vh, 72px))',
+          }}
+        >
+          <div className="max-w-full md:max-w-[58%] lg:max-w-[55%] xl:max-w-[640px] flex flex-col gap-5 md:gap-6">
             <div className="eyebrow text-red">{t.heroEyebrow}</div>
             <h1 className="text-[30px] sm:text-[36px] md:text-[48px] lg:text-[56px] font-extrabold tracking-[-0.02em] leading-[1.12] text-navy">
               {t.heroTitle}
@@ -139,16 +163,21 @@ export default function HomePage() {
             <p className="text-[17px] md:text-[19px] lg:text-[20px] leading-[1.6] text-slate max-w-[62ch]">
               {t.heroIntro}
             </p>
-            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 md:gap-3.5 pt-2">
+            {/* CTAs — intrinsic widths (content-based). Horizontal row when
+                both labels fit on one line; stacks only when the narrow
+                container forces a wrap. When stacked, the CTA group is
+                capped at ~320px so neither button becomes an awkward
+                full-bleed slab. */}
+            <div className="flex flex-wrap gap-3 pt-1 max-w-[320px] sm:max-w-none">
               <Link
                 href={href('/apply')}
-                className="btn-primary text-base px-7 py-4 w-full sm:w-auto whitespace-nowrap"
+                className="btn-primary text-base px-7 py-[14px] whitespace-nowrap"
               >
                 {dict.common.buttons.findMyPath}
               </Link>
               <Link
                 href={href('/programs')}
-                className="btn-secondary text-base px-7 py-[14px] w-full sm:w-auto whitespace-nowrap"
+                className="btn-secondary text-base px-7 py-[12px] whitespace-nowrap"
               >
                 {dict.common.buttons.explorePrograms}
               </Link>

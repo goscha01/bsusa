@@ -34,11 +34,12 @@ if (!executablePath) {
 }
 
 const viewports = [
-  // Spec §7 — test both width AND height. These cover short landscape,
-  // standard mobile, tablet portrait/landscape, desktop, and ultrawide.
+  // Spec §7 — width AND height combos. Includes an intermediate 623×858
+  // sample to catch mid-breakpoint composition regressions.
   { name: '320x568',   width: 320,  height: 568 },
   { name: '390x844',   width: 390,  height: 844 },
   { name: '400x858',   width: 400,  height: 858 },
+  { name: '623x858',   width: 623,  height: 858 },
   { name: '768x1024',  width: 768,  height: 1024 },
   { name: '820x1180',  width: 820,  height: 1180 },
   { name: '1024x768',  width: 1024, height: 768 },
@@ -99,37 +100,60 @@ async function checkMidWordWrap(page, label) {
 }
 
 async function checkHeroComposition(page, label) {
-  // (a) Hero section's CTA row bottom edge must sit above the top edge of
-  //     the bottom decorative waves — spec §4 "No text or buttons may
-  //     intersect the bottom waves."
-  // (b) Flag SVG and waves SVG must render with their intrinsic aspect
-  //     ratios preserved — spec §3 "never stretch independently".
+  // (a) CTA row must not intersect bottom waves — spec §4.
+  // (b) Waves image box must span the full viewport width — spec §1
+  //     "The bottom waves must extend continuously from the left viewport
+  //     edge to the right viewport edge."
+  // (c) Decorative layers must NOT be constrained by a max-width container
+  //     — spec §1 "Move both decorative layers outside any max-width
+  //     content container."
+  // (d) Flag SVG must not use object-fit:fill (would non-uniformly stretch).
   const probe = await page.evaluate(() => {
     const hero = document.querySelector('section.bsusa-hero');
     if (!hero) return { skipped: 'no hero' };
     const heroRect = hero.getBoundingClientRect();
-    const result = { heroH: Math.round(heroRect.height) };
+    const vw = document.documentElement.clientWidth;
+    const result = { heroH: Math.round(heroRect.height), vw };
 
-    // Locate CTAs by their classNames.
     const ctas = Array.from(hero.querySelectorAll('a.btn-primary, a.btn-secondary'));
     const lastCtaBottom = ctas.length
       ? Math.max(...ctas.map((el) => el.getBoundingClientRect().bottom))
       : null;
 
-    // Locate waves image.
     const waves = hero.querySelector('img[src*="hero-bottom-waves"]');
+    const wavesWrap = waves ? waves.parentElement : null;
     const wavesTop = waves ? waves.getBoundingClientRect().top : null;
+    const wavesRect = waves ? waves.getBoundingClientRect() : null;
 
     result.ctaBottom = lastCtaBottom != null ? Math.round(lastCtaBottom) : null;
     result.wavesTop = wavesTop != null ? Math.round(wavesTop) : null;
     result.overlap = lastCtaBottom != null && wavesTop != null && lastCtaBottom > wavesTop + 1;
 
-    // Aspect-ratio preservation: we don't check the <img> *box* aspect
-    // (the box can be any shape — content within scales via
-    // preserveAspectRatio inside the SVG). Instead assert that the image
-    // uses object-fit:contain|cover|none (never `fill`, which would stretch
-    // raster-like content) and that the SVG file itself does not declare
-    // preserveAspectRatio="none".
+    if (wavesRect) {
+      result.wavesWidth = Math.round(wavesRect.width);
+      result.wavesFullBleed = wavesRect.width >= vw - 1 && wavesRect.left <= 0.5 && wavesRect.right >= vw - 0.5;
+    }
+
+    // Check that the waves wrapper isn't inside a max-width container.
+    if (wavesWrap) {
+      let p = wavesWrap;
+      let constrained = false;
+      while (p && p !== document.body) {
+        const cs = getComputedStyle(p);
+        const mw = cs.maxWidth;
+        if (mw && mw !== 'none' && mw !== '100%') {
+          const mwPx = parseFloat(mw);
+          if (!Number.isNaN(mwPx) && mwPx < vw - 1) {
+            constrained = true;
+            result.constrainedBy = `${p.tagName}.${p.className.toString().slice(0, 60)} max-width=${mw}`;
+            break;
+          }
+        }
+        p = p.parentElement;
+      }
+      result.wavesConstrained = constrained;
+    }
+
     const flag = hero.querySelector('img[src*="hero-flag-only"]');
     if (flag) {
       const fit = getComputedStyle(flag).objectFit;
@@ -143,8 +167,17 @@ async function checkHeroComposition(page, label) {
   if (probe && probe.overlap) {
     record(
       'error',
-      `${label}: CTA buttons overlap bottom waves — ctaBottom=${probe.ctaBottom}, wavesTop=${probe.wavesTop}`,
+      `${label}: CTA overlaps waves — ctaBottom=${probe.ctaBottom}, wavesTop=${probe.wavesTop}`,
     );
+  }
+  if (probe && probe.wavesWidth != null && !probe.wavesFullBleed) {
+    record(
+      'error',
+      `${label}: waves not full-bleed — wavesWidth=${probe.wavesWidth}, vw=${probe.vw}`,
+    );
+  }
+  if (probe && probe.wavesConstrained) {
+    record('error', `${label}: waves inside max-width ancestor — ${probe.constrainedBy}`);
   }
   if (probe && probe.flagObjectFitBad) {
     record(
