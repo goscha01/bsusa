@@ -204,6 +204,19 @@ export interface AdminApplication {
   placementConfirmedAt?: string;
   placementCancelledAt?: string;
   internalNotes?: Array<{ at: string; byEmail: string; note: string }>;
+  /**
+   * Snapshot of the opportunity's FORM schema as it was at the moment
+   * this application was submitted. Used by the admin viewer to render
+   * historic answers with their ORIGINAL question labels + option
+   * values — remains correct even if the schema is later renamed or
+   * fields are removed. Legacy applications (pre-snapshot) may omit
+   * this; the viewer falls back to the live FORM in that case.
+   */
+  formSchemaSnapshot?: {
+    fields: AdminFormField[];
+    capturedAt: string;
+    sourceUpdatedAt?: string | null;
+  };
 }
 
 export function listApplications(a: Authed) {
@@ -385,6 +398,12 @@ export interface AdminFormField {
   options?: AdminFormFieldOption[];
   i18n?: Partial<Record<'en' | 'ru' | 'es', AdminFormFieldI18n>>;
   i18nLabelKey?: string;
+  /**
+   * Conditional visibility. When set, the field is only shown + required
+   * when `answers[fieldId] === equals`. Target must be a 'select' or
+   * 'checkbox' field; backend sanitizer drops invalid references + cycles.
+   */
+  showIf?: { fieldId: string; equals: string | boolean | number };
 }
 
 export function getOpportunityForm(a: Authed, slug: string) {

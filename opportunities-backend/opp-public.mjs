@@ -376,6 +376,18 @@ async function handleApply(event, slug, corsHeaders) {
   const schemaErr = validateAnswersAgainstSchema(data.answers, formFields);
   if (schemaErr) return reply(400, { error: schemaErr }, corsHeaders);
 
+  // Schema snapshot (PR-D3-UX §4). We freeze the FORM row's field
+  // definitions + labels at submit time and store them WITH the
+  // application. If the admin later renames a question, removes it,
+  // or changes its options, the admin detail view can still render
+  // the exact question the beneficiary actually answered — their
+  // original context is preserved, not just the raw key/value.
+  const formSchemaSnapshot = {
+    fields: formFields,
+    capturedAt: new Date().toISOString(),
+    sourceUpdatedAt: formRes.Item?.updatedAt || null,
+  };
+
   const idempotencyKey = cleanIdempotencyKey(payload.idempotencyKey) || randomUUID();
   const locale = cleanLocale(payload.locale) || 'en';
   const createdAt = new Date().toISOString();
@@ -406,6 +418,7 @@ async function handleApply(event, slug, corsHeaders) {
           locale,
           ipHash,
           userAgent,
+          formSchemaSnapshot,
         },
         ConditionExpression: 'attribute_not_exists(pk)',
       }),

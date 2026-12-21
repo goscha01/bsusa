@@ -346,13 +346,36 @@ async function handleOpportunityCreate(body, ctx) {
     }
   }
 
-  // Default FORM record so the application form can render. Admins
-  // can edit this later via PATCH /admin/opportunities/{slug}.
+  // Default FORM record so the application form can render. The one
+  // seed field is OPTIONAL "Additional information", labeled in all
+  // three locales inline so a brand-new opportunity's public form
+  // works with no admin editing. Admins can rename, translate, add
+  // more fields, or remove this one entirely via PATCH /admin/
+  // opportunities/{slug}/form.
   const defaultForm = {
     pk: oppPk(slug),
     sk: 'FORM',
     fields: [
-      { id: 'notes', type: 'longText', required: false, maxLength: 1000, i18nLabelKey: 'notesLabel' },
+      {
+        id: 'additionalInfo',
+        type: 'longText',
+        required: false,
+        maxLength: 1000,
+        i18n: {
+          en: {
+            label: 'Additional information (optional)',
+            placeholder: 'Anything else that would help us coordinate — leave blank if nothing to add.',
+          },
+          ru: {
+            label: 'Дополнительная информация (по желанию)',
+            placeholder: 'Всё, что поможет нам при координации — оставьте пустым, если добавить нечего.',
+          },
+          es: {
+            label: 'Información adicional (opcional)',
+            placeholder: 'Cualquier cosa que nos ayude a coordinar — deje en blanco si no hay nada que añadir.',
+          },
+        },
+      },
     ],
     updatedAt: now,
   };
@@ -1157,6 +1180,25 @@ async function handleApplicationCreate(body, ctx) {
         },
       ];
 
+  // Schema snapshot (PR-D3-UX §4). Freeze the FORM row's field
+  // definitions at admin-create time so the record remains readable
+  // in the admin viewer even if the schema is later renamed / removed.
+  let formSchemaSnapshot = null;
+  try {
+    const formRes = await ddb.send(
+      new GetCommand({ TableName: TABLES.opportunities, Key: { pk: oppPk(slug), sk: OPP_SK.FORM } }),
+    );
+    if (formRes.Item) {
+      formSchemaSnapshot = {
+        fields: Array.isArray(formRes.Item.fields) ? formRes.Item.fields : [],
+        capturedAt: now,
+        sourceUpdatedAt: formRes.Item.updatedAt || null,
+      };
+    }
+  } catch {
+    /* non-fatal — snapshot absent means admin viewer falls back to live FORM */
+  }
+
   const item = {
     pk: `APP#${idempotencyKey}`,
     opportunitySlug: slug,
@@ -1165,6 +1207,7 @@ async function handleApplicationCreate(body, ctx) {
     statusHistory: initialHistory,
     applicant,
     opportunityAnswers: answers,
+    formSchemaSnapshot,
     consents: {
       privacy: true,
       contactByFoundation: true,

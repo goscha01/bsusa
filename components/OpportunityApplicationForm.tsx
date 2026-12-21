@@ -4,11 +4,12 @@ import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import {
   submitApplication,
   makeIdempotencyKey,
+  isFormFieldVisible,
   type OpportunityLiveState,
   type OpportunityFormSchema,
   type FormField,
 } from '../lib/opportunities-client';
-import { useDict, useLocale, useLocaleHref, interpolate } from '../lib/i18n';
+import { useDict, useLocale, useLocaleHref, interpolate, getDictionary, type Locale } from '../lib/i18n';
 import {
   trackOpportunityApplicationStarted,
   trackOpportunityApplicationSubmitted,
@@ -48,6 +49,19 @@ interface Props {
   liveError: string | null;
   providerDisplayName: string;
   form: OpportunityFormSchema | null;
+  /**
+   * Preview mode (admin-only). Renders the form exactly as the public
+   * applicant sees it, but:
+   *   - Bypasses the live-availability gate (preview works for draft /
+   *     coming_soon / unpublished opportunities).
+   *   - Short-circuits submit: no API call, no DDB write, no SES send,
+   *     no analytics event. Shows the success panel with a clear
+   *     "preview only — nothing was stored" note.
+   *   - Suppresses the analytics started event on first focus.
+   */
+  previewMode?: boolean;
+  /** Preview-only: override the locale instead of reading from router. */
+  previewLocale?: Locale;
 }
 
 type AnswerValue = string | boolean;
@@ -91,9 +105,13 @@ export default function OpportunityApplicationForm({
   liveError,
   providerDisplayName,
   form,
+  previewMode = false,
+  previewLocale,
 }: Props) {
-  const dict = useDict();
-  const locale = useLocale();
+  const routerDict = useDict();
+  const routerLocale = useLocale();
+  const dict = previewLocale ? getDictionary(previewLocale) : routerDict;
+  const locale = previewLocale || routerLocale;
   const href = useLocaleHref();
   const t = dict.opportunities.detail.form;
   const s = dict.opportunities.detail.success;
@@ -108,23 +126,24 @@ export default function OpportunityApplicationForm({
 
   // Fire the generic "application_started" event once, the first time
   // the user focuses any input. No field data, no slug — just the event
-  // name, per the privacy policy.
+  // name, per the privacy policy. Suppressed in preview mode.
   function onFirstFocus() {
-    if (startedRef.current) return;
+    if (previewMode || startedRef.current) return;
     startedRef.current = true;
     trackOpportunityApplicationStarted();
   }
 
   // Server-authoritative gating. The frontend's view of the opportunity
   // can lag reality by seconds — the backend also enforces this check,
-  // so the UI gate is user-facing not security-critical.
-  const hasLiveError = !!liveError || !live;
-  const canApplyByStatus = live
+  // so the UI gate is user-facing not security-critical. Preview mode
+  // bypasses the gate so admins can see draft / coming-soon forms.
+  const hasLiveError = !previewMode && (!!liveError || !live);
+  const canApplyByStatus = previewMode || (live
     ? ['open', 'limited', 'waitlist'].includes(live.status)
-    : false;
-  const canApplyByCapacity = live
+    : false);
+  const canApplyByCapacity = previewMode || (live
     ? live.remainingAvailability === null || live.remainingAvailability > 0
-    : false;
+    : false);
   const canApply = canApplyByStatus && canApplyByCapacity;
 
   // If live state can't be verified, surface a reload-friendly error box
@@ -227,9 +246,12 @@ export default function OpportunityApplicationForm({
     // Required-field check driven by the schema. Mirrors the backend's
     // validateAnswersAgainstSchema so the applicant gets a tight
     // in-page error before a round-trip. Backend remains authoritative.
+    // Hidden (conditional) fields are skipped — required-when-shown
+    // must not block submission when the condition isn't met.
     const schemaFields = form?.fields ?? [];
     for (const field of schemaFields) {
       if (!field.required) continue;
+      if (!isFormFieldVisible(field, state.answers)) continue;
       const v = state.answers[field.id];
       const isEmpty = v === undefined || v === null || v === '' || v === false;
       if (isEmpty) {
@@ -239,12 +261,20 @@ export default function OpportunityApplicationForm({
     }
 
     setSubmitting(true);
+    // Preview-mode short-circuit: no network, no analytics, no record.
+    if (previewMode) {
+      setDone({ ref: 'preview-no-record-created', duplicate: false });
+      setSubmitting(false);
+      return;
+    }
     try {
       // Serialize answers to the shape the backend expects. Numbers
       // come in as strings from <input type="number">, coerce them;
       // checkboxes come as booleans; everything else as strings.
       const serializedAnswers: Record<string, string | number | boolean> = {};
       for (const field of schemaFields) {
+        // Hidden fields don't send a value — the record stays clean.
+        if (!isFormFieldVisible(field, state.answers)) continue;
         const v = state.answers[field.id];
         if (v === undefined || v === '') continue;
         if (field.type === 'number') {
@@ -374,26 +404,30 @@ export default function OpportunityApplicationForm({
         </div>
       </div>
 
-      {form && form.fields.length > 0 && (
-        <div className={sectionCls}>
-          <h3 className="eyebrow text-red">{t.aboutChildHeading}</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {form.fields.map((field) => (
-              <DynamicField
-                key={field.id}
-                field={field}
-                value={state.answers[field.id]}
-                onChange={(v) =>
-                  setState((prev) => ({ ...prev, answers: { ...prev.answers, [field.id]: v } }))
-                }
-                locale={locale as 'en' | 'ru' | 'es'}
-                dictForm={t}
-                labelCls={labelCls}
-              />
-            ))}
+      {form && form.fields.length > 0 && (() => {
+        const visibleFields = form.fields.filter((f) => isFormFieldVisible(f, state.answers));
+        if (visibleFields.length === 0) return null;
+        return (
+          <div className={sectionCls}>
+            <h3 className="eyebrow text-red">{t.aboutChildHeading}</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {visibleFields.map((field) => (
+                <DynamicField
+                  key={field.id}
+                  field={field}
+                  value={state.answers[field.id]}
+                  onChange={(v) =>
+                    setState((prev) => ({ ...prev, answers: { ...prev.answers, [field.id]: v } }))
+                  }
+                  locale={locale as 'en' | 'ru' | 'es'}
+                  dictForm={t}
+                  labelCls={labelCls}
+                />
+              ))}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       <div className={sectionCls}>
         <h3 className="eyebrow text-red">{t.consentsHeading}</h3>
@@ -502,7 +536,7 @@ function optionLabel(
   );
 }
 
-function DynamicField({
+export function DynamicField({
   field,
   value,
   onChange,

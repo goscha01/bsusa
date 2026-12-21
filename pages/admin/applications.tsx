@@ -17,9 +17,13 @@ import {
   deleteApplication,
   anonymizeApplication,
   listOpportunities,
+  getOpportunityForm,
   type AdminApplication,
   type AdminOpportunityMeta,
+  type AdminFormField,
 } from '../../lib/admin/client';
+import { DynamicField } from '../../components/OpportunityApplicationForm';
+import { isFormFieldVisible, type FormField } from '../../lib/opportunities-client';
 
 const STATUSES = [
   'submitted',
@@ -41,7 +45,7 @@ export default function AdminApplicationsPage() {
   const action = typeof router.query.action === 'string' ? router.query.action : null;
 
   return (
-    <AdminLayout title={id ? 'Application' : action === 'new' ? 'New application' : 'Applications'}>
+    <AdminLayout title={id ? 'Application' : action === 'new' ? 'Add application manually' : 'Applications'}>
       {id ? <ApplicationDetail id={id} /> : action === 'new' ? <NewApplication /> : <ApplicationList />}
     </AdminLayout>
   );
@@ -108,7 +112,7 @@ function ApplicationList() {
           href={{ pathname: '/admin/applications', query: { action: 'new' } }}
           className="btn-red inline-flex items-center gap-2"
         >
-          <Plus className="w-4 h-4" aria-hidden="true" /> New application
+          <Plus className="w-4 h-4" aria-hidden="true" /> Add application manually
         </Link>
       </div>
 
@@ -359,17 +363,7 @@ function ApplicationDetail({ id }: { id: string }) {
           {app.placementCancelledAt && <KV k="Placement cancelled" v={app.placementCancelledAt?.slice(0, 19).replace('T', ' ')} />}
         </div>
         {app.opportunityAnswers && Object.keys(app.opportunityAnswers).length > 0 && (
-          <div className="mt-2">
-            <div className="text-[11px] uppercase tracking-wider font-bold text-slate/80 mb-1">Opportunity answers</div>
-            <dl className="text-[13px] grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
-              {Object.entries(app.opportunityAnswers).map(([k, v]) => (
-                <React.Fragment key={k}>
-                  <dt className="text-slate">{k}</dt>
-                  <dd className="text-ink">{String(v)}</dd>
-                </React.Fragment>
-              ))}
-            </dl>
-          </div>
+          <AnswersPanel app={app} />
         )}
       </section>
 
@@ -554,10 +548,9 @@ function NewApplication() {
   const [preferredLanguage, setPreferredLanguage] = useState('English');
   const [county, setCounty] = useState('');
   const [zip, setZip] = useState('');
-  const [childAge, setChildAge] = useState('');
-  const [swimmingExperience, setSwimmingExperience] = useState('');
-  const [preferredSchedule, setPreferredSchedule] = useState('');
-  const [accommodationNotes, setAccommodationNotes] = useState('');
+  const [schemaFields, setSchemaFields] = useState<AdminFormField[]>([]);
+  const [schemaLoading, setSchemaLoading] = useState(false);
+  const [answers, setAnswers] = useState<Record<string, string | boolean>>({});
   const [consentShareWithProvider, setConsentShareWithProvider] = useState(true);
   const [markAsPreexisting, setMarkAsPreexisting] = useState(false);
   const [preexistingInitialStatus, setPreexistingInitialStatus] = useState<
@@ -580,22 +573,68 @@ function NewApplication() {
     })();
   }, [authed]);
 
+  // Load the selected opportunity's FORM schema so custom + conditional
+  // questions render the same way they do for public applicants.
+  useEffect(() => {
+    if (!slug || !authed.getIdToken()) {
+      setSchemaFields([]);
+      return;
+    }
+    let cancelled = false;
+    setSchemaLoading(true);
+    (async () => {
+      try {
+        const res = await getOpportunityForm(authed, slug);
+        if (!cancelled) {
+          setSchemaFields(res.fields || []);
+          // Reset answers when switching opportunities to avoid leaking
+          // values from one schema into another.
+          setAnswers({});
+        }
+      } catch {
+        if (!cancelled) setSchemaFields([]);
+      } finally {
+        if (!cancelled) setSchemaLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [authed, slug]);
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!slug || !parentFirstName || !parentLastName) {
       setErr('Please fill in the required fields.');
       return;
     }
+    // Mirror the public form's required-check — skip invisible fields.
+    for (const field of schemaFields) {
+      if (!field.required) continue;
+      if (!isFormFieldVisible(field as unknown as FormField, answers)) continue;
+      const v = answers[field.id];
+      const empty = v === undefined || v === null || v === '' || v === false;
+      if (empty) {
+        setErr(`"${field.i18n?.en?.label || field.id}" is required by this opportunity's schema.`);
+        return;
+      }
+    }
     setSubmitting(true);
     setErr(null);
     try {
-      const answers: Record<string, string | number> = {};
-      if (swimmingExperience) answers.swimmingExperience = swimmingExperience;
-      if (preferredSchedule) answers.preferredSchedule = preferredSchedule;
-      if (accommodationNotes) answers.accommodationNotes = accommodationNotes;
-      if (childAge) {
-        const n = parseInt(childAge, 10);
-        if (Number.isFinite(n)) answers.childAge = n;
+      // Serialize answers from the dynamic schema. Hidden fields are
+      // skipped — mirrors public-form behavior.
+      const serialized: Record<string, string | number | boolean> = {};
+      for (const field of schemaFields) {
+        if (!isFormFieldVisible(field as unknown as FormField, answers)) continue;
+        const v = answers[field.id];
+        if (v === undefined || v === '') continue;
+        if (field.type === 'number') {
+          const n = typeof v === 'number' ? v : Number(v);
+          if (Number.isFinite(n)) serialized[field.id] = n;
+        } else if (field.type === 'checkbox') {
+          serialized[field.id] = v === true || v === 'true';
+        } else if (typeof v === 'string') {
+          serialized[field.id] = v.trim();
+        }
       }
       const res = await createApplication(authed, {
         opportunitySlug: slug,
@@ -606,7 +645,7 @@ function NewApplication() {
         preferredLanguage,
         county: county.trim(),
         zip: zip.trim(),
-        opportunityAnswers: answers,
+        opportunityAnswers: serialized,
         consentShareWithProvider,
         locale: 'en',
         markAsPreexisting,
@@ -734,25 +773,34 @@ function NewApplication() {
         </div>
       </section>
 
-      <section className="bg-white border border-line rounded-2xl p-6 flex flex-col gap-4">
-        <h2 className="text-lg font-extrabold text-navy">Opportunity-specific</h2>
-        <label className="flex flex-col gap-1">
-          <span className="text-[12px] uppercase tracking-wider font-bold text-slate/80">Child's age</span>
-          <input type="number" min={0} max={18} className="input-field max-w-[120px]" value={childAge} onChange={(e) => setChildAge(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-[12px] uppercase tracking-wider font-bold text-slate/80">Previous swimming experience</span>
-          <input className="input-field" maxLength={500} value={swimmingExperience} onChange={(e) => setSwimmingExperience(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-[12px] uppercase tracking-wider font-bold text-slate/80">Preferred schedule</span>
-          <input className="input-field" maxLength={500} value={preferredSchedule} onChange={(e) => setPreferredSchedule(e.target.value)} />
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-[12px] uppercase tracking-wider font-bold text-slate/80">Accommodation notes</span>
-          <textarea rows={2} className="input-field" maxLength={500} value={accommodationNotes} onChange={(e) => setAccommodationNotes(e.target.value)} />
-        </label>
-      </section>
+      {/* Opportunity-specific custom questions — rendered from the live
+          FORM schema of the selected opportunity, exactly as the public
+          applicant sees them. This includes any conditional-visibility
+          rules the operator configured. */}
+      {(schemaLoading || schemaFields.length > 0) && (
+        <section className="bg-white border border-line rounded-2xl p-6 flex flex-col gap-4">
+          <h2 className="text-lg font-extrabold text-navy">Opportunity-specific questions</h2>
+          {schemaLoading ? (
+            <p className="text-slate text-sm"><Loader2 className="w-4 h-4 animate-spin inline-block mr-2" />Loading schema…</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {schemaFields
+                .filter((f) => isFormFieldVisible(f as unknown as FormField, answers))
+                .map((field) => (
+                  <DynamicField
+                    key={field.id}
+                    field={field as unknown as FormField}
+                    value={answers[field.id]}
+                    onChange={(v) => setAnswers((prev) => ({ ...prev, [field.id]: v }))}
+                    locale="en"
+                    dictForm={{}}
+                    labelCls="text-sm font-bold text-navy"
+                  />
+                ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="bg-white border border-line rounded-2xl p-6 flex flex-col gap-4">
         <h2 className="text-lg font-extrabold text-navy">Admin attestation</h2>
@@ -1014,6 +1062,92 @@ function SmallField({ label, children }: { label: string; children: React.ReactN
       <span className="text-[11px] uppercase tracking-wider font-bold text-slate/80">{label}</span>
       {children}
     </label>
+  );
+}
+
+/**
+ * Renders opportunity answers using the schema snapshot captured at
+ * submit time — so even if the admin later renamed questions or
+ * changed dropdown options, the record shown here matches what the
+ * beneficiary actually saw + answered.
+ *
+ * Fallback for legacy pre-snapshot applications: render as raw
+ * key/value (previous behavior). The schema version + capture time is
+ * surfaced in a small caption so the reviewer knows which labels they
+ * are looking at.
+ */
+function AnswersPanel({ app }: { app: AdminApplication }) {
+  const answers = app.opportunityAnswers || {};
+  const snapshot = app.formSchemaSnapshot;
+  const snapshotFields = snapshot?.fields || [];
+  const snapshotById = new Map(snapshotFields.map((f) => [f.id, f]));
+
+  // Render every snapshot field (even when the applicant didn't answer
+  // it — "—" is a signal that the question was shown but skipped).
+  // Also render any unexpected keys from answers that aren't in the
+  // snapshot (defensive — shouldn't happen but surfaces drift).
+  const unknownKeys = Object.keys(answers).filter((k) => !snapshotById.has(k));
+
+  function labelFor(field: AdminFormField): string {
+    return field.i18n?.en?.label || field.i18nLabelKey || field.id;
+  }
+  function optionLabelFor(field: AdminFormField, value: unknown): string {
+    if (field.type === 'select') {
+      const opt = (field.options || []).find((o) => o.value === String(value));
+      return opt?.i18n?.en?.label || String(value);
+    }
+    if (field.type === 'checkbox') {
+      return value === true || value === 'true' ? 'Yes' : 'No';
+    }
+    return String(value);
+  }
+
+  return (
+    <div className="mt-2">
+      <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
+        <div className="text-[11px] uppercase tracking-wider font-bold text-slate/80">Opportunity answers</div>
+        {snapshot?.capturedAt ? (
+          <div className="text-[11px] text-slate italic">
+            Rendered using the schema snapshot captured {snapshot.capturedAt.slice(0, 10)}
+          </div>
+        ) : (
+          <div className="text-[11px] text-slate italic">Legacy application — no schema snapshot captured; raw keys shown.</div>
+        )}
+      </div>
+      {snapshotFields.length > 0 ? (
+        <dl className="text-[13px] grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
+          {snapshotFields.map((field) => {
+            const raw = answers[field.id];
+            const empty = raw === undefined || raw === null || raw === '';
+            return (
+              <React.Fragment key={field.id}>
+                <dt className="text-slate">{labelFor(field)}</dt>
+                <dd className={`text-ink ${empty ? 'italic opacity-60' : ''}`}>
+                  {empty ? '—' : optionLabelFor(field, raw)}
+                </dd>
+              </React.Fragment>
+            );
+          })}
+          {unknownKeys.map((k) => (
+            <React.Fragment key={`unknown-${k}`}>
+              <dt className="text-slate" title="Not in the application's schema snapshot">
+                {k} <span className="text-[10px] text-red">(orphan)</span>
+              </dt>
+              <dd className="text-ink">{String(answers[k])}</dd>
+            </React.Fragment>
+          ))}
+        </dl>
+      ) : (
+        <dl className="text-[13px] grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
+          {Object.entries(answers).map(([k, v]) => (
+            <React.Fragment key={k}>
+              <dt className="text-slate">{k}</dt>
+              <dd className="text-ink">{String(v)}</dd>
+            </React.Fragment>
+          ))}
+        </dl>
+      )}
+    </div>
   );
 }
 
