@@ -75,6 +75,22 @@ export interface FormField {
   i18n?: Partial<Record<'en' | 'ru' | 'es', FormFieldI18n>>;
   /** Legacy dictionary-lookup key used by SwimRight's seed FORM row. */
   i18nLabelKey?: string;
+  /** Conditional visibility — field is hidden + skipped from validation
+   *  unless `answers[fieldId] === equals`. Target must be select/checkbox.
+   */
+  showIf?: { fieldId: string; equals: string | boolean | number };
+}
+
+export function isFormFieldVisible(
+  field: FormField,
+  answers: Record<string, unknown>,
+): boolean {
+  if (!field.showIf) return true;
+  const { fieldId, equals } = field.showIf;
+  const v = answers?.[fieldId];
+  if (typeof equals === 'boolean') return v === equals || v === String(equals);
+  if (typeof equals === 'number') return v === equals || Number(v) === equals;
+  return String(v ?? '') === String(equals);
 }
 
 export interface OpportunityFormSchema {
