@@ -105,7 +105,7 @@ function MissionVideoSection({
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3 pt-2">
             <Link
               href={donateHref}
-              className="btn-primary inline-flex items-center gap-2"
+              className="btn-donation inline-flex items-center gap-2"
             >
               {t.primaryCta}
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -134,7 +134,7 @@ export default function WaysToHelpPage() {
 
       <PageHero eyebrow={t.heroEyebrow} title={t.heroTitle} intro={t.heroIntro}>
         <nav aria-label="On this page" className="flex flex-wrap gap-3 pt-3.5">
-          <Link href={href('/donate')} className="btn-primary">{t.donateCta}</Link>
+          <Link href={href('/donate')} className="btn-donation">{t.donateCta}</Link>
           <Link href="#volunteer" className="btn-outline-light">{dict.common.nav.volunteer}</Link>
           <Link href="#partner" className="btn-outline-light">{dict.common.nav.partners}</Link>
         </nav>
@@ -161,7 +161,7 @@ export default function WaysToHelpPage() {
               <p className="text-[15px] leading-[1.65] text-onnavy">{t.donateBody}</p>
               <Link
                 href={href('/donate')}
-                className="btn-primary text-base py-3.5 mt-auto justify-center"
+                className="btn-donation text-base py-3.5 mt-auto justify-center"
               >
                 {t.donateCta}
                 <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />

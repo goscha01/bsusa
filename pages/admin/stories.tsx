@@ -232,7 +232,7 @@ function InvitationsPanel({ invitations, onChange }: { invitations: AdminStoryIn
           </div>
         )}
         <div>
-          <button type="submit" disabled={sending} className="btn-primary disabled:opacity-60 inline-flex items-center gap-2">
+          <button type="submit" disabled={sending} className="btn-red disabled:opacity-60 inline-flex items-center gap-2">
             {sending ? <><Loader2 className="w-4 h-4 animate-spin" />Sending…</> : <><Send className="w-4 h-4" />Send invitation</>}
           </button>
         </div>
@@ -423,7 +423,7 @@ function StoryEditor({ id }: { id: string }) {
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={saving || meta.publicationStatus === 'published' || meta.publicationStatus === 'revoked'} onClick={() => act('publish')} className="btn-primary disabled:opacity-60 inline-flex items-center gap-2"><Eye className="w-4 h-4" />Publish</button>
+          <button type="button" disabled={saving || meta.publicationStatus === 'published' || meta.publicationStatus === 'revoked'} onClick={() => act('publish')} className="btn-red disabled:opacity-60 inline-flex items-center gap-2"><Eye className="w-4 h-4" />Publish</button>
           <button type="button" disabled={saving || meta.publicationStatus !== 'published'} onClick={() => act('unpublish')} className="btn-outline disabled:opacity-60 inline-flex items-center gap-2"><EyeOff className="w-4 h-4" />Unpublish</button>
           <button type="button" disabled={saving || meta.publicationStatus === 'revoked'} onClick={() => act('revoke')} className="btn-outline disabled:opacity-60 inline-flex items-center gap-2 border-red/30 text-red"><Ban className="w-4 h-4" />Revoke</button>
           {meta.featured === 'yes'
@@ -491,7 +491,7 @@ function StoryEditor({ id }: { id: string }) {
           <input type="text" maxLength={160} value={i18n[activeLoc].displayAttribution} onChange={(e) => setI18n({ ...i18n, [activeLoc]: { ...i18n[activeLoc], displayAttribution: e.target.value } })} className="input-field" disabled={!meta.consentPublishName} />
         </label>
         <div>
-          <button type="submit" disabled={saving} className="btn-primary disabled:opacity-60 inline-flex items-center gap-2">
+          <button type="submit" disabled={saving} className="btn-red disabled:opacity-60 inline-flex items-center gap-2">
             {saving ? <><Loader2 className="w-4 h-4 animate-spin" />Saving…</> : 'Save display text'}
           </button>
         </div>
@@ -586,7 +586,7 @@ function PhotoSection({ meta, onChange, setFeedback }: { meta: AdminStory; onCha
             </div>
           )}
           <div className="flex items-center gap-2">
-            <label className="btn-primary inline-flex items-center gap-2 cursor-pointer">
+            <label className="btn-red inline-flex items-center gap-2 cursor-pointer">
               {busy ? <><Loader2 className="w-4 h-4 animate-spin" />Uploading…</> : meta.publicPhotoUrl ? 'Replace photo' : 'Upload photo'}
               <input type="file" accept="image/jpeg" onChange={onPick} className="hidden" disabled={busy} />
             </label>

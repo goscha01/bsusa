@@ -25,8 +25,8 @@ function ProgramCard({ program }: { program: ProgramEntry }) {
       href={href(program.href)}
       className="group bg-white border border-line rounded-2xl px-7 py-8 flex flex-col gap-4 hover:border-red hover:shadow-md transition"
     >
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="text-[22px] font-extrabold leading-tight text-navy">{label}</h3>
+      <div className="flex items-start justify-between gap-3 min-w-0">
+        <h3 className="min-w-0 break-words text-[22px] font-extrabold leading-tight text-navy">{label}</h3>
         {waitlist && (
           <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full bg-accent-tint text-navy border border-accent/40">
             {dict.common.availability.waitlistShort}
@@ -82,10 +82,10 @@ export default function HomePage() {
       <SeoHead pagePath="/" title={t.title} description={t.description} />
 
       <section
-        className="bsusa-hero relative isolate bg-white bg-no-repeat min-h-[calc(100vh+5px)] -mt-[80px] max-md:bg-[length:300%_auto] max-md:bg-right-bottom md:bg-cover md:bg-[position:85%_100%] lg:bg-[position:95%_100%] xl:bg-right-bottom"
+        className="bsusa-hero relative isolate bg-white bg-no-repeat max-md:bg-[length:300%_auto] max-md:bg-right-bottom md:bg-cover md:bg-[position:85%_100%] lg:bg-[position:95%_100%] xl:bg-right-bottom"
         style={{ backgroundImage: "url('/hero-background.svg?v=1')" }}
       >
-        <div className="container-page pt-[128px] pb-10 md:pt-[136px] md:pb-16 lg:pt-[160px] lg:pb-20">
+        <div className="container-page pt-10 pb-12 md:pt-20 md:pb-20 lg:pt-28 lg:pb-28">
           <div className="max-w-full md:max-w-[55%] md:w-[650px]">
             <div className="flex flex-col gap-6">
               <div className="eyebrow text-red">{t.heroEyebrow}</div>
@@ -95,11 +95,17 @@ export default function HomePage() {
               <p className="text-[18px] md:text-[19px] lg:text-[20px] leading-[1.6] text-slate">
                 {t.heroIntro}
               </p>
-              <div className="flex flex-nowrap gap-3 md:gap-3.5 pt-2">
-                <Link href={href('/apply')} className="btn-primary text-sm md:text-base px-5 md:px-7 py-3.5 md:py-4 whitespace-nowrap">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap gap-3 md:gap-3.5 pt-2">
+                <Link
+                  href={href('/apply')}
+                  className="btn-primary text-base px-7 py-4 w-full sm:w-auto whitespace-nowrap"
+                >
                   {dict.common.buttons.findMyPath}
                 </Link>
-                <Link href={href('/programs')} className="btn-outline text-sm md:text-base px-5 md:px-7 py-[10px] md:py-[14px]">
+                <Link
+                  href={href('/programs')}
+                  className="btn-secondary text-base px-7 py-[14px] w-full sm:w-auto whitespace-nowrap"
+                >
                   {dict.common.buttons.explorePrograms}
                 </Link>
               </div>
@@ -244,9 +250,9 @@ export default function HomePage() {
               <p className="text-lg leading-relaxed text-slate">{t.ctaBody}</p>
             </div>
             <div className="flex-[1_1_260px] flex flex-col gap-3">
-              <Link href={href('/donate')} className="btn-primary text-base py-4">{t.ctaDonate}</Link>
-              <Link href={href('/volunteer')} className="btn-navy text-base py-4">{t.ctaVolunteer}</Link>
-              <Link href={href('/partners')} className="btn-outline text-base py-[14px]">{t.ctaPartner}</Link>
+              <Link href={href('/donate')} className="btn-donation text-base py-4">{t.ctaDonate}</Link>
+              <Link href={href('/volunteer')} className="btn-primary text-base py-4">{t.ctaVolunteer}</Link>
+              <Link href={href('/partners')} className="btn-secondary text-base py-[14px]">{t.ctaPartner}</Link>
             </div>
           </div>
         </div>

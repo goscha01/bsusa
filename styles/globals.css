@@ -14,38 +14,74 @@
 }
 
 @layer components {
-  /* Buttons — pill shaped, brand colors (red = action, per BSUSA brand guide) */
-  .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 bg-red hover:bg-red-dark text-white font-extrabold py-3 px-6 rounded-full transition-colors duration-200;
+  /* Button design system — pill-shaped, semantic variants.
+     - btn-donation = golden yellow, reserved for donation-related actions.
+     - btn-primary  = navy filled, default primary action (Apply, Submit…).
+     - btn-secondary / btn-outline = transparent, navy border, navy text.
+     - btn-outline-light = transparent, white border/text (for navy backgrounds).
+     - btn-navy = alias for btn-primary (back-compat).
+     - btn-danger = red filled, destructive only.
+     All share a consistent shape, focus ring, disabled state, and min 44px tap target. */
+  .btn-base {
+    @apply inline-flex items-center justify-center gap-2 py-3 px-6 min-h-[44px] rounded-full font-bold tracking-[0.01em] transition-colors duration-200
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent-dark
+           disabled:cursor-not-allowed disabled:opacity-60;
   }
 
+  .btn-donation {
+    @apply btn-base bg-accent hover:bg-accent-dark active:bg-accent-dark text-navy font-extrabold;
+  }
+  .btn-donation:disabled {
+    @apply bg-accent/60 text-navy/70;
+  }
+
+  .btn-primary {
+    @apply btn-base bg-navy hover:bg-navy-light active:bg-navy-dark text-white font-extrabold;
+  }
   .btn-primary:disabled {
-    @apply bg-gray-300 text-gray-600 cursor-not-allowed;
+    @apply bg-navy/40 text-white/80;
   }
 
   .btn-navy {
-    @apply inline-flex items-center justify-center gap-2 bg-navy hover:bg-navy-dark text-white font-bold py-3 px-6 rounded-full transition-colors duration-200;
+    @apply btn-primary;
   }
 
   .btn-secondary {
-    @apply btn-navy;
+    @apply btn-base bg-transparent border-2 border-navy text-navy
+           hover:bg-navy hover:text-white active:bg-navy-dark active:text-white
+           py-[10px];
   }
 
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 border-2 border-navy text-navy hover:bg-navy hover:text-white font-bold py-[10px] px-6 rounded-full transition-colors duration-200;
+    @apply btn-secondary;
   }
 
   .btn-outline-light {
-    @apply inline-flex items-center justify-center gap-2 border-2 border-white text-white hover:bg-white hover:text-navy font-bold py-[10px] px-6 rounded-full transition-colors duration-200;
+    @apply btn-base bg-transparent border-2 border-white text-white
+           hover:bg-white hover:text-navy active:bg-white/90
+           focus-visible:ring-white focus-visible:ring-offset-navy
+           py-[10px];
   }
 
   .btn-danger {
-    @apply inline-flex items-center justify-center gap-2 bg-red hover:bg-red-dark text-white font-semibold py-3 px-6 rounded-full transition-colors duration-200;
+    @apply btn-base bg-red hover:bg-red-dark active:bg-red-dark text-white focus-visible:ring-red;
+  }
+  .btn-danger:disabled {
+    @apply bg-red/60;
   }
 
-  .btn-danger:disabled {
-    @apply bg-red/60 cursor-not-allowed;
+  /* Admin-area primary action. Historically the whole site used a red primary
+     button; the public-site redesign moved primary to navy. Admin pages stay
+     on the red primary to avoid an unapproved admin-UI change. */
+  .btn-red {
+    @apply btn-base bg-red hover:bg-red-dark active:bg-red-dark text-white font-extrabold focus-visible:ring-red;
   }
+  .btn-red:disabled {
+    @apply bg-red/60;
+  }
+
+  /* Consistent loading indicator — pair with aria-busy on the <button>. */
+  .btn-loading { @apply pointer-events-none opacity-80; }
 
   .card {
     @apply bg-white rounded-2xl border border-line p-6;

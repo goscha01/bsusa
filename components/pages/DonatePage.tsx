@@ -93,7 +93,7 @@ export default function DonatePage() {
 
       <PageHero eyebrow={t.heroEyebrow} title={t.heroTitle} intro={t.heroIntro}>
         <nav aria-label={t.navAria} className="flex flex-wrap gap-3 pt-3.5">
-          <a href="#give" className="btn-primary">{t.navGive}</a>
+          <a href="#give" className="btn-donation">{t.navGive}</a>
           <a href="#tax" className="btn-outline-light">{t.navTax}</a>
           <a href="#rights" className="btn-outline-light">{t.navRights}</a>
         </nav>
@@ -248,7 +248,7 @@ export default function DonatePage() {
             <p className="text-onnavy leading-relaxed pt-2">{t.otherWaysBody}</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <Link href={`${href('/ways-to-help')}#volunteer`} className="btn-primary">{t.volunteerCta}</Link>
+            <Link href={`${href('/ways-to-help')}#volunteer`} className="btn-outline-light">{t.volunteerCta}</Link>
             <Link href={`${href('/ways-to-help')}#partner`} className="btn-outline-light">{t.partnerCta}</Link>
           </div>
         </div>

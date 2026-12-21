@@ -603,7 +603,8 @@ export default function DonationForm({ initialDonorType = "individual", attribut
         <button
           type="submit"
           disabled={submitting || !amount || needsMajorGiftFlow}
-          className="btn-primary text-base py-3.5 mt-1 justify-center disabled:opacity-60 disabled:cursor-not-allowed"
+          aria-busy={submitting || undefined}
+          className="btn-donation text-base py-3.5 mt-1 justify-center"
         >
           {submitting ? (
             <>
