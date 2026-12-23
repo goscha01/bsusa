@@ -89,13 +89,23 @@ export default class BsusaDocument extends Document<Props> {
           {isSensitive && <meta name="referrer" content="origin" />}
 
           {GTM_ID && !isSensitive ? (
+            /*
+              Google Consent Mode v2 defaults — Basic mode.
+              Only the dataLayer + consent defaults are injected here.
+              The GTM loader (googletagmanager.com/gtm.js) is NOT loaded
+              on first paint — `lib/consent.ts` dynamically appends it
+              from components/CookieConsent.tsx ONLY after the visitor
+              grants at least one optional category (analytics or ad
+              measurement). This is the true "Basic Consent Mode"
+              behavior: zero Google tracking requests before consent.
+              Returning visitors with a stored grant get GTM injected
+              on page load (see CookieConsent hydration effect).
+              All four signals default to 'denied'; ad_personalization
+              stays denied forever (CookieConsent never grants it).
+            */
             <script
-              // Google's official GTM snippet, verbatim except for the ID
-              // substitution. Initializes dataLayer, pushes the required
-              // `gtm.js` event with a start timestamp, then injects the
-              // async gtm.js loader into <head>.
               dangerouslySetInnerHTML={{
-                __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${GTM_ID}');`,
+                __html: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{'analytics_storage':'denied','ad_storage':'denied','ad_user_data':'denied','ad_personalization':'denied','wait_for_update':500});window.__bsusa_gtm_id='${GTM_ID}';`,
               }}
             />
           ) : (

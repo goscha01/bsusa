@@ -199,8 +199,20 @@
         "body": "Program applications are seen by BSUSA staff and volunteer coordinators only. Donation records are handled by Stripe and our accountants. We may share anonymized, aggregated information with funders and in public reports. We do not share names, emails, assessment details, or financial information with advertising or analytics platforms."
       },
       {
-        "heading": "Cookies and analytics",
-        "body": "The site uses Google Tag Manager to fire anonymous events (page views, donation funnel milestones, apply/volunteer/partner submissions). No names, emails, financial amounts, or sensitive program categories are placed into the dataLayer. See our analytics file in the public repository for the full list of tracked events."
+        "heading": "Cookies and consent",
+        "body": "The site uses three categories of cookies. ESSENTIAL cookies are required for the site to function (routing, form submission, security) and are always enabled. ANALYTICS cookies (Google Analytics, measurement ID G-D16Z54PBKJ) are optional and help us understand how visitors use the site — aggregated and de-identified. ADVERTISING MEASUREMENT cookies (Google Ads, conversion ID AW-18608448153) are optional and let us measure the effectiveness of our outreach campaigns; we never enable personalized advertising. All optional cookies default to DENIED on first visit — nothing is set until you explicitly grant permission in the cookie banner. You can accept, reject, or change individual categories at any time via the Cookie Settings link in the footer. Preferences persist for 180 days in first-party local storage (no personal information is stored in the consent record)."
+      },
+      {
+        "heading": "Withdrawing consent",
+        "body": "Open Cookie Settings in the footer at any time and toggle any category off. Future tracking stops immediately; Google-set first-party cookies in the affected categories (for example _ga, _gid, _gcl_*) are cleared automatically. Withdrawal applies across all three language versions."
+      },
+      {
+        "heading": "Google Consent Mode and tag behavior",
+        "body": "We use Google Consent Mode v2 in Basic mode. When analytics or advertising cookies are denied, no Google tracking pings are sent — not even cookieless ones. Google Tag Manager (GTM-KDQJ6W9J) is the only Google loader on the site; we do not install separate Google Analytics or Google Ads scripts. Advertising personalization (ad_personalization) is permanently denied regardless of what else you grant."
+      },
+      {
+        "heading": "Pages where tracking is never active",
+        "body": "Google Tag Manager is not loaded on administrative pages (/admin), community opportunity pages (/opportunities), or beneficiary story submission pages (/stories/submit) regardless of your consent choices. The referrer is also stripped on these pages so applicant context cannot be transmitted to third parties. We do not send applicant names, emails, phone numbers, medical information, immigration status, or other sensitive information to Google under any circumstances."
       },
       {
         "heading": "How long we keep it",

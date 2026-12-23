@@ -1,0 +1,38 @@
+{
+  "banner": {
+    "heading": "Su privacidad es importante",
+    "body": "Usamos cookies para entender cómo se utiliza nuestro sitio y medir la efectividad de nuestras actividades. Puede elegir qué cookies opcionales permitir.",
+    "privacyLinkLabel": "Política de privacidad",
+    "acceptAll": "Aceptar todo",
+    "rejectAll": "Rechazar todo",
+    "preferences": "Preferencias",
+    "ariaLabel": "Consentimiento de cookies"
+  },
+  "preferences": {
+    "heading": "Preferencias de cookies",
+    "intro": "Las cookies esenciales están siempre activas. Elija qué categorías opcionales podemos usar.",
+    "savePreferences": "Guardar preferencias",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "privacyLinkLabel": "Leer nuestra Política de privacidad",
+    "categories": {
+      "essential": {
+        "name": "Esenciales",
+        "description": "Necesarias para que el sitio funcione (navegación, envío de formularios, seguridad). Siempre activas; no se pueden desactivar."
+      },
+      "analytics": {
+        "name": "Analítica",
+        "description": "Nos ayudan a entender cómo las personas usan el sitio para poder mejorarlo. Agregada y anonimizada."
+      },
+      "advertising": {
+        "name": "Medición de publicidad",
+        "description": "Permiten medir la efectividad de nuestras campañas de difusión. La publicidad personalizada nunca se activa."
+      }
+    }
+  },
+  "footer": {
+    "settingsLink": "Configuración de cookies"
+  },
+  "updated": "Sus preferencias de cookies se guardaron.",
+  "withdrawn": "Su consentimiento ha sido retirado. Las cookies de analítica y publicidad se eliminaron."
+}

@@ -66,6 +66,17 @@ export default function Footer() {
               <Link href={`${href('/about')}#non-discrimination`} className="hover:text-white underline">
                 {t.nonDiscrimination}
               </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent('bsusa:open-cookie-settings'));
+                  }
+                }}
+                className="hover:text-white underline cursor-pointer text-[13px]"
+              >
+                {dict.cookies.footer.settingsLink}
+              </button>
             </div>
           </div>
 
