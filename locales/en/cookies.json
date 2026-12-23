@@ -1,0 +1,38 @@
+{
+  "banner": {
+    "heading": "Your privacy matters",
+    "body": "We use cookies to understand how our website is used and measure the effectiveness of our outreach. You can choose which optional cookies to allow.",
+    "privacyLinkLabel": "Privacy Policy",
+    "acceptAll": "Accept All",
+    "rejectAll": "Reject All",
+    "preferences": "Preferences",
+    "ariaLabel": "Cookie consent"
+  },
+  "preferences": {
+    "heading": "Cookie preferences",
+    "intro": "Essential cookies are always on. Choose which optional categories we can use.",
+    "savePreferences": "Save preferences",
+    "cancel": "Cancel",
+    "close": "Close",
+    "privacyLinkLabel": "Read our Privacy Policy",
+    "categories": {
+      "essential": {
+        "name": "Essential",
+        "description": "Required for the site to function (routing, form submission, security). Always enabled; cannot be turned off."
+      },
+      "analytics": {
+        "name": "Analytics",
+        "description": "Help us understand how visitors use the site so we can improve it. Aggregated and de-identified."
+      },
+      "advertising": {
+        "name": "Advertising measurement",
+        "description": "Measure the effectiveness of our outreach campaigns. No personalized advertising is enabled — ever."
+      }
+    }
+  },
+  "footer": {
+    "settingsLink": "Cookie settings"
+  },
+  "updated": "Your cookie preferences were saved.",
+  "withdrawn": "Your consent has been withdrawn. Analytics and advertising cookies have been cleared."
+}
