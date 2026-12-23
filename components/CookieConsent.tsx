@@ -81,12 +81,15 @@ export default function CookieConsent() {
   const persist = useCallback((state: ConsentState, wasPreviouslyGranted: ConsentState | null) => {
     saveConsent(state);
     applyConsentState(state);
-    // If any previously-granted category is now denied, treat as
-    // withdrawal: clear Google cookies that were set under consent.
-    const wasGranted = wasPreviouslyGranted && (wasPreviouslyGranted.analytics || wasPreviouslyGranted.adMeasurement);
-    const nowGranted = state.analytics || state.adMeasurement;
-    if (wasGranted && (!nowGranted || (wasPreviouslyGranted.analytics && !state.analytics) || (wasPreviouslyGranted.adMeasurement && !state.adMeasurement))) {
-      clearGoogleCookies();
+    // Per-category withdrawal: only clear the cookies for categories
+    // that transitioned from granted → denied. Preserves cookies for
+    // categories still granted.
+    const withdrew = {
+      analytics: !!wasPreviouslyGranted?.analytics && !state.analytics,
+      adMeasurement: !!wasPreviouslyGranted?.adMeasurement && !state.adMeasurement,
+    };
+    if (withdrew.analytics || withdrew.adMeasurement) {
+      clearGoogleCookies(withdrew);
       setLiveMessage(t.withdrawn);
     } else {
       setLiveMessage(t.updated);

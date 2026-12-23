@@ -156,6 +156,33 @@ export function applyConsentState(state: ConsentState): void {
 }
 
 /**
+ * Classify a dataLayer entry. Consent commands (`gtag('consent',…)`)
+ * and the gtm bootstrap events are REQUIRED for Consent Mode to
+ * function — they must survive the pre-consent purge below. Everything
+ * else (application events pushed by lib/analytics.ts emitters, custom
+ * page_view events, etc.) is dropped so GTM does NOT replay pre-consent
+ * interactions when it finally loads.
+ *
+ * Google's gtag() pushes IArguments objects whose [0] is the command
+ * name. Our emitters push plain objects with `event: '…'`. The two
+ * shapes are easy to tell apart.
+ */
+function isGtmBootstrapOrConsent(entry: unknown): boolean {
+  if (!entry) return false;
+  if (Array.isArray(entry) || typeof (entry as { length?: unknown }).length === 'number') {
+    // IArguments or Array — first element is the gtag command.
+    const first = (entry as { [k: number]: unknown })[0];
+    if (first === 'consent' || first === 'config' || first === 'set' || first === 'js') return true;
+  }
+  if (typeof entry === 'object') {
+    const ev = (entry as { event?: unknown; 'gtm.start'?: unknown }).event;
+    if ((entry as { 'gtm.start'?: unknown })['gtm.start'] !== undefined) return true;
+    if (typeof ev === 'string' && /^gtm\./.test(ev)) return true;
+  }
+  return false;
+}
+
+/**
  * Basic Consent Mode: the GTM container is NOT loaded on first paint.
  * This function lazily injects the official gtm.js loader on demand —
  * called from the CookieConsent component whenever the visitor has
@@ -165,6 +192,14 @@ export function applyConsentState(state: ConsentState): void {
  * The GTM container id is written to `window.__bsusa_gtm_id` by
  * pages/_document.tsx at build time so the public bundle doesn't need
  * to re-read the env var at runtime.
+ *
+ * Replay protection (acceptance §4): before pushing the gtm.js start
+ * event that wakes the container, we PRUNE the dataLayer of any
+ * application-level events pushed before consent was granted. Only
+ * Consent Mode commands + the gtm bootstrap frames survive. This
+ * prevents GTM from retroactively firing GA4 page_view (or any other
+ * tag's event) for interactions that happened before the visitor said
+ * yes.
  */
 export function loadGtmIfConsented(state: ConsentState): void {
   if (!isBrowser()) return;
@@ -179,9 +214,18 @@ export function loadGtmIfConsented(state: ConsentState): void {
   const id = w.__bsusa_gtm_id;
   if (!id) return; // sensitive route / GTM unconfigured — nothing to load
   w.__bsusa_gtm_loaded = true;
+  // Prune pre-consent application events (keep only Consent Mode +
+  // gtm bootstrap frames). GTM will still see the consent defaults
+  // and updates it needs to initialise correctly.
+  if (Array.isArray(w.dataLayer)) {
+    const kept = w.dataLayer.filter(isGtmBootstrapOrConsent);
+    w.dataLayer.length = 0;
+    for (const e of kept) w.dataLayer.push(e);
+  } else {
+    w.dataLayer = [];
+  }
   // Push the gtm.js start event that the container expects, then
   // inject the loader. Mirrors the inline bootstrap Google documents.
-  if (!Array.isArray(w.dataLayer)) w.dataLayer = [];
   w.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
   const s = document.createElement('script');
   s.async = true;
@@ -191,20 +235,58 @@ export function loadGtmIfConsented(state: ConsentState): void {
 }
 
 /**
- * Remove Google-set first-party cookies (`_ga*`, `_gcl*`, `_gid`,
- * `_gat*`) after consent is withdrawn. Covers both apex and any
- * explicit subdomain scoping Google may have used. Best-effort — if
- * `document.cookie` can't delete something (cross-site or HttpOnly),
- * the resident GA4 collector stops sending within the current tab
- * anyway because `gtag('consent','update')` was already applied above.
+ * Google first-party cookies, grouped by consent category. Only the
+ * *first-party* cookies Google sets from our own origin can be deleted
+ * client-side — third-party cookies (.doubleclick.net, .google.com)
+ * remain the browser's / Google's responsibility and are unaffected by
+ * `document.cookie` writes from www.betterstartusa.org.
+ *
+ * ANALYTICS group (gated on analytics_storage):
+ *   _ga                   GA4 Client ID (2 years)
+ *   _ga_<STREAM_ID>       GA4 per-stream session state (2 years) — e.g. _ga_D16Z54PBKJ
+ *   _gid                  GA Universal session (24h, legacy)
+ *   _gat                  GA Universal throttling (1 min, legacy)
+ *   _gat_<property>       GA Universal per-property throttling (legacy)
+ *   _ga_<measurement>     GA4 session (same stream id)
+ *
+ * ADS group (gated on ad_storage / ad_user_data):
+ *   _gcl_au               Google Ads conversion linker (90d) — core attribution cookie
+ *   _gcl_aw               Google Ads aw-linker
+ *   _gcl_dc               Google Ads DoubleClick linker
+ *   _gcl_gb / _gcl_gf     Ads cross-domain/form tracking
+ *   _gcl_ha               Ads HTTPS attribution
+ *   _gac_<property>       Google Ads campaign context (90d)
+ *   FPAU / FPLC / FPGSID  First-party Ads SGTM cookies (if server tagging ever added)
  */
-export function clearGoogleCookies(): void {
+const ANALYTICS_COOKIE_PATTERNS: RegExp[] = [
+  /^_ga$/,
+  /^_ga_[A-Z0-9]+$/,
+  /^_gid$/,
+  /^_gat$/,
+  /^_gat_.+$/,
+];
+
+const ADS_COOKIE_PATTERNS: RegExp[] = [
+  /^_gcl_au$/,
+  /^_gcl_aw$/,
+  /^_gcl_dc$/,
+  /^_gcl_gb$/,
+  /^_gcl_gf$/,
+  /^_gcl_ha$/,
+  /^_gac_.+$/,
+  /^FPAU$/,
+  /^FPLC$/,
+  /^FPGSID$/,
+];
+
+function expireCookie(name: string): void {
   if (!isBrowser()) return;
-  const patterns = /^(_ga|_gid|_gat|_gcl_|_gcl_au|_gcl_dc|_gcl_aw)/;
-  const cookies = document.cookie.split(';');
   const host = window.location.hostname;
-  // Try common parent-domain forms. Example: www.betterstartusa.org →
-  // delete on www..., .www..., betterstartusa.org, .betterstartusa.org
+  // Enumerate every plausible domain form Google might have used.
+  // Google's gtag.js typically sets on the eTLD+1 with a leading dot,
+  // so `.betterstartusa.org` is the most important variant; we also
+  // cover the current host (both with/without dot) in case of custom
+  // GA configuration.
   const domains = new Set<string>([host, `.${host}`]);
   const parts = host.split('.');
   if (parts.length > 1) {
@@ -212,14 +294,49 @@ export function clearGoogleCookies(): void {
     domains.add(parent);
     domains.add(`.${parent}`);
   }
+  const past = 'Thu, 01 Jan 1970 00:00:00 GMT';
+  // Delete on path=/ for every domain + no-domain (default of
+  // document.cookie which uses the current host automatically).
+  domains.forEach((domain) => {
+    document.cookie = `${name}=; expires=${past}; path=/; domain=${domain}`;
+    document.cookie = `${name}=; expires=${past}; path=/; domain=${domain}; SameSite=Lax`;
+    document.cookie = `${name}=; expires=${past}; path=/; domain=${domain}; secure; SameSite=None`;
+  });
+  document.cookie = `${name}=; expires=${past}; path=/`;
+}
+
+/**
+ * Remove Google first-party cookies that correspond to the categories
+ * specified in `categories`. Called when a previously-granted category
+ * is withdrawn. The current behavior:
+ *
+ *   • withdraw analytics  → clears _ga, _ga_*, _gid, _gat*
+ *   • withdraw ad measurement → clears _gcl_*, _gac_*, FPAU/FPLC/FPGSID
+ *
+ * Preserves cookies belonging to categories that are still granted.
+ * Example: analytics kept but ad measurement withdrawn → _ga survives,
+ * _gcl_au is removed.
+ *
+ * Best-effort: cookies the browser won't let us delete (cross-site,
+ * HttpOnly, SameSite=Strict mismatches) are not cleared, but subsequent
+ * tracking requests are still blocked by `gtag('consent','update')`
+ * which goes out before this function.
+ */
+export function clearGoogleCookies(
+  categories: { analytics: boolean; adMeasurement: boolean } = { analytics: true, adMeasurement: true },
+): string[] {
+  if (!isBrowser()) return [];
+  const cookies = document.cookie.split(';');
+  const toDelete: string[] = [];
   for (const raw of cookies) {
     const eq = raw.indexOf('=');
     const name = (eq < 0 ? raw : raw.slice(0, eq)).trim();
-    if (!patterns.test(name)) continue;
-    domains.forEach((domain) => {
-      // Overwrite with an expired date on every plausible scope.
-      document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/; domain=${domain}`;
-      document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
-    });
+    if (!name) continue;
+    const isAnalytics = ANALYTICS_COOKIE_PATTERNS.some((re) => re.test(name));
+    const isAds = ADS_COOKIE_PATTERNS.some((re) => re.test(name));
+    if (categories.analytics && isAnalytics) toDelete.push(name);
+    else if (categories.adMeasurement && isAds) toDelete.push(name);
   }
+  for (const name of toDelete) expireCookie(name);
+  return toDelete;
 }
